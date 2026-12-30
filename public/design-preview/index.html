@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk" data-style="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Ozarko Roots — інтерактивний ескіз</title>
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./" aria-label="Ozarko Roots, початок демо"><span class="monogram" aria-hidden="true">O<span>R</span></span><span>Ozarko<span class="brand-second">Roots</span></span></a>
+    <nav class="topnav" aria-label="Розділи"><button data-page="tree" aria-current="page">Родовід</button><button data-page="timeline">Історія</button><button data-page="archive">Архів</button></nav>
+    <span class="demo-label">Демонстрація · вигадані дані</span>
+    <button id="search-toggle" aria-label="Пошук людини" class="icon-button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  </header>
+  <main>
+    <div class="page-intro"><div class="eyeline"><span class="index-line"></span>Приватний родинний архів <span class="mobile-demo">· Демо</span></div><h1 id="page-title">Твоє місце<br class="mobile-break"> в історії.</h1><p id="page-subtitle">Досліджуй зв’язки між поколіннями, починаючи з себе.</p></div>
+    <div class="theme-options" aria-label="Варіант оформлення"><span>Вигляд</span><button data-style="light" aria-pressed="true">Світло</button><button data-style="paper" aria-pressed="false">Папір</button></div><section class="tree-page" id="tree-page">
+      <div class="tree-toolbar">
+        <div class="segmented" aria-label="Напрямок родоводу"><button id="ancestors" aria-pressed="true">Предки</button><button id="descendants" aria-pressed="false">Нащадки</button></div>
+        <button class="plain" id="home">◎ <span>До мене</span></button>
+        <div class="view-group"><button id="flat" aria-pressed="true" title="Плоске дерево">2D</button><button id="spatial" aria-pressed="false" aria-label="Просторове дерево">3D <span class="small-dot"></span></button></div>
+      </div>
+      <div class="tree-layout">
+        <section class="map-panel" aria-label="Інтерактивне дерево">
+          <div class="map-top"><span id="map-title">Лінія предків</span><span id="map-meta"></span></div>
+          <div id="map" class="map"><svg id="diagram" role="group" aria-label="Покоління та родинні зв’язки"></svg><div id="spatial-host" hidden></div></div>
+          <div class="map-bottom"><span><i></i> Обрана людина</span><button id="map-profile" type="button">Профіль ↓</button><span id="map-hint">Торкнись імені, щоб відкрити профіль</span></div>
+          <div id="rotation" hidden><button id="rotate-left" aria-label="Повернути ліворуч">↶</button><button id="rotate-right" aria-label="Повернути праворуч">↷</button><button id="rotate-reset">Скинути</button></div>
+        </section>
+        <aside class="dossier" aria-label="Профіль обраної людини">
+          <div class="dossier-top"><span id="relation"></span><span id="person-number"></span></div>
+          <div class="person-mark" id="initials" aria-hidden="true"></div>
+          <h2 id="person-name"></h2><div id="person-dates" class="dates"></div><p id="person-description" class="description"></p>
+          <button id="focus" class="focus-button">Показати родовід <span>↗</span></button>
+          <div class="facts"><h3>Сім’я</h3><div id="relatives"></div></div>
+          <button class="plain" id="person-history">Переглянути історію <span>→</span></button>
+        </aside>
+      </div>
+      <details class="list-fallback"><summary>Список людей у цьому дереві</summary><div id="people-list"></div></details>
+    </section>
+    <section class="alternate" id="timeline-page" hidden><h2>Хроніка життя</h2><p>Події, які ми знаємо з архівних джерел.</p><div id="timeline"></div></section>
+    <section class="alternate" id="archive-page" hidden><h2>Документальний слід</h2><p>Вигадані приклади записів, що ілюструють роботу архіву. Оригінали не завантажено.</p><div id="archive"></div></section>
+  </main>
+  <dialog id="search-dialog"><div class="dialog-head"><h2>Знайти людину</h2><button id="search-close" aria-label="Закрити">×</button></div><label for="search-input">Ім’я або прізвище</label><input id="search-input" type="search" autocomplete="off" placeholder="Наприклад, Марта"><div id="search-results" role="list"></div></dialog>
+  <footer><span>Ozarko Roots</span><span>Концепція інтерфейсу · лише вигадані дані</span></footer>
+  <div id="announcement" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
+
+

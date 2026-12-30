@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 
 export default defineConfig([
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/.tanstack/**', 'src/routeTree.gen.ts', 'src/integrations/supabase/database.gen.ts', '**/.output/**', 'data/**', 'private/**', 'backups/**']),
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/.tanstack/**', 'src/routeTree.gen.ts', 'src/integrations/supabase/database.gen.ts', '**/.output/**', 'data/**', 'private/**', 'backups/**', 'public/design-preview/vendor/**']),
   {
     files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
