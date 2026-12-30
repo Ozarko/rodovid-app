@@ -12,9 +12,11 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run build",
+    "build:pages": "vite build --mode pages"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.17",
     "@tanstack/react-query": "5.109.0",

@@ -194,3 +194,8 @@ Private genealogy workspace. The original GEDCOM and HTML viewer remain outside 
 - `npm run dev` starts the local development server.
 - `npm run check` runs strict typed ESLint, TypeScript and the production build.
 - Before importing genealogy records, establish private storage and confirm which local or hosted database is intended.
+## Deployment and data access
+
+- GitHub Pages hosts only the static client. Use npm run build:pages for the /rodovid-app/ base.
+- Repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY supply build configuration; never use service-role keys or private data in client builds.
+- Family membership and private storage are protected by row-level policies. An authenticated account does not grant access until explicitly admitted. No family data or user invitations are stored in Git.
