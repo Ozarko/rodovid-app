@@ -14,6 +14,191 @@ export type Database = {
   }
   public: {
     Tables: {
+      citations: {
+        Row: {
+          event_id: string | null
+          family_id: string | null
+          gedcom_subtree: NonNullable<Json>
+          id: string
+          notes: string | null
+          page: string | null
+          person_id: string | null
+          source_id: string | null
+          source_text: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_id?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          notes?: string | null
+          page?: string | null
+          person_id?: string | null
+          source_id?: string | null
+          source_text?: string | null
+        }
+        Update: {
+          event_id?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          notes?: string | null
+          page?: string | null
+          person_id?: string | null
+          source_id?: string | null
+          source_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "citations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "citations_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "citations_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "citations_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          date_text: string | null
+          family_id: string | null
+          gedcom_subtree: NonNullable<Json>
+          id: string
+          kind: string
+          notes: string | null
+          person_id: string | null
+          place: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          date_text?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          kind: string
+          notes?: string | null
+          person_id?: string | null
+          place?: string | null
+        }
+        Update: {
+          date_text?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          kind?: string
+          notes?: string | null
+          person_id?: string | null
+          place?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      families: {
+        Row: {
+          id: string
+          import_id: string | null
+          notes: string | null
+          record_ordinal: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          record_ordinal?: number | null
+        }
+        Update: {
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          record_ordinal?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "families_import_id_record_ordinal_fkey"
+            columns: ["import_id", "record_ordinal"]
+            isOneToOne: false
+            referencedRelation: "gedcom_records"
+            referencedColumns: ["import_id", "ordinal"]
+          },
+        ]
+      }
+      family_members: {
+        Row: {
+          family_id: string
+          gedcom_subtree: NonNullable<Json>
+          person_id: string
+          position: number
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          family_id: string
+          gedcom_subtree?: NonNullable<Json>
+          person_id: string
+          position: number
+          role: string
+        }
+        Update: {
+          family_id?: string
+          gedcom_subtree?: NonNullable<Json>
+          person_id?: string
+          position?: number
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_members_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_members_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       family_memberships: {
         Row: {
           created_at: string
@@ -32,6 +217,205 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      gedcom_records: {
+        Row: {
+          import_id: string
+          ordinal: number
+          raw_text: string
+          tag: string
+          xref: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          import_id: string
+          ordinal: number
+          raw_text: string
+          tag: string
+          xref?: string | null
+        }
+        Update: {
+          import_id?: string
+          ordinal?: number
+          raw_text?: string
+          tag?: string
+          xref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gedcom_records_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "genealogy_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      genealogy_imports: {
+        Row: {
+          id: string
+          imported_at: string
+          original_object_path: string | null
+          sha256: string
+          source_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          imported_at?: string
+          original_object_path?: string | null
+          sha256: string
+          source_name: string
+        }
+        Update: {
+          id?: string
+          imported_at?: string
+          original_object_path?: string | null
+          sha256?: string
+          source_name?: string
+        }
+        Relationships: []
+      }
+      media_references: {
+        Row: {
+          event_id: string | null
+          family_id: string | null
+          gedcom_subtree: NonNullable<Json>
+          id: string
+          object_path: string | null
+          original_reference: string | null
+          person_id: string | null
+          source_id: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_id?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          object_path?: string | null
+          original_reference?: string | null
+          person_id?: string | null
+          source_id?: string | null
+          title?: string | null
+        }
+        Update: {
+          event_id?: string | null
+          family_id?: string | null
+          gedcom_subtree?: NonNullable<Json>
+          id?: string
+          object_path?: string | null
+          original_reference?: string | null
+          person_id?: string | null
+          source_id?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_references_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_references_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_references_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_references_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      people: {
+        Row: {
+          display_name: string
+          id: string
+          import_id: string | null
+          notes: string | null
+          record_ordinal: number | null
+          sex: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          record_ordinal?: number | null
+          sex?: string | null
+        }
+        Update: {
+          display_name?: string
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          record_ordinal?: number | null
+          sex?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "people_import_id_record_ordinal_fkey"
+            columns: ["import_id", "record_ordinal"]
+            isOneToOne: false
+            referencedRelation: "gedcom_records"
+            referencedColumns: ["import_id", "ordinal"]
+          },
+        ]
+      }
+      sources: {
+        Row: {
+          author: string | null
+          id: string
+          import_id: string | null
+          notes: string | null
+          publication: string | null
+          record_ordinal: number | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          publication?: string | null
+          record_ordinal?: number | null
+          title: string
+        }
+        Update: {
+          author?: string | null
+          id?: string
+          import_id?: string | null
+          notes?: string | null
+          publication?: string | null
+          record_ordinal?: number | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sources_import_id_record_ordinal_fkey"
+            columns: ["import_id", "record_ordinal"]
+            isOneToOne: false
+            referencedRelation: "gedcom_records"
+            referencedColumns: ["import_id", "ordinal"]
+          },
+        ]
       }
     }
     Views: {

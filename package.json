@@ -12,8 +12,11 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run build",
-    "build:pages": "vite build --mode pages"
+    "check": "npm run check:privacy && npm run lint && npm run typecheck && npm test && npm run build",
+    "build:pages": "vite build --mode pages",
+    "test": "node --test src/domain/gedcom/*.test.ts",
+    "gedcom:validate": "node scripts/gedcom-dry-run.ts",
+    "check:privacy": "node scripts/check-private-files.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
