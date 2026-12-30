@@ -14,12 +14,13 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run check:privacy && npm run lint && npm run typecheck && npm test && npm run build",
     "build:pages": "vite build --mode pages",
-    "test": "node --test src/domain/gedcom/*.test.ts src/features/research/*.test.ts supabase/functions/*/*.test.js",
+    "test": "node --test src/domain/gedcom/*.test.ts src/features/research/*.test.ts supabase/functions/*/*.test.js scripts/*.test.ts",
     "gedcom:validate": "node scripts/gedcom-dry-run.ts",
     "check:privacy": "node scripts/check-private-files.ts",
     "gedcom:prepare": "node scripts/prepare-private-import.ts",
     "media:prepare": "python scripts/prepare_family_media.py",
-    "media:test": "python -m unittest discover -s scripts -p test_prepare_family_media.py"
+    "media:test": "python -m unittest discover -s scripts -p test_prepare_family_media.py",
+    "media:map": "node scripts/map_family_media.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
