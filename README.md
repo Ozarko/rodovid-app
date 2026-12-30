@@ -199,3 +199,10 @@ Private genealogy workspace. The original GEDCOM and HTML viewer remain outside 
 - GitHub Pages hosts only the static client. Use npm run build:pages for the /rodovid-app/ base.
 - Repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY supply build configuration; never use service-role keys or private data in client builds.
 - Family membership and private storage are protected by row-level policies. An authenticated account does not grant access until explicitly admitted. No family data or user invitations are stored in Git.
+
+## Family access and research updates
+
+- The family admin creates a random 24-hour link tied to a person. The recipient supplies their email, verifies it via Supabase Auth, sets a password and claims the invitation. Tokens are hashed, never in Git. All non-admin edits are proposals; canonical writes are admin-only.
+- Hosted Auth must have open signup disabled. Site URL and allowed redirects must point to the production Pages URL and the explicit local development URL. Configure SMTP in the Supabase dashboard; never store SMTP credentials in the public repository or frontend.
+- Use the admin Research panel to preview GEDCOM locally, stage a verified candidate, review differences, then apply atomically. Unresolved conflicts or missing rows block application; manual data is preserved and no automatic hard deletes occur. Keep old exports privately.
+- See docs/design-system.md for the mobile-first interface direction. Python media preparation accepts source and archive paths and keeps originals and WebP derivatives outside this repository.

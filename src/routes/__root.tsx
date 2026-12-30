@@ -33,7 +33,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Родовід Озарків',
+        title: 'Сімейний архів',
       },
     ],
     links: [
@@ -55,13 +55,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="uk" suppressHydrationWarning>
       <head>
         <ScriptOnce>{THEME_INIT_SCRIPT}</ScriptOnce>
+        <meta name="referrer" content="no-referrer" />
         <HeadContent />
       </head>
       <body className="font-sans [overflow-wrap:anywhere] antialiased selection:bg-[rgba(79,184,178,0.24)]">
         <Header />
         {children}
         <Footer />
-        <TanStackDevtools
+        {import.meta.env.DEV && <TanStackDevtools
           config={{
             position: 'bottom-right',
           }}
@@ -72,7 +73,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             },
             TanStackQueryDevtools,
           ]}
-        />
+        />}
         <Scripts />
       </body>
     </html>

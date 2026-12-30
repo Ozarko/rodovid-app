@@ -159,6 +159,166 @@ export type Database = {
           },
         ]
       }
+      family_change_requests: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          person_id: string | null
+          proposed_changes: NonNullable<Json>
+          requested_by: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          person_id?: string | null
+          proposed_changes: NonNullable<Json>
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          person_id?: string | null
+          proposed_changes?: NonNullable<Json>
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_change_requests_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      family_invitation_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          failed_at: string | null
+          finalized_at: string | null
+          id: string
+          native_invitation_id: string | null
+          person_id: string
+          reserved_at: string | null
+          reserved_email: string | null
+          revoked_at: string | null
+          role: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          failed_at?: string | null
+          finalized_at?: string | null
+          id?: string
+          native_invitation_id?: string | null
+          person_id: string
+          reserved_at?: string | null
+          reserved_email?: string | null
+          revoked_at?: string | null
+          role: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          failed_at?: string | null
+          finalized_at?: string | null
+          id?: string
+          native_invitation_id?: string | null
+          person_id?: string
+          reserved_at?: string | null
+          reserved_email?: string | null
+          revoked_at?: string | null
+          role?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_invitation_links_native_invitation_id_fkey"
+            columns: ["native_invitation_id"]
+            isOneToOne: true
+            referencedRelation: "family_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_invitation_links_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      family_invitations: {
+        Row: {
+          auth_user_id: string
+          claimed_at: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          invited_email: string
+          person_id: string
+          revoked_at: string | null
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_user_id: string
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          invited_email: string
+          person_id: string
+          revoked_at?: string | null
+          role: string
+        }
+        Update: {
+          auth_user_id?: string
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          invited_email?: string
+          person_id?: string
+          revoked_at?: string | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_invitations_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       family_members: {
         Row: {
           family_id: string
@@ -202,21 +362,32 @@ export type Database = {
       family_memberships: {
         Row: {
           created_at: string
+          person_id: string | null
           role: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          person_id?: string | null
           role: string
           user_id: string
         }
         Update: {
           created_at?: string
+          person_id?: string | null
           role?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "family_memberships_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       gedcom_records: {
         Row: {
@@ -378,6 +549,85 @@ export type Database = {
           },
         ]
       }
+      research_updates: {
+        Row: {
+          applied_at: string | null
+          applied_import_id: string | null
+          base_import_id: string | null
+          candidate_projection: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          diff_summary: NonNullable<Json>
+          id: string
+          proposals: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          sha256: string
+          source_name: string
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          applied_import_id?: string | null
+          base_import_id?: string | null
+          candidate_projection: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          diff_summary: NonNullable<Json>
+          id?: string
+          proposals: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          sha256: string
+          source_name: string
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+        }
+        Update: {
+          applied_at?: string | null
+          applied_import_id?: string | null
+          base_import_id?: string | null
+          candidate_projection?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          diff_summary?: NonNullable<Json>
+          id?: string
+          proposals?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          sha256?: string
+          source_name?: string
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "research_updates_applied_import_id_fkey"
+            columns: ["applied_import_id"]
+            isOneToOne: false
+            referencedRelation: "genealogy_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "research_updates_base_import_id_fkey"
+            columns: ["base_import_id"]
+            isOneToOne: false
+            referencedRelation: "genealogy_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sources: {
         Row: {
           author: string | null
@@ -422,7 +672,65 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_research_update: {
+        Args: { p_expected_revision: number; p_update_id: string }
+        Returns: string
+      }
+      claim_family_invitation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          person_id: string
+          role: string
+        }[]
+      }
+      fail_family_link: { Args: { p_reservation_id: string }; Returns: boolean }
+      finalize_family_link: {
+        Args: { p_auth_user_id: string; p_reservation_id: string }
+        Returns: string
+      }
+      reserve_family_link: {
+        Args: { p_email: string; p_token_hash: string }
+        Returns: {
+          created_by: string
+          expires_at: string
+          person_id: string
+          reservation_id: string
+          role: string
+        }[]
+      }
+      review_family_change_request: {
+        Args: { p_decision: string; p_note?: string; p_request_id: string }
+        Returns: string
+      }
+      review_research_update: {
+        Args: {
+          p_decision: string
+          p_expected_revision: number
+          p_note?: string
+          p_update_id: string
+        }
+        Returns: number
+      }
+      revoke_family_link: { Args: { p_link_id: string }; Returns: boolean }
+      stage_research_update: {
+        Args: {
+          p_base_import_id: string
+          p_candidate_projection: Json
+          p_diff_summary: Json
+          p_proposals: Json
+          p_sha256: string
+          p_source_name: string
+        }
+        Returns: string
+      }
+      submit_family_change_request: {
+        Args: { p_kind: string; p_person_id: string; p_proposed_changes: Json }
+        Returns: string
+      }
+      submit_research_update: {
+        Args: { p_expected_revision: number; p_update_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

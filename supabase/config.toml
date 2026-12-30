@@ -1,0 +1,7 @@
+project_id = "rodovid-app"
+
+[functions.family-admin]
+verify_jwt = true
+
+[functions.family-join]
+verify_jwt = false

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import type { Database } from './database.gen'
+import type { Database } from './database-types'
 
 const configSchema = z.object({
   VITE_SUPABASE_URL: z.url(),

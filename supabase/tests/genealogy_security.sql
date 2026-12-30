@@ -27,7 +27,7 @@ insert into auth.users (id) values
   ('00000000-0000-4000-8000-000000000103');
 insert into public.family_memberships(user_id, role) values
   ('00000000-0000-4000-8000-000000000101', 'viewer'),
-  ('00000000-0000-4000-8000-000000000102', 'editor');
+  ('00000000-0000-4000-8000-000000000102', 'admin');
 insert into public.people(id, display_name) values ('synthetic_person', 'Synthetic person');
 insert into public.genealogy_imports(id, source_name, sha256)
 values ('00000000-0000-4000-8000-000000000111', 'synthetic.ged', repeat('f',64));
@@ -62,21 +62,21 @@ end
 $viewer$;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000102', true);
-do $editor$
+do $admin$
 begin
   insert into public.people(id, display_name) values ('synthetic_editor','Allowed');
   update public.people set display_name = 'Updated' where id = 'synthetic_editor';
-  if not found then raise exception 'Editor could not update'; end if;
+  if not found then raise exception 'Admin could not update'; end if;
   delete from public.people where id = 'synthetic_editor';
-  if not found then raise exception 'Editor could not delete'; end if;
+  if not found then raise exception 'Admin could not delete'; end if;
   begin
     update public.genealogy_imports set source_name = 'Changed'
       where id = '00000000-0000-4000-8000-000000000111';
-    raise exception 'Editor could edit import snapshot';
+    raise exception 'Admin could edit import snapshot';
   exception when insufficient_privilege then null;
   end;
 end
-$editor$;
+$admin$;
 
 reset role;
 rollback;
