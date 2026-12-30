@@ -16,7 +16,8 @@
     "build:pages": "vite build --mode pages",
     "test": "node --test src/domain/gedcom/*.test.ts",
     "gedcom:validate": "node scripts/gedcom-dry-run.ts",
-    "check:privacy": "node scripts/check-private-files.ts"
+    "check:privacy": "node scripts/check-private-files.ts",
+    "gedcom:prepare": "node scripts/prepare-private-import.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
