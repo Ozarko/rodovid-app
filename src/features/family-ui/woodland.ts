@@ -247,7 +247,7 @@ class Woodland {
       this.thread()
     if (this.visible) this.draw()
   }
-  soon = afterPaint(this.settle, () => this.way.standing() && !this.instant())
+  soon = afterPaint(this.settle, () => this.mode !== 'canopy' && this.way.standing() && !this.instant())
   again = () => { this.soon(this.settle) }
   preference = () => {
     this.gl.progress.value = 1

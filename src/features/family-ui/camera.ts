@@ -1,5 +1,5 @@
 import { easeCubicInOut, select, zoom, zoomIdentity, zoomTransform } from 'd3'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import type { Node } from './graph'
 import type { Point } from './layout'
@@ -60,19 +60,23 @@ function portrait({ w, h }: { w: number; h: number }, zoom = 0): Frame {
 }
 type Go = (target: Transform, duration: number) => void
 
-function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
+/** The field is a point in the middle of the screen, so everything is measured from there. */
+function extent(this: HTMLDivElement): [[number, number], [number, number]] {
+  const { clientWidth: w = 0, clientHeight: h = 0 } = this.parentElement ?? {}
+  return [
+    [-w / 2, -h / 2],
+    [w / 2, h / 2],
+  ]
+}
+function useLens(field: React.RefObject<HTMLDivElement | null>, leave: (camera: Transform) => void): Go {
+  /** Where the camera stands, or where it is flying to. */
+  const aim = useRef<Transform>(undefined)
+  const keep = useEffectEvent(leave)
   const [lens] = useState(() =>
     zoom<HTMLDivElement, unknown>()
       .scaleExtent([0.05, 3])
       .clickDistance(5)
-      // The field is a point in the middle of the screen, so everything is measured from there.
-      .extent(function () {
-        const { clientWidth: w = 0, clientHeight: h = 0 } = this.parentElement ?? {}
-        return [
-          [-w / 2, -h / 2],
-          [w / 2, h / 2],
-        ]
-      })
+      .extent(extent)
       // A plain wheel travels between generations. Pinching or Ctrl changes the distance.
       .filter((event: MouseEvent) => (event.type === 'wheel' ? event.ctrlKey : !event.button)),
   )
@@ -91,7 +95,8 @@ function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
       people?.style.setProperty('--zoom', String(zoom))
     }
     map.call(
-      lens.on('zoom', ({ transform }: { transform: Transform }) => {
+      lens.on('zoom', ({ transform, sourceEvent }: { transform: Transform; sourceEvent: unknown }) => {
+        if (sourceEvent) aim.current = transform
         cloth.attr('transform', transform.toString())
         if (people) {
           const { x, y, k } = transform
@@ -107,6 +112,7 @@ function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
     )
     return () => {
       window.clearTimeout(rest)
+      if (aim.current) keep(aim.current)
       map.interrupt().on('.zoom', null)
     }
   }, [lens, field])
@@ -114,19 +120,34 @@ function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
     (target, duration) => {
       if (!field.current) return
       const map = select<HTMLDivElement, unknown>(field.current).interrupt()
+      aim.current = target
       if (still || !duration) map.call(lens.transform.bind(lens), target)
       else map.transition().duration(duration).ease(easeCubicInOut).call(lens.transform.bind(lens), target)
     },
     [lens, still, field],
   )
 }
-export function useCamera(current: Node, points: Point[]) {
+export interface Stand {
+  /** The camera as it was left here before. */
+  start: Transform | undefined
+  leave: (camera: Transform) => void
+}
+export function useCamera(current: Node, points: Point[], { start, leave }: Stand) {
   const field = useRef<HTMLDivElement>(null)
-  const go = useLens(field)
+  const go = useLens(field, leave)
+  const opened = useRef<Transform>(undefined)
   const size = useSize(field)
   const previous = useRef<{ id: string; points: Point[] }>(undefined)
   const all = useMemo(() => whole(points, size), [points, size])
   useTravel(field, points, size.h, go)
+  const arrive = useEffectEvent((el: HTMLDivElement, first: boolean) => {
+    // A reader who has already moved the camera keeps it, even when the window changes.
+    if (!first && opened.current !== zoomTransform(el)) return
+    const left = first ? start : undefined
+    // A small family fits whole. A large one opens on its chosen person.
+    go(left ?? place(all.k >= reading ? all : portrait(size)), 0)
+    if (!left) opened.current = zoomTransform(el)
+  })
   useLayoutEffect(() => {
     const el = field.current
     if (!el || !size.w) return
@@ -134,8 +155,7 @@ export function useCamera(current: Node, points: Point[]) {
     previous.current = { id: current.id, points }
     const from = before && before.id !== current.id && before.points.find(({ p }) => p.id === current.id)
     if (!from) {
-      // A small family fits whole. A large one opens on its chosen person.
-      go(all.k >= reading ? place(all) : place(portrait(size)), 0)
+      arrive(el, !before)
       return
     }
     // The family is measured from the chosen person, so re-anchor it without moving a leaf.
@@ -143,7 +163,7 @@ export function useCamera(current: Node, points: Point[]) {
     const [x, y] = camera.apply([from.x, from.y])
     go(zoomIdentity.translate(x, y).scale(camera.k), 0)
     go(place(portrait(size, Math.min(1.25, camera.k))), flightTime(from.x, from.y))
-  }, [field, current, points, size, all, go])
+  }, [field, current, points, size, go])
 
   function move(factor: number) {
     if (!field.current) return

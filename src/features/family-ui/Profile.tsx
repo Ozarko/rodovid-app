@@ -15,6 +15,7 @@ import { useLife } from './lives'
 import { TreeSelection } from './member'
 import { PageContext, usePage, useSection } from './page'
 import { useRecord } from './record'
+import { Return } from './Return'
 import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
 import { Smooth } from './Smooth'
@@ -148,6 +149,7 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
   return (
     <article className="story" data-frame>
       <Smooth />
+      <Return />
       <PageContext value={page ?? null}>
         <Identity person={person} years={years} ready={!!page} />
         <Answers person={person.id} />

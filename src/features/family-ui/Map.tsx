@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Thread } from './strand'
-import { useCamera } from './camera'
+import { useCamera, type Stand } from './camera'
 import { hiddenKin } from './circle'
 import { Controls } from './Controls'
 import { Courier } from './Courier'
@@ -54,6 +54,7 @@ interface MapProps {
   pick: (id: string) => void
   /** The way from the first screen is long. From a page nobody should wait for the people. */
   grows: boolean
+  stand: Stand
 }
 /** Arrow keys lead from one person to the next. */
 function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[], show: (point: Point) => void) {
@@ -101,9 +102,9 @@ function useArrival(points: Point[], grows: boolean) {
   }
   return { here, wait }
 }
-export function MapView({ graph, current, pick, grows }: MapProps) {
+export function MapView({ graph, current, pick, grows, stand }: MapProps) {
   const { circle, network, points } = useMemo(() => sheetOf(graph, current), [graph, current])
-  const { field, move, home, show, size } = useCamera(current, points)
+  const { field, move, home, show, size } = useCamera(current, points, stand)
   const scene = useContext(SceneContext)
   const life = useLife()
   const { here, wait } = useArrival(points, grows)
