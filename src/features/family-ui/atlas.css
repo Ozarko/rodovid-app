@@ -18,9 +18,9 @@
 body:has(.folio .memory),
 .folio:has(.memory) {
   --forest: #232428;
-  --paper: #f7f7f5;
-  --rule: #cdcdcb;
-  --sage: #ececea;
+  --paper: #f4eee2;
+  --rule: #d3c8b6;
+  --sage: #e9e0d0;
   --copper: #9e4229;
   --display: 'Fixel Text', 'Segoe UI', system-ui, sans-serif;
   background: var(--paper);
@@ -70,7 +70,52 @@ body:has(.folio .memory),
     padding: 0.9rem 0;
     border-top: 1px solid var(--rule);
   }
+  /* Three kinds of buttons: the one main action is filled, others are outlined, quiet ones are only words. */
   button,
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 48px;
+    margin: 4px 8px 4px 0;
+    padding: 8px 22px;
+    border: 1px solid #857a6c;
+    border-radius: 24px;
+    background: var(--paper);
+    color: var(--forest);
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms;
+  }
+  button:hover {
+    border-color: var(--copper);
+    background: var(--paper);
+    color: var(--copper);
+  }
+  button[type='submit'],
+  button[aria-pressed='true'],
+  .pill {
+    border-color: var(--copper);
+    background: var(--copper);
+    color: white;
+  }
+  button[type='submit']:hover,
+  button[aria-pressed='true']:hover,
+  .pill:hover {
+    border-color: #7f331f;
+    background: #7f331f;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
   input,
   textarea,
   select {
@@ -88,13 +133,6 @@ body:has(.folio .memory),
     width: 100%;
     margin: 6px 0;
     cursor: text;
-  }
-  button[type='submit'],
-  button:hover,
-  button[aria-pressed='true'],
-  .pill {
-    background: var(--accent);
-    color: white;
   }
   img {
     max-height: 70vh;
@@ -133,6 +171,21 @@ body:has(.folio .memory),
     max-width: 32ch;
     margin: 1em 0;
   }
+  /* One action leads into the tree. Leaving is only a word beside it. */
+  &.cover .doors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 28px;
+    > * {
+      margin: 0;
+    }
+    button {
+      border-color: transparent;
+      background: none;
+    }
+  }
   .art {
     position: absolute;
     inset: 0;
@@ -150,6 +203,10 @@ body:has(.folio .memory),
     gap: 0.5rem;
     width: 132px;
     min-height: 44px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    background: none;
     font-size: 14px;
     border: 0;
     border-radius: 30px;
@@ -188,20 +245,28 @@ body:has(.folio .memory),
       font-size: 16px;
       line-height: 1.35;
     }
+    &.cover .doors {
+      justify-content: center;
+      margin-top: 24px;
+    }
     .woven-mark {
       display: none;
     }
 
     .weave-control {
-      top: -42px;
+      top: env(safe-area-inset-top);
       right: 0;
     }
+    /* The words stand at the bottom, by the thumb. All the room above them belongs to the tree. */
     .art {
-      flex: none;
+      flex: 1 0 190px;
       width: 100vw;
-      height: clamp(164px, min(94vw, 100svh - 414px), 455px);
-      margin: 42px 0 4px;
+      height: auto;
       position: relative;
+      inset: auto;
+    }
+    &.cover section > div {
+      min-height: 76px;
     }
   }
 }
@@ -209,14 +274,6 @@ body:has(.folio .memory),
   display: flex;
   align-items: center;
   gap: 1.4rem;
-}
-.memory .identity span {
-  width: clamp(48px, 8vw, 96px);
-  aspect-ratio: 4/5;
-  flex: none;
-  border-radius: 48% 48% 12% 12%;
-  background: #e6e6e4;
-  border: 1px solid var(--rule);
 }
 .memory .identity h1 {
   margin: 0.6em 0;
@@ -241,14 +298,14 @@ body:has(.folio .memory),
     font: 400 16px/1.3 var(--display);
     margin: 4px 0 0;
     min-height: 46px;
-    border-color: #868681;
+    border-color: #857a6c;
   }
   form button {
     margin: 0;
     min-height: 46px;
     padding: 0.55em 0.65em;
   }
-  form:has(input[autocomplete='current-password']) button {
+  form.login button {
     grid-column: auto;
   }
   form button.underline:not(:hover) {
@@ -293,15 +350,6 @@ body:has(.folio .memory),
     background: var(--paper);
     border: 1px solid var(--copper);
   }
-  .identity span {
-    display: grid;
-    place-items: center;
-    color: var(--copper);
-    font: 600 clamp(22px, 4vw, 42px) 'Fixel Display', sans-serif;
-    border-color: var(--copper);
-  }
-  aside .identity { gap: 12px; }
-  aside .identity span { width: 44px; font-size: 22px; }
   dialog::backdrop { background: #23242899; }
   blockquote {
     border-inline-start: 2px solid var(--copper);
@@ -338,28 +386,84 @@ body:has(.folio .memory),
   mask-image: linear-gradient(90deg, transparent 39%, black 49%), linear-gradient(transparent 74%, #0009 92%);
 }
 .wood canvas { position:absolute }
-@media(max-width:780px){
-  .wood[data-cover="true"] {
-    top: calc(42px + env(safe-area-inset-top));
-    height: clamp(164px, min(94vw, 100svh - 414px), 455px);
-    mask-image:linear-gradient(black 73%,transparent 100%);
+/* The paper that keeps the first words clear gives way to the threads, instead of being cut off. */
+@property --unveiled {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@media (min-width:781px) and (prefers-reduced-motion: no-preference) {
+  .wood[data-cover="false"] { animation: unveil 900ms linear }
+}
+@keyframes unveil {
+  from, to {
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--unveiled)) 39%, black 49%), linear-gradient(rgb(0 0 0 / var(--unveiled)) 74%, black 92%);
+  }
+  from { --unveiled: 0 }
+  to { --unveiled: 1 }
+}
+/* On a phone the roots fade where the words begin. */
+@property --room {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 1200px;
+}
+@media (max-width: 780px) {
+  .wood[data-cover='true'] {
+    mask-image: linear-gradient(black calc(var(--room) - 90px), transparent calc(var(--room) + 6px));
   }
 }
+@media (max-width: 780px) and (prefers-reduced-motion: no-preference) {
+  .wood[data-cover='true'] {
+    transition: --room 1100ms cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .wood[data-cover='false'] {
+    animation: unroot 900ms cubic-bezier(0.5, 0, 0.7, 1);
+  }
+  /* The tree stands alone at first. Then the words surface one after another. */
+  .folio .memory.cover section > * {
+    transition:
+      opacity 700ms,
+      translate 900ms cubic-bezier(0.2, 0, 0, 1);
+    &:nth-child(3) {
+      transition-delay: 140ms;
+    }
+    &:nth-child(4) {
+      transition-delay: 260ms;
+    }
+  }
+  .folio .memory.cover[data-opening] section {
+    pointer-events: none;
+    > * {
+      opacity: 0;
+      translate: 0 18px;
+    }
+  }
+}
+@keyframes unroot {
+  from, to {
+    mask-image: linear-gradient(black calc(var(--room) - 90px), transparent calc(var(--room) + 6px));
+  }
+  to { --room: 1400px }
+}
 .folio:has(.memory) {position:relative;background:transparent}
-.memory:focus { outline:none }
-body:has(.wood canvas[data-scene="canopy"]) .folio .memory:not(.cover) {
- background: #f7f7f5ed;
- min-height:100svh;
+/* The page itself receives focus after navigation. That is for screen readers, not a control to outline. */
+.folio .memory:is(:focus, :focus-visible) { outline:none }
+body:has(.wood canvas[data-scene="canopy"]) .folio .memory:not(.cover) { min-height:100svh }
+/* Only the sign-in needs paper behind it. It dissolves, so the tree never blinks on the way in. */
+.folio .memory:not(.cover) { transition: background-color 700ms linear }
+.folio .memory:not(.cover):has(.login) {
+ background-color: color-mix(in srgb, var(--paper) 93%, transparent);
 }
 
 body:has(.memory)::before,body:has(.memory)::after{display:none}
 
 /* Keep the login action row on one optical baseline at every screen width. */
-.folio .memory.cover form:has(input[autocomplete='current-password']) {
+.folio .memory.cover form.login {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 12px;
 }
-.folio .memory.cover form:has(input[autocomplete='current-password']) button {
+.folio .memory.cover form.login button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,22 +474,41 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   white-space: nowrap;
   font-size: clamp(13px, 3.75vw, 16px);
   line-height: 1.2;
-  border-radius: 8px;
+  border-radius: 24px;
 }
-.folio .memory.cover form:has(input[autocomplete='current-password']) button.underline {
-  border: 1px solid #868681;
+.folio .memory.cover form.login button.underline {
+  border: 1px solid #857a6c;
   text-decoration: none;
 }
-.folio .memory.cover form:has(input[autocomplete='current-password']) button.underline:not(:hover) {
+.folio .memory.cover form.login button.underline:not(:hover) {
   background: var(--paper);
-  border-color: #868681;
+  border-color: #857a6c;
+}
+
+/* The bird is handed over to the family without a second copy. */
+.wood svg[data-away='true'] [data-bird] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Short waits stay silent, and the menu surfaces instead of jumping in. */
+  .folio .memory:not(.cover) p[role='status'] {
+    animation: appear 300ms 1200ms both;
+  }
+  .folio .memory .rail {
+    animation: appear 600ms both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /* Authenticated rail and tree */
 .folio .memory:has(.rail) {
   padding-top: 64px;
   --accent: var(--copper);
-  .rail, .destinations, .utilities, .tools, .canvas > div {
+  .rail, .destinations, .utilities, .tools {
     display:flex; align-items:center; gap:20px;
     background:var(--paper); font-size:15px;
   }
@@ -401,68 +524,6 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   [data-section=account] {margin-left:auto}
   .utilities {border-left:1px solid var(--rule); padding-left:18px;gap:14px}
 }
-body .folio .memory:has(.explore) {
-  padding:64px 0 0; width:100%; height:100dvh; min-height:0; background:none;
-}
-.folio .memory .explore {
-  height:100%; display:grid; position:relative;
-  grid-template: 68px minmax(0,1fr) / minmax(0,1fr) clamp(300px,23vw,380px);
-  font-size:15px;
-  button, input {margin:0; min-height:44px}
-  button {cursor:pointer}
-  .tools {
-    padding:0 2vw; gap:14px; border-bottom:1px solid var(--rule); z-index:3;
-    h1 {font-size:21px; margin:0 auto 0 0}
-    button {white-space:nowrap}
-  }
-  .lookup {position:relative; width:min(45%,340px)}
-  input {border-radius:24px; padding-left:20px; background:white; font-size:16px}
-  .results {
-    position:absolute; inset:50px 0 auto; background:white; padding:10px;
-    border:1px solid var(--rule); box-shadow:0 12px 24px #33261812;
-    p {padding:6px 10px}
-    small {opacity:.75}
-    button {display:block;white-space:normal; overflow-wrap:anywhere; width:100%; text-align:left; border:none}
-  }
-  aside {
-    grid-area:1/2/3/3; overflow:auto; background:var(--paper);
-    border-left:1px solid var(--rule); overflow-wrap:anywhere;
-  }
-  .disclose {display:none}
-  #kin {
-    padding:30px 24px;
-    h2 {font-size:25px; margin:0}
-    .identity span {border-radius:50%; aspect-ratio:1; width:52px}
-    a {display:flex; align-items:center; justify-content:space-between; margin:18px 0 32px;
-      padding:0 16px; min-height:46px; background:var(--copper); color:white; border-radius:6px; text-decoration:none}
-    a:hover {background:#78331f}
-    > p {font-weight:600; font-size:17px; margin-bottom:12px}
-    section {margin:0; padding:16px 0}
-    h3 {margin:0; letter-spacing:0; font-size:15px; color:#635c56}
-    section p {margin:8px 0 0;color:#706b67}
-    button {display:flex; width:100%; align-items:center; justify-content:space-between; border:none; padding:4px 0; text-align:left}
-    button::after {content:'›'; color:var(--copper); font-size:22px}
-    button:hover {background:var(--sage);color:var(--copper)}
-  }
-  .canvas {
-    position:relative; min-height:0; background:#f5f3eeda;
-    svg {display:block;width:100%;height:100%;touch-action:none}
-    > div {position:absolute; inset:auto auto 20px 2vw; gap:0; border:1px solid var(--rule);border-radius:9px}
-    > div button {border:none;min-width:44px; padding:0 12px}
-    > div button:nth-child(-n+2) {font-size:22px}
-    small {color:#645d56;padding:0 14px;border-left:1px solid var(--rule)}
-  }
-  foreignObject button {
-    display:flex; flex-direction:column; align-items:center; width:100%; padding:5px 3px;
-    background:none; border:0; color:var(--forest); line-height:1.15;
-    span {display:grid; place-items:center; width:66px; height:66px; background:var(--paper);
-      border:1px solid #ac9484; border-radius:50%; font:600 22px var(--display); color:#74432e}
-    b {max-width:100%; padding:3px; margin-top:4px; font-size:15px; font-weight:600; background:#f6f4ef;
-      overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
-    &[aria-pressed=true] span {background:var(--copper);color:white;outline:1px solid var(--copper);outline-offset:3px}
-    &:hover span, &:focus-visible span {box-shadow:0 0 0 5px #ac623c40}
-  }
-}
 @media(max-width:850px){
   .folio .memory:has(.rail) {
     padding-top:52px; padding-bottom:80px;
@@ -474,27 +535,9 @@ body .folio .memory:has(.explore) {
       position:fixed;inset:auto 0 0; height:calc(56px + env(safe-area-inset-bottom));
       padding:0 8px env(safe-area-inset-bottom); margin:0; justify-content:space-around;
       gap:4px; font-size:clamp(12px,3.5vw,15px);border-top:1px solid var(--rule);
+      /* The mark of the open section lies on the line of the bar, without a gap. */
+      .active-thread {inset:-7px 0 auto}
       a {margin:0;min-width:44px;justify-content:center}
     }
   }
-  body .folio .memory:has(.explore) {padding:52px 0 calc(56px + env(safe-area-inset-bottom))}
-  .folio .memory .explore {
-    grid-template:58px minmax(0,1fr) 54px / minmax(0,1fr);
-    .tools {gap:6px;padding:0 10px}
-    .tools h1 {position:absolute;clip-path:inset(100%)}
-    foreignObject button b {font-size:17px}
-    .lookup {flex:1;min-width:0}
-    .canvas > div {bottom:10px;left:10px}
-    aside {grid-area:3/1; border:0; border-top:1px solid var(--rule);z-index:2}
-    .disclose {display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;height:52px;
-      border:0;position:sticky;top:0;z-index:1}
-    .disclose span {font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    aside[data-expanded=false] #kin {display:none}
-    aside[data-expanded=true] {position:absolute;inset:auto 0 0; max-height:32dvh;grid-area:auto;box-shadow:0 -6px 25px #38281a12}
-    #kin {padding:8px 18px}
-    #kin a {margin:12px 0}
-  }
 }
-
-
-

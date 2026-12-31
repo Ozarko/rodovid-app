@@ -1,6 +1,7 @@
 import { getBrowserClient } from '../auth/browser-client'
+import { albumOf, extras, ifThere } from './extras'
+import { inTime } from './homes'
 import { pages } from './graph'
-import type { Node } from './graph'
 
 type Owner = 'person_id' | 'family_id' | 'event_id'
 const citationFields =
@@ -15,47 +16,84 @@ export function citations(signal: AbortSignal, owner?: Owner | 'source_id', id?:
 }
 export function media(signal: AbortSignal, owner: Owner | 'source_id', id: string) {
   return pages((a, b) =>
-    getBrowserClient().from('media_references').select(mediaFields).eq(owner, id).order('id').range(a, b).abortSignal(signal),
+    getBrowserClient()
+      .from('media_references')
+      .select(mediaFields)
+      .eq(owner, id)
+      .order('id')
+      .range(a, b)
+      .abortSignal(signal),
   )
 }
 export function sources(signal: AbortSignal) {
   return pages((a, b) =>
-    getBrowserClient().from('sources').select('id,title,author,publication,notes').order('id').range(a, b).abortSignal(signal),
+    getBrowserClient()
+      .from('sources')
+      .select('id,title,author,publication,notes')
+      .order('id')
+      .range(a, b)
+      .abortSignal(signal),
   )
 }
-function unique<T extends { id: string }>(rows: T[]) {
-  return [...new Map(rows.map((r) => [r.id, r])).values()]
+/** The whole archive, light enough to search while typing. */
+export async function archive(signal: AbortSignal) {
+  const quotes = pages((a, b) =>
+    getBrowserClient()
+      .from('citations')
+      .select('id,page,source_text,notes,source_id,person_id,family_id,events(kind,person_id,family_id)')
+      .order('id')
+      .range(a, b)
+      .abortSignal(signal),
+  )
+  const [books, rows] = await Promise.all([sources(signal), quotes])
+  return { sources: books, quotes: rows }
 }
-export async function profile(p: Node, signal: AbortSignal) {
+/** Everything told about one person. The events of a family count only where the person founded it. */
+export async function profile(id: string, families: string[], signal: AbortSignal) {
   const db = getBrowserClient()
-  const { data, error } = await db.from('people').select('notes').eq('id', p.id).abortSignal(signal).single()
-  if (error) throw new Error('Missing person')
-  const owners: [Owner, string][] = [['person_id', p.id]]
-  p.families.forEach((id) => owners.push(['family_id', id]))
-  const events = unique(
-    (
-      await Promise.all(
-        owners.map(([key, id]) =>
-          pages((a, b) =>
-            db
-              .from('events')
-              .select('id,kind,date_text,notes,place,family_id')
-              .eq(key === 'family_id' ? 'family_id' : 'person_id', id)
-              .order('id')
-              .range(a, b)
-              .abortSignal(signal),
-          ),
-        ),
-      )
-    ).flat(),
-  )
-  events.forEach((e) => owners.push(['event_id', e.id]))
-  const refs: Awaited<ReturnType<typeof citations>> = []
-  const files: Awaited<ReturnType<typeof media>> = []
-  for (const [key, id] of owners) {
-    const [c, m] = await Promise.all([citations(signal, key, id), media(signal, key, id)])
-    refs.push(...c)
-    files.push(...m)
+  const happened = (owner: 'person_id' | 'family_id', ids: string[]) =>
+    pages((a, b) =>
+      db
+        .from('events')
+        .select('id,kind,date_text,notes,place,family_id')
+        .in(owner, ids)
+        .order('id')
+        .range(a, b)
+        .abortSignal(signal),
+    )
+  const quoted = (owner: Owner, ids: string[]) =>
+    pages((a, b) =>
+      db.from('citations').select(citationFields).in(owner, ids).order('id').range(a, b).abortSignal(signal),
+    )
+  const [person, own, shared, about, married, known, lived] = await Promise.all([
+    db.from('people').select('notes').eq('id', id).abortSignal(signal).single(),
+    happened('person_id', [id]),
+    happened('family_id', families),
+    quoted('person_id', [id]),
+    quoted('family_id', families),
+    extras(signal),
+    ifThere(
+      pages((a, b) =>
+        db
+          .from('person_addresses')
+          .select('id,address,from_date,to_date')
+          .eq('person_id', id)
+          .order('id')
+          .range(a, b)
+          .abortSignal(signal),
+      ),
+    ),
+  ])
+  if (person.error) throw new Error('Missing person')
+  const events = [...own, ...shared]
+    .filter((event) => !known.hidden.event.has(event.id))
+    .map((event) => ({ title: null, region: null, ...known.details.get(event.id), ...event }))
+  const ids = events.map((event) => event.id)
+  const proofs = await quoted('event_id', ids)
+  return {
+    ...{ notes: person.data.notes, events, refs: [...about, ...married, ...proofs] },
+    files: albumOf(id, new Set(ids), known),
+    addresses: inTime(lived.filter((one) => !known.hidden.address.has(one.id))),
+    portrait: known.portraits.get(id) ?? null,
   }
-  return { notes: data.notes, events, refs: unique(refs), files: unique(files) }
 }

@@ -1,9 +1,17 @@
-import { BufferGeometry, Mesh } from 'three'
 import { flight } from './Swallow'
-import { weave, type Strand } from './weave'
-import { destination, type View, type controller } from './scene'
-import { setup, ribbons, pathsFor } from './branches'
-import { target, type Lens } from './lens'
+import { paint } from './still'
+import { destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
+import { crownCords, discard, refit, setup } from './branches'
+import { Flow, type Sight } from './flow'
+import type { Cord } from './yarn'
+import { cordsFor, sameHeart, shiftOf } from './cords'
+import { textEdge } from './limbs'
+import { between, target, type Eye, type Lens } from './lens'
+import { far, look, nestIn, recede, seat, veil, windowOf } from './depth'
+import { Beam, Embers } from './light'
+import { Passage } from './passage'
+import { Takeoff } from './takeoff'
+import { framed, Opening, strandsFor } from './opening'
 export function grow(
   canvas: HTMLCanvasElement,
   svg: SVGSVGElement,
@@ -15,26 +23,23 @@ export function grow(
 class Woodland {
   readonly gl
   readonly pose
-  readonly layer
-  readonly networkMesh
+  readonly flow = new Flow()
   readonly host
+  readonly opening
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly svg: SVGSVGElement,
     readonly finished: (v: boolean | null) => void,
   ) {
     this.host = canvas.parentElement ?? canvas
+    this.opening = new Opening(canvas)
     this.gl = setup(canvas)
     this.pose = flight(svg)
-    this.layer = this.gl.material.clone()
-    this.layer.uniforms.progress = { value: 1 }
-    this.networkMesh = new Mesh(new BufferGeometry(), this.layer)
-    this.networkMesh.renderOrder = 1
-    this.gl.scene.add(this.networkMesh)
+    this.gl.scene.add(this.flow.mesh)
   }
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   view: View = { path: '/', authorized: false, evidence: false }
-  mode = destination(this.view)
+  mode: ReturnType<typeof destination> = destination(this.view)
   visible = false
   lost = false
   paused = false
@@ -44,80 +49,80 @@ class Woodland {
   h = 0
   home: Lens = { x: 450, y: 394, scale: 1, ink: 1 }
   current = this.home
-  begin = this.home
-  start = -Infinity
+  /** The page changed during a flight, so the threads look again after it. */
+  late = false
+  crown: Cord[] = []
+  /** Right edge of the text: the tree stands beyond it. */
+  clear = 0
+  /** Where the first tree is seen from. It is the camera itself everywhere but in the family. */
+  eye: Eye = this.home
+  readonly way = new Passage(this.home)
+  drawn = 0
+  readonly takeoff = new Takeoff()
   still = () => this.motion.matches || !this.gl.renderer || this.lost
-  instant = () => this.still() || this.paused || this.mode === 'desk'
-  opacity = () => ((!this.gl.renderer || this.lost) && this.mode !== 'canopy' ? '.07' : '1')
+  instant = () => this.still() || this.paused
+  readonly beam = new Beam(this.flow, this.instant)
+  readonly embers = new Embers(this.flow)
+  opacity = () => veil(this.mode, !!this.gl.renderer && !this.lost)
   draw = (now = performance.now()) => {
     if (!this.w || !this.h) return
-    const goal = target(this.view, this.w, this.h, this.home)
-    const t = this.instant() ? 1 : Math.min(1, Math.max(0, (now - this.start) / 720))
-    const f = t * t * (3 - 2 * t)
-    const mix = (a: number, b: number) => a + (b - a) * f
-    const { x, y, scale, ink } = (this.current = {
-      x: mix(this.begin.x, goal.x),
-      y: mix(this.begin.y, goal.y),
-      scale: Math.exp(mix(Math.log(this.begin.scale), Math.log(goal.scale))),
-      ink: mix(this.begin.ink, goal.ink),
-    })
-    const left = x - this.w / (2 * scale),
-      top = y - this.h / (2 * scale)
-    Object.assign(this.gl.camera, { left, right: left + this.w / scale, top, bottom: top + this.h / scale })
-    this.gl.camera.updateProjectionMatrix()
-    this.gl.material.uniforms.density = { value: ink }
-    this.layer.uniforms.density = { value: this.mode === 'tree' ? 0.24 : 0.12 }
-    this.svg.style.visibility = this.mode === 'canopy' ? 'visible' : 'hidden'
-    if (this.mode === 'canopy') {
-      this.svg.setAttribute('viewBox', [left, top, this.w / scale, this.h / scale].join(' '))
-      this.pose(this.gl.clock.value)
-    }
-    this.canvas.dataset.progress = this.gl.progress.value.toFixed(3)
-    this.canvas.dataset.camera = [x, y, scale].map((n) => n.toFixed(3)).join(',')
-    this.canvas.dataset.moving = String(t < 1)
+    const goal = target(this.view, { w: this.w, h: this.h, clear: this.clear }, this.home)
+    const { way, flow } = this
+    const { t, f } = way.progress(now, this.instant())
+    this.current = { ...between(way.begin, goal, f), ink: this.current.ink }
+    const seen = windowOf(this.current, this.w, this.h)
+    look(this.gl.camera, seen, this.w, this.h)
+    const lens = { ...windowOf(way.lens(goal, f), this.w, this.h), w: this.w, h: this.h, scroll: level() }
+    flow.uniforms.clock.value = this.gl.clock.value
+    this.beam.draw(now)
+    if (!this.instant()) this.embers.draw(this.gl.clock.value, { ...lens, ...seen })
+    flow.draw(this.instant() ? Infinity : now, lens, windowOf(goal, this.w, this.h))
+    this.current.ink = way.ink(goal, f, this.mode === 'canopy' && flow.mesh.visible)
+    this.gl.material.uniforms.density = { value: this.current.ink }
+    this.arrange(f, lens, goal)
+    const camera = [this.current.x, this.current.y, seen.scale].map((n) => n.toFixed(3)).join(',')
+    Object.assign(this.canvas.dataset, { progress: this.gl.progress.value.toFixed(3), camera, moving: String(t < 1) })
     if (!this.lost) this.gl.renderer?.render(this.gl.scene, this.gl.camera)
+  }
+  /** Places everything that lives between two pages: the forest, the threads and the nest. */
+  arrange(f: number, { w, h }: Sight, goal: Lens) {
+    const away = this.takeoff.seconds((this.drawn = performance.now()))
+    this.eye = between(this.way.before, this.mode === 'tree' ? far(goal, this.home) : goal, f)
+    recede(this.gl.mesh, this.eye, this.current)
+    this.gl.mesh.visible = this.current.ink > 0.002
+    const canopy = this.mode === 'canopy'
+    const shown = this.way.nest(f, canopy)
+    // The swallow and its nest never grow: they are seen as on the first screen, whatever the camera does.
+    const eye = canopy && !this.way.reshaping ? this.current : this.home
+    if (nestIn(this.svg, { shown: canopy || (away !== undefined && shown > 0), away, eye, w, h }))
+      this.pose(this.gl.clock.value, away, shown)
+    if (canopy) delete this.svg.dataset.away
   }
   resize = () => {
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
     if (!this.w || !this.h) return
-    const scale = Math.min(this.w / (this.w <= 780 ? 1180 : 1780), this.h / 894)
-    const left = 450 - (this.w * (this.w <= 780 ? 0.5 : 0.66)) / scale,
-      top = this.w <= 780 ? -92 : 394 - (this.h * 0.5) / scale
-    this.home = { x: left + this.w / (2 * scale), y: top + this.h / (2 * scale), scale, ink: 1 }
-    const strands = weave(left - 30, left + this.w / scale + 30, top + this.h / scale + 40)
-    this.svg
-      .querySelector('[data-scene]')
-      ?.setAttribute('transform', this.w <= 780 ? 'translate(428 244) scale(1.23)' : 'translate(428 248)')
+    this.home = framed(this.host, this.w, this.h)
+    const { left, top, scale } = windowOf(this.home, this.w, this.h)
+    const strands = strandsFor(this.home, this.w, this.h)
+    this.crown = crownCords(strands)
+    seat(this.svg, this.w)
     const dpr = Math.min(2, devicePixelRatio, 3000 / Math.max(this.w, this.h))
     if (this.gl.renderer && !this.lost) {
-      this.gl.renderer.setPixelRatio(dpr)
-      this.gl.renderer.setSize(this.w, this.h, false)
-      this.gl.mesh.geometry.dispose()
-      this.gl.mesh.geometry = ribbons(strands, scale)
+      refit(this.gl, strands, { w: this.w, h: this.h, dpr, scale })
       this.host.style.backgroundImage = ''
     } else {
-      this.fallback(strands, { left, top, scale, dpr })
+      paint(this.host, strands, { left, top, scale, w: this.w * dpr, h: this.h * dpr, dpr })
     }
     this.draw()
   }
-  fallback(strands: Strand[], { left, top, scale, dpr }: Record<'left' | 'top' | 'scale' | 'dpr', number>) {
-    const fallback = document.createElement('canvas')
-    fallback.width = this.w * dpr
-    fallback.height = this.h * dpr
-    const ctx = fallback.getContext('2d')
-    if (ctx) {
-      ctx.scale(scale * dpr, scale * dpr)
-      ctx.translate(-left, -top)
-      for (const { points, color, size } of strands) {
-        ctx.strokeStyle = color
-        ctx.lineWidth = Math.max(0.83 / scale, size)
-        ctx.beginPath()
-        for (const p of points) ctx.lineTo(p.x, p.y)
-        ctx.stroke()
-      }
-      this.host.style.backgroundImage = 'url(' + fallback.toDataURL() + ')'
-    }
+  /** The words of the first screen came or changed, so the tree steps aside. */
+  reframe = () => {
+    const home = this.mode === 'canopy' && this.w && framed(this.host, this.w, this.h)
+    if (!home || String(Object.values(home)) === String(Object.values(this.home))) return
+    this.home = home
+    this.way.glide(performance.now(), { lens: this.current, eye: this.eye })
+    this.draw()
   }
   sync = () => {
     cancelAnimationFrame(this.frame)
@@ -125,15 +130,22 @@ class Woodland {
     if (this.visible && !document.hidden && !this.still() && !this.paused) this.frame = requestAnimationFrame(this.tick)
   }
   dirty = false
+  /** The crown and the family keep swaying. The tree beside a text stands still. */
+  resting = () => !this.dirty && this.gl.clock.value >= 6 && this.mode !== 'canopy' && this.mode !== 'tree'
   tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick)
-    if (!this.dirty && this.gl.clock.value >= 6 && now - this.start > 720 && now - this.last < 32) return
+    const moving = now - this.way.start <= this.way.span || this.flow.moving(now)
+    if (this.late && !moving) this.settle()
+    if (!moving && this.resting()) return
     this.dirty = false
-    this.gl.clock.value += Math.max(0, now - this.last) / 1000
+    this.gl.clock.value += (this.opening.pace(this.gl.clock.value) * this.takeoff.pace() * Math.min(100, Math.max(0, now - this.last))) / 1000
+    this.takeoff.watch(this.gl.clock.value, now)
+    this.opening.watch(this.gl.clock.value)
     this.last = now
     if (this.gl.progress.value < 1 && this.gl.clock.value >= 2.7) this.finished(true)
     this.gl.progress.value = Math.min(1, this.gl.clock.value / 2.7)
-    this.draw(now)
+    // The map has already drawn this frame.
+    if (performance.now() - this.drawn > 5) this.draw(now)
   }
   toggle = () => {
     this.gl.progress.value = this.gl.progress.value === 1 ? 0 : 1
@@ -142,13 +154,20 @@ class Woodland {
     this.draw()
     this.sync()
   }
+  /** The way into the tree opens once the swallow is in the air. */
+  depart = ({ detail }: CustomEvent<() => void>) => {
+    if (this.instant()) detail()
+    else this.takeoff.ask(detail)
+  }
   pause = () => {
     this.paused = !this.paused
+    this.opening.tell()
     this.sync()
   }
+  /** Threads follow the signs in the same frame while the map moves. */
   refresh = () => {
     if (!this.visible || document.hidden) return
-    if (this.paused || this.still()) this.draw()
+    if (this.paused || this.still() || this.mode === 'tree') this.draw()
     else this.dirty = true
   }
   change = (next: View) => {
@@ -156,12 +175,11 @@ class Woodland {
     this.mode = destination(next)
     const reset = this.view.authorized && !next.authorized
     if (this.mode !== previous) {
-      this.begin = {
-        ...this.current,
-        ink: this.mode === 'canopy' ? this.current.ink : Math.min(0.12, this.current.ink),
-      }
-      this.start = performance.now()
-      if (this.mode !== 'canopy') {
+      this.way.open(performance.now(), { lens: this.current, eye: this.eye }, { was: previous, is: this.mode })
+      if (this.mode === 'canopy') this.takeoff.land()
+      else {
+        if (previous === 'canopy') this.takeoff.leave(this.way.start)
+        else this.takeoff.land()
         this.gl.progress.value = 1
         this.gl.clock.value = Math.max(6, this.gl.clock.value)
         this.finished(this.still() ? null : true)
@@ -170,24 +188,66 @@ class Woodland {
     if (reset) this.clearPrivate()
     this.rebuild(next)
   }
+  /** Names go at once. Bare lines may still turn into the first tree, which then replaces them. */
   clearPrivate() {
+    this.beam.network = undefined
+    if (this.instant() || document.hidden) this.flow.clear()
     this.gl.renderer?.renderLists.dispose()
     this.gl.renderer?.clear()
-    this.begin = { x: 428, y: 244, scale: 3, ink: 0.04 }
-    this.current = this.begin
   }
   rebuild(next: View) {
     this.view.anchor?.removeEventListener('lens', this.refresh)
     this.view = next
     this.view.anchor?.addEventListener('lens', this.refresh)
-    this.networkMesh.geometry.dispose()
-    const paths = pathsFor(this.view)
-    this.networkMesh.visible = paths.length > 0
-    this.networkMesh.geometry = ribbons(paths, 6)
     this.canvas.dataset.scene = this.mode
-    this.canvas.dataset.branches = String(paths.length)
     this.host.style.opacity = this.opacity()
+    this.thread()
     this.draw()
+  }
+  /** Between two choices the map lets go of one family and takes the next. The threads just wait. */
+  idle = () => this.mode === 'tree' && !this.view.network && !this.way.pending()
+  /** The page may report the same family again while the threads are already on their way to it. */
+  converging = (now: number) =>
+    this.way.reshaping && this.flow.moving(now) && sameHeart(this.view.network, this.beam.network)
+  /** Sends the threads to the open page once it is ready to be drawn. */
+  thread = () => {
+    if (!this.w || this.idle()) return
+    const now = performance.now()
+    this.clear = textEdge()
+    const { cords, ready } = cordsFor(this.mode, this.view, { crown: this.crown, width: this.w })
+    const { way, flow } = this
+    if (way.waits(now, ready)) return
+    const flowing = way.pending()
+    this.late = !flowing && this.converging(now)
+    if (this.late) return
+    if (flowing) this.setOff(now)
+    // When nothing is in the air, the first tree draws itself.
+    flow.landing = this.mode === 'canopy'
+    if (flow.landing && !flow.mesh.visible) flow.hold(cords)
+    else this.send(cords, now, flowing)
+  }
+  setOff(now: number) {
+    const canopy = this.mode === 'canopy'
+    if (this.way.reshaping && !canopy && !this.flow.moving(now)) this.flow.hold(this.crown)
+    this.way.depart(now, { lens: this.current, eye: this.eye }, canopy)
+  }
+  send(cords: Cord[], now: number, flowing: boolean) {
+    const { network } = this.view
+    const span = flowing ? this.way.span : 800
+    const shift = shiftOf(network, this.beam.network)
+    this.flow.to(cords, { now, flowing, shift, span: this.instant() ? 0 : span })
+    this.beam.follow(network, now + span)
+  }
+  /** The page changed under the threads: data arrived, a font loaded, the window was resized. */
+  settle = () => {
+    this.reframe()
+    if (this.mode === 'canopy' || !this.w) return
+    this.late = false
+    if (this.way.pending()) this.thread()
+    else if (this.flow.moving(performance.now())) this.late = true
+    else if (!this.flow.leadsTo(cordsFor(this.mode, this.view, { crown: this.crown, width: this.w }).cords))
+      this.thread()
+    this.refresh()
   }
   preference = () => {
     this.gl.progress.value = 1
@@ -196,20 +256,16 @@ class Woodland {
     this.draw()
     this.sync()
   }
-  loss = (e: Event) => {
-    e.preventDefault()
-    this.canvas.dataset.lost = 'true'
-    this.lost = true
+  hold = (lost: boolean) => {
+    this.canvas.dataset.lost = String(lost)
+    this.lost = lost
     this.change(this.view)
     this.resize()
     this.preference()
   }
-  restore = () => {
-    this.canvas.dataset.lost = 'false'
-    this.lost = false
-    this.change(this.view)
-    this.resize()
-    this.preference()
+  context = (event: Event) => {
+    event.preventDefault()
+    this.hold(event.type === 'webglcontextlost')
   }
   listen(control: ReturnType<typeof controller>) {
     const disconnect = control.connect(this.change)
@@ -220,32 +276,25 @@ class Woodland {
     const size = new ResizeObserver(this.resize)
     size.observe(this.canvas)
     observer.observe(this.canvas)
-    this.canvas.addEventListener('webglcontextlost', this.loss)
-    this.canvas.addEventListener('webglcontextrestored', this.restore)
-    this.canvas.addEventListener('pause-weave', this.pause)
-    this.canvas.addEventListener('weave', this.toggle)
-    this.motion.addEventListener('change', this.preference)
-    document.addEventListener('visibilitychange', this.sync)
-    window.addEventListener('scroll', this.refresh, { passive: true })
+    const stop = new AbortController()
+    const { pause, toggle, refresh, preference, sync, depart, flow } = this
+    listen(this.canvas, { webglcontextlost: this.context, webglcontextrestored: this.context }, stop.signal)
+    listen(this.canvas, { 'pause-weave': pause, weave: toggle, depart }, stop.signal)
+    listen(this.motion, { change: preference }, stop.signal)
+    listen(document, { visibilitychange: sync }, stop.signal)
+    listen(window, keepUp(flow.uniforms.scroll, this.draw, refresh), stop.signal)
+    const page = watchPage(this.settle)
+    listen(this.canvas, { reframe: this.opening.again(this.reframe) }, stop.signal)
     if (!this.still() && this.mode === 'canopy') this.toggle()
+    else this.opening.tell()
     return () => {
       disconnect()
+      stop.abort()
       cancelAnimationFrame(this.frame)
-      size.disconnect()
-      observer.disconnect()
+      for (const watch of [size, page, observer]) watch.disconnect()
       this.view.anchor?.removeEventListener('lens', this.refresh)
-      window.removeEventListener('scroll', this.refresh)
-      this.motion.removeEventListener('change', this.preference)
-      document.removeEventListener('visibilitychange', this.sync)
-      this.canvas.removeEventListener('weave', this.toggle)
-      this.canvas.removeEventListener('pause-weave', this.pause)
-      this.canvas.removeEventListener('webglcontextlost', this.loss)
-      this.canvas.removeEventListener('webglcontextrestored', this.restore)
-      this.networkMesh.geometry.dispose()
-      this.layer.dispose()
-      this.gl.mesh.geometry.dispose()
-      this.gl.material.dispose()
-      this.gl.renderer?.dispose()
+      this.flow.dispose()
+      discard(this.gl)
     }
   }
 }

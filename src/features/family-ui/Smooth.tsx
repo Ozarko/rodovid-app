@@ -9,6 +9,7 @@ export function Smooth() {
     const lenis = new Lenis({ prevent: (node) => !!node.closest('dialog,select,textarea') })
     const tick = ({ timestamp }: { timestamp: number }) => {
       lenis.raf(timestamp)
+      if (lenis.isScrolling) window.dispatchEvent(new Event('glide'))
     }
     frame.update(tick, true)
     return () => {

@@ -1,0 +1,152 @@
+import { easeCubicInOut, select, zoom, zoomIdentity, zoomTransform } from 'd3'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
+import type { Node } from './graph'
+import type { Point } from './layout'
+import { useTravel } from './travel'
+
+type Transform = typeof zoomIdentity
+/** Below this zoom names would be unreadable, so only the branches and faces remain. */
+export const legible = 0.5
+const reading = 0.86
+
+export function flightTime(dx: number, dy: number) {
+  return 1000 + Math.min(700, Math.hypot(dx, dy) * 0.5)
+}
+function useSize(field: React.RefObject<HTMLDivElement | null>) {
+  const [size, resize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    if (!field.current) return
+    const stage = field.current.parentElement
+    if (!stage) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) resize({ w: entry.contentRect.width, h: entry.contentRect.height })
+    })
+    observer.observe(stage)
+    return () => {
+      observer.disconnect()
+    }
+  }, [field])
+  return size
+}
+/** The navigation and the search lie over the top of the tree. */
+const header = (w: number) => (w < 700 ? 124 : 104)
+interface Frame {
+  k: number
+  x: number
+  y: number
+}
+/** The whole family with its names and the beginning of its roots. */
+function whole(points: Point[], { w, h }: { w: number; h: number }): Frame {
+  const xs = points.map(({ x }) => x)
+  const ys = points.map(({ y }) => y)
+  const [left, right] = [Math.min(...xs) - 110, Math.max(...xs) + 110]
+  const [top, bottom] = [Math.min(...ys) - 180, Math.max(...ys) + 270]
+  const lid = header(w)
+  const free = h - lid
+  const k = Math.min(1.1, w / (right - left), free / (bottom - top))
+  return { k, x: (left + right) / 2, y: (top + bottom) / 2 - lid / 2 / k }
+}
+const place = ({ k, x, y }: Frame) => zoomIdentity.scale(k).translate(-x, -y)
+/** The chosen person stands a little below the middle: the branch grows upwards. */
+const portrait = (k: number, h: number): Frame => ({ k, x: 0, y: (-h * 0.07) / k })
+type Go = (target: Transform, duration: number) => void
+
+function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
+  const [lens] = useState(() =>
+    zoom<HTMLDivElement, unknown>()
+      .scaleExtent([0.05, 3])
+      .clickDistance(5)
+      // The field is a point in the middle of the screen, so everything is measured from there.
+      .extent(function () {
+        const { clientWidth: w = 0, clientHeight: h = 0 } = this.parentElement ?? {}
+        return [
+          [-w / 2, -h / 2],
+          [w / 2, h / 2],
+        ]
+      })
+      // A plain wheel travels between generations. Pinching or Ctrl changes the distance.
+      .filter((event: MouseEvent) => (event.type === 'wheel' ? event.ctrlKey : !event.button)),
+  )
+  const still = useReducedMotion()
+  useLayoutEffect(() => {
+    const el = field.current
+    if (!el) return
+    const map = select<HTMLDivElement, unknown>(el)
+    const cloth = map.selectAll('g[data-cloth]')
+    const people = el.querySelector<HTMLElement>('.people')
+    let rest = 0
+    // While the camera moves, the people are a finished picture that the graphics card carries.
+    const settle = () => {
+      people?.removeAttribute('data-moving')
+    }
+    map.call(
+      lens.on('zoom', ({ transform }: { transform: Transform }) => {
+        cloth.attr('transform', transform.toString())
+        if (people) {
+          const { x, y, k } = transform
+          people.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0) scale(${String(k)})`
+          people.dataset.moving = ''
+        }
+        window.clearTimeout(rest)
+        rest = window.setTimeout(settle, 160)
+        el.toggleAttribute('data-far', transform.k < legible)
+        el.dispatchEvent(new CustomEvent('lens', { detail: transform }))
+      }),
+    )
+    return () => {
+      window.clearTimeout(rest)
+      map.interrupt().on('.zoom', null)
+    }
+  }, [lens, field])
+  return useCallback(
+    (target, duration) => {
+      if (!field.current) return
+      const map = select<HTMLDivElement, unknown>(field.current).interrupt()
+      if (still || !duration) map.call(lens.transform.bind(lens), target)
+      else map.transition().duration(duration).ease(easeCubicInOut).call(lens.transform.bind(lens), target)
+    },
+    [lens, still, field],
+  )
+}
+export function useCamera(current: Node, points: Point[]) {
+  const field = useRef<HTMLDivElement>(null)
+  const go = useLens(field)
+  const size = useSize(field)
+  const previous = useRef<{ id: string; points: Point[] }>(undefined)
+  const all = useMemo(() => whole(points, size), [points, size])
+  useTravel(field, points, size.h, go)
+  useLayoutEffect(() => {
+    const el = field.current
+    if (!el || !size.w) return
+    const before = previous.current
+    previous.current = { id: current.id, points }
+    const from = before && before.id !== current.id && before.points.find(({ p }) => p.id === current.id)
+    if (!from) {
+      // A small family fits whole. A large one opens on its chosen person.
+      go(all.k >= reading ? place(all) : place(portrait(size.w < 700 ? 0.8 : 1, size.h)), 0)
+      return
+    }
+    // The family is measured from the chosen person, so re-anchor it without moving a leaf.
+    const camera = zoomTransform(el)
+    const [x, y] = camera.apply([from.x, from.y])
+    go(zoomIdentity.translate(x, y).scale(camera.k), 0)
+    const k = Math.min(1.25, Math.max(size.w < 700 ? 0.8 : 1, camera.k))
+    go(place(portrait(k, size.h)), flightTime(from.x, from.y))
+  }, [field, current, points, size, all, go])
+
+  function move(factor: number) {
+    if (!field.current) return
+    const camera = zoomTransform(field.current)
+    const k = Math.min(3, Math.max(0.05, camera.k * factor))
+    go(zoomIdentity.translate((camera.x * k) / camera.k, (camera.y * k) / camera.k).scale(k), 420)
+  }
+  /** Brings a person into view when the keyboard reaches them. */
+  function show({ x, y }: Point) {
+    if (field.current) go(place({ k: Math.max(reading, zoomTransform(field.current).k), x, y }), 520)
+  }
+  function home() {
+    go(place(all), 1100)
+  }
+  return { field, move, home, show, size }
+}

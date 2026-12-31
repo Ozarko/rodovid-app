@@ -1,31 +1,217 @@
 import type { Graph, Node } from './graph'
-export function layout(graph: Graph, current: Node) {
-  const depths = new Map([[current.id, 0]])
-  const rings: Node[][] = []
-  for (const [id, depth] of depths) {
+import type { Thread } from './strand'
+
+// Elders stand at the roots and children in the crown. Positions depend on the family only:
+// the chosen person just makes the neighbours on the same bough step aside.
+export const row = 330
+export const beside = 190
+const apart = 220
+const aside = 150
+/** Radius of a portrait. The chosen person stands in the centre and is larger. */
+export const radius = ({ x, y }: Pick<Point, 'x' | 'y'>) => (x || y ? 44 : 66)
+const sweeps = 14
+
+type Generations = Map<string, number>
+export interface Point {
+  p: Node
+  /** Parents are -1, children 1. They stand below and above the chosen person. */
+  generation: number
+  x: number
+  y: number
+  near: boolean
+}
+export interface Link {
+  source: Point
+  target: Point
+  partner: boolean
+}
+export interface Network {
+  points: Point[]
+  links: Link[]
+  threads?: Thread[]
+}
+function reachable(graph: Graph, start: string): Generations {
+  const depth: Generations = new Map([[start, 0]])
+  for (const [id, d] of depth) {
     const node = graph.get(id)
     if (!node) continue
-    const ring = (rings[depth] ??= [])
-    ring.push(node)
-    for (const next of [...node.parents, ...node.partners, ...node.children]) {
-      if (!depths.has(next)) depths.set(next, depth + 1)
+    const visit = (ids: Set<string>, step: number) => {
+      for (const next of ids) if (!depth.has(next)) depth.set(next, d + step)
+    }
+    visit(node.partners, 0)
+    visit(node.parents, -1)
+    visit(node.children, 1)
+  }
+  return depth
+}
+/** Partners of one generation travel together as a single unit. */
+function household(graph: Graph, depth: Generations, first: string, taken: Set<string>) {
+  const unit = [first]
+  taken.add(first)
+  for (const id of unit) {
+    for (const next of graph.get(id)?.partners ?? []) {
+      if (taken.has(next) || depth.get(next) !== depth.get(first)) continue
+      taken.add(next)
+      unit.push(next)
     }
   }
-  let radius = 0
-  const points = rings.flatMap((ring, i) => {
-    radius = i ? Math.max(radius + 160, ring.length * 28) : 0
-    return ring.map((p, j) => {
-      const angle = (j * 2 * Math.PI) / ring.length
-      return { p, angle, r: radius, x: radius * Math.sin(angle), y: -radius * Math.cos(angle) }
-    })
+  return unit
+}
+function rowsOf(graph: Graph, depth: Generations) {
+  const rows = new Map<number, string[][]>()
+  const taken = new Set<string>()
+  for (const [id, d] of depth) {
+    if (taken.has(id)) continue
+    const units = rows.get(d) ?? []
+    units.push(household(graph, depth, id, taken))
+    rows.set(d, units)
+  }
+  return [...rows].sort(([a], [b]) => a - b).map(([, units]) => units)
+}
+const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
+
+/** Closest positions to the wishes that keep every neighbour at its distance. */
+function settle(wishes: number[], gaps: number[]) {
+  const blocks: { sum: number; count: number }[] = []
+  let offset = 0
+  const offsets = wishes.map((_, i) => (offset += i ? (gaps[i] ?? apart) : 0))
+  wishes.forEach((wish, i) => {
+    let block = { sum: wish - (offsets[i] ?? 0), count: 1 }
+    for (let last = blocks.at(-1); last && last.sum / last.count > block.sum / block.count; last = blocks.at(-1)) {
+      blocks.pop()
+      block = { sum: block.sum + last.sum, count: block.count + last.count }
+    }
+    blocks.push(block)
+  })
+  const settled = blocks.flatMap(({ sum, count }) => Array<number>(count).fill(sum / count))
+  return settled.map((value, i) => value + (offsets[i] ?? 0))
+}
+
+class Loom {
+  readonly at = new Map<string, number>()
+  readonly graph: Graph
+  readonly rows: string[][][]
+  constructor(graph: Graph, rows: string[][][]) {
+    this.graph = graph
+    this.rows = rows
+    for (const units of rows)
+      this.place(
+        units,
+        units.flat().map((_, i) => i * beside),
+      )
+  }
+  place(units: string[][], wishes: number[]) {
+    const gaps = units.flatMap((unit) => unit.map((_, i) => (i ? beside : apart)))
+    const spots = settle(wishes, gaps)
+    units.flat().forEach((id, i) => this.at.set(id, spots[i] ?? 0))
+  }
+  wish(id: string, up: boolean, down: boolean) {
+    const node = this.graph.get(id)
+    const kin = [...(up ? (node?.parents ?? []) : []), ...(down ? (node?.children ?? []) : [])]
+    const spots = kin.flatMap((next) => this.at.get(next) ?? [])
+    return spots.length ? mean(spots) : undefined
+  }
+  sweep(units: string[][], up: boolean, down: boolean) {
+    const wishes = new Map<string, number>()
+    const centre = new Map<string[], number>()
+    for (const unit of units) {
+      const known = unit.flatMap((id) => this.wish(id, up, down) ?? [])
+      const middle = known.length ? mean(known) : mean(unit.map((id) => this.at.get(id) ?? 0))
+      centre.set(unit, middle)
+      for (const id of unit) wishes.set(id, this.wish(id, true, false) ?? middle)
+      if (unit.length === 2) unit.sort((a, b) => (wishes.get(a) ?? 0) - (wishes.get(b) ?? 0))
+    }
+    units.sort((a, b) => (centre.get(a) ?? 0) - (centre.get(b) ?? 0))
+    const targets = units.flatMap((unit) =>
+      unit.map((_, i) => (centre.get(unit) ?? 0) + (i - (unit.length - 1) / 2) * beside),
+    )
+    this.place(units, targets)
+  }
+  weave() {
+    for (let i = 0; i < sweeps; i++) {
+      const down = i % 2 === 0
+      const last = i > sweeps - 4
+      const order = down ? this.rows : [...this.rows].reverse()
+      for (const units of order) this.sweep(units, last || down, last || !down)
+    }
+    return this.at
+  }
+}
+
+function follow(graph: Graph, start: string, side: 'parents' | 'children') {
+  const line = new Set([start])
+  for (const id of line) graph.get(id)?.[side].forEach((next) => line.add(next))
+  return line
+}
+/** Direct ancestors and descendants, partners, brothers and sisters. */
+function closeKin(graph: Graph, current: Node) {
+  const kin = new Set([...follow(graph, current.id, 'parents'), ...follow(graph, current.id, 'children')])
+  current.partners.forEach((id) => kin.add(id))
+  for (const parent of current.parents) graph.get(parent)?.children.forEach((id) => kin.add(id))
+  return kin
+}
+
+interface Cloth {
+  depth: Generations
+  at: Map<string, number>
+  lift: Map<string, number>
+}
+/** A living bough is never level: couples stand a little higher or lower, and the crown hangs at its edges. */
+function lifts(graph: Graph, depth: Generations, at: Map<string, number>) {
+  const centre = mean([...at.values()])
+  return new Map(
+    [...depth].map(([id, d]) => {
+      const couple = [id, ...(graph.get(id)?.partners ?? [])].filter((other) => depth.get(other) === d)
+      const name = couple.reduce((a, b) => (a < b ? a : b))
+      let seed = 7
+      for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 997
+      const x = mean(couple.map((other) => at.get(other) ?? 0))
+      return [id, (seed / 997 - 0.5) * 64 + Math.min(70, ((x - centre) / 420) ** 2 * 22)]
+    }),
+  )
+}
+const cloths = new WeakMap<Graph, Cloth[]>()
+/** Every member of a branch shares one cloth, whoever is chosen first. */
+function clothOf(graph: Graph, id: string): Cloth {
+  const known = cloths.get(graph) ?? []
+  const found = known.find(({ depth }) => depth.has(id))
+  if (found) return found
+  let first = id
+  for (const next of reachable(graph, id).keys()) if (next < first) first = next
+  const depth = reachable(graph, first)
+  const at = new Loom(graph, rowsOf(graph, depth)).weave()
+  const cloth = { depth, at, lift: lifts(graph, depth, at) }
+  cloths.set(graph, [...known, cloth])
+  return cloth
+}
+
+export function layout(graph: Graph, current: Node): Network {
+  const { depth, at, lift } = clothOf(graph, current.id)
+  const kin = closeKin(graph, current)
+  const level = depth.get(current.id) ?? 0
+  const middle = at.get(current.id) ?? 0
+  const ids = [current.id, ...[...depth.keys()].filter((id) => id !== current.id)]
+  const points = ids.flatMap((id): Point[] => {
+    const p = graph.get(id)
+    const d = depth.get(id) ?? 0
+    if (!p) return []
+    const x = (at.get(id) ?? 0) - middle
+    return [
+      {
+        p,
+        generation: d - level,
+        x: x + (d === level ? Math.sign(x) * aside : 0),
+        y: id === current.id ? 0 : (level - d) * row + (lift.get(id) ?? 0) - (lift.get(current.id) ?? 0),
+        near: kin.has(id),
+      },
+    ]
   })
   const byId = new Map(points.map((point) => [point.p.id, point]))
   const links = points.flatMap((source) =>
-    [...source.p.parents, ...[...source.p.partners].filter((id) => id < source.p.id)].map((id) => ({
-      source,
-      target: byId.get(id) ?? source,
-      partner: source.p.partners.has(id),
-    })),
+    [...source.p.parents, ...[...source.p.partners].filter((id) => id < source.p.id)].flatMap((id) => {
+      const target = byId.get(id)
+      return target ? [{ source, target, partner: source.p.partners.has(id) }] : []
+    }),
   )
-  return { points, links, extent: radius + 96 }
+  return { points, links }
 }

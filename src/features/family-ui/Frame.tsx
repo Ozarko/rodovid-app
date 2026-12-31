@@ -1,30 +1,104 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { motion, useReducedMotion } from 'motion/react'
-import { useContext, useLayoutEffect, useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { Shell, rise } from '#/design-system/kit'
 import { FamilyGate, SignOut } from '../auth/family-gate'
+import { useGraph } from './data'
+import { useLives } from './lives'
 import { TreeSelection, useMember } from './member'
+import { AddRelative, RelativeRoom } from './RelativeDoor'
 import { Wood, SceneContext } from './Wood'
 import './atlas.css'
+import './cloth.css'
 
+/** The family is ready before anyone enters, and the swallow leaves the nest first. */
+function Enter({ leave }: { leave: () => void }) {
+  useGraph()
+  useLives()
+  const navigate = useNavigate()
+  const asked = useRef(false)
+  function enter(event: React.MouseEvent) {
+    const wood = document.querySelector('.wood canvas')
+    if (!wood || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    if (asked.current) return
+    asked.current = true
+    let gone = false
+    const go = () => {
+      if (gone) return
+      gone = true
+      clearTimeout(late)
+      void navigate({ to: '/ui/tree' })
+    }
+    // The way in never depends on the animation.
+    const late = setTimeout(go, 6000)
+    leave()
+    wood.dispatchEvent(new CustomEvent('depart', { detail: go }))
+  }
+  return (
+    <Link className="pill" to="/ui/tree" preload="render" onClick={enter}>
+      Відкрити дерево
+    </Link>
+  )
+}
+const canvas = () => document.querySelector('.wood canvas')
+/** The words have been shown since the page was loaded, so coming back does not hide them again. */
+let told = false
+/** On a phone the tree stands alone until the swallow is home. A touch or the keyboard calls the words at once. */
+function useOpening() {
+  const [opening, set] = useState(!told)
+  useLayoutEffect(() => {
+    const reframe = () => canvas()?.dispatchEvent(new Event('reframe'))
+    if (!opening) {
+      reframe()
+      return
+    }
+    const stop = new AbortController()
+    const { signal } = stop
+    const begin = () => {
+      told = true
+      set(false)
+    }
+    // The words never depend on the animation.
+    const late = setTimeout(begin, 9000)
+    canvas()?.addEventListener('settled', begin, { signal })
+    for (const act of ['pointerdown', 'keydown', 'focusin']) document.addEventListener(act, begin, { signal })
+    reframe()
+    return () => {
+      clearTimeout(late)
+      stop.abort()
+    }
+  }, [opening])
+  return opening
+}
 export function Landing() {
   const still = !!useReducedMotion()
+  const opening = useOpening()
+  const [leaving, leave] = useState(false)
   return (
     <Shell>
-      <main className="memory cover">
+      <main className="memory cover" data-opening={opening || undefined}>
         <div className="art">
           <Wood />
         </div>
-        <motion.section {...rise} initial={still ? false : rise.initial}>
+        <motion.section
+          {...rise}
+          initial={still ? false : rise.initial}
+          {...(leaving && !still ? { animate: { opacity: 0, x: -24 }, transition: { duration: 0.32 } } : {})}
+        >
           <Mark />
           <h1>Родовід</h1>
           <p>Приватний сімейний архів. Доступ за запрошенням.</p>
           <div>
             <FamilyGate>
-              <Link className="pill" to="/ui/tree">
-                Відкрити дерево
-              </Link>{' '}
-              <SignOut />
+              <div className="doors">
+                <Enter
+                  leave={() => {
+                    leave(true)
+                  }}
+                />
+                <SignOut />
+              </div>
             </FamilyGate>
           </div>
         </motion.section>
@@ -51,7 +125,9 @@ function MemberSpace() {
 }
 function SceneAccess() {
   const scene = useContext(SceneContext)
-  useLayoutEffect(() => scene.enter(), [scene])
+  const { userId, role, person_id } = useMember()
+  const who = JSON.stringify([userId, role, person_id])
+  useLayoutEffect(() => scene.enter(who), [scene, who])
   return null
 }
 function Workspace() {
@@ -65,43 +141,49 @@ function Workspace() {
   const fast = !!useReducedMotion() || path.startsWith('/ui/admin')
   const profile = path.startsWith('/ui/person/')
   const active = profile ? '/ui/tree' : path
-  const items = [
-    ['/ui/tree', 'Дерево'],
-    ['/ui/archive', 'Архів'],
-    ['/ui/research', 'Дослідження'],
-
-    ['/ui/account', 'Акаунт'],
-  ] as const
   return (
     <TreeSelection.Provider value={selection}>
       <SceneAccess />
-      <nav className="rail" aria-label="Основна навігація">
-        <Link className="brand" to="/" aria-label="Родовід">
-          <Mark />
-          <span>Родовід</span>
-        </Link>
-        <div className="destinations">
-          {items.map(([to, label]) => (
-            <Link key={to} to={to} data-section={to.split('/').pop()}>
-              {label}
-              {active === to && (
-                <motion.span
-                  aria-hidden
-                  className="active-thread"
-                  layoutId="active-thread"
-                  transition={{ duration: fast ? 0 : 0.25 }}
-                />
-              )}
-            </Link>
-          ))}
-        </div>
-        <div className="utilities">
-          {role === 'admin' && <Link to="/ui/admin">Керування</Link>}
-          <SignOut />
-        </div>
-      </nav>
-      <Outlet />
+      <RelativeRoom>
+        <nav className="rail" aria-label="Основна навігація">
+          <Link className="brand" to="/" aria-label="Родовід">
+            <Mark />
+            <span>Родовід</span>
+          </Link>
+          <div className="destinations">
+            <Destination to="/ui/tree" label="Дерево" {...{ active, fast }} />
+            <AddRelative className="add" />
+            <Destination to="/ui/account" label="Акаунт" {...{ active, fast }} />
+          </div>
+          <div className="utilities">
+            {role === 'admin' && <Link to="/ui/admin">Керування</Link>}
+            <SignOut />
+          </div>
+        </nav>
+        <Outlet />
+      </RelativeRoom>
     </TreeSelection.Provider>
+  )
+}
+interface DestinationProps {
+  to: '/ui/tree' | '/ui/account'
+  label: string
+  active: string
+  fast: boolean
+}
+function Destination({ to, label, active, fast }: DestinationProps) {
+  return (
+    <Link to={to} data-section={to.split('/').pop()}>
+      {label}
+      {active === to && (
+        <motion.span
+          aria-hidden
+          className="active-thread"
+          layoutId="active-thread"
+          transition={{ duration: fast ? 0 : 0.25 }}
+        />
+      )}
+    </Link>
   )
 }
 function Mark() {

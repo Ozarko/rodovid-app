@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBrowserClient } from '../auth/browser-client'
+import { hiddenRecords } from './extras'
 import { graphOf, pages } from './graph'
 import { useMember } from './member'
 
@@ -11,7 +12,7 @@ export function useGraph() {
     staleTime: 60000,
     queryFn: async ({ signal }) => {
       const db = getBrowserClient()
-      const [people, links] = await Promise.all([
+      const [people, links, hidden] = await Promise.all([
         pages((a, b) => db.from('people').select('id,display_name').order('id').range(a, b).abortSignal(signal)),
         pages((a, b) =>
           db
@@ -23,8 +24,12 @@ export function useGraph() {
             .range(a, b)
             .abortSignal(signal),
         ),
+        hiddenRecords(signal),
       ])
-      return graphOf(people, links)
+      return graphOf(
+        people.filter(({ id }) => !hidden.person.has(id)),
+        links.filter(({ person_id }) => !hidden.person.has(person_id)),
+      )
     },
   })
 }

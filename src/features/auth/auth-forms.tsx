@@ -75,7 +75,7 @@ function EmailPasswordForm({ onForgot }: { onForgot: () => void }) {
     } finally { setBusy(false) }
   }
   return (
-    <form className="mt-6 max-w-md space-y-4" onSubmit={(event) => { void submit(event) }}>
+    <form className="login mt-6 max-w-md space-y-4" onSubmit={(event) => { void submit(event) }}>
       <label className="block">Електронна пошта
         <input className={inputClasses} name="email" type="email" autoComplete="email" required />
       </label>

@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  acts,
+  asleep,
+  choose,
+  dozing,
+  pause,
+  perform,
+  range,
+  walk,
+  type Idea,
+  type Motion,
+} from '../src/features/family-ui/perching.ts'
+import { home, placed, rest, strand, type Seat, type Side, type Stance } from '../src/features/family-ui/stance.ts'
+import { arrival, passage, swoop } from '../src/features/family-ui/swoop.ts'
+
+const sides: Side[] = [1, -1]
+const flights = ['cross', 'under', 'loop'] as const
+const [low, high] = range
+const seats = sides.flatMap((side) => [low, home.angle, high].map((angle): Seat => ({ side, angle })))
+/** Every movement that begins by itself, from every place where it may begin. */
+const idle: [string, Seat, Motion][] = seats.flatMap((seat) => [
+  ...Object.entries(acts).map(([name, act]): [string, Seat, Motion] => [name, seat, perform(act, seat)]),
+  ...flights.map((name): [string, Seat, Motion] => [name, seat, swoop(name, seat)]),
+  ...[low, high].map((to): [string, Seat, Motion] => ['walk', seat, walk(seat, to)]),
+])
+const moments = ({ time, at }: Motion, step = 1000 / 60) =>
+  Array.from({ length: Math.ceil(time / step) + 1 }, (_, i) => at(Math.min(time, i * step)))
+/** The outermost points of the bird: beak, crown, both ends of the tail and the tips of both wings. */
+function outline(now: Stance) {
+  const a = (-66 * now.lift * Math.PI) / 180
+  const wing = (x: number, y: number) => {
+    const long = y * (1 + 0.35 * Math.abs(now.lift))
+    return [x * Math.cos(a) - long * Math.sin(a), x * Math.sin(a) + long * Math.cos(a)] as const
+  }
+  const parts = [[-27, -6], [-15, -15], [52, -13], [53, 11], [8, -48 * 0.8 * now.lift], wing(37, 2), wing(11, -9)] as const
+  return parts.map((part) => placed(now, part))
+}
+const steady = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+
+void test('the swallow sits where it always sat', () => {
+  const { x, y, turn } = rest(home)
+  assert.ok(Math.abs(x - 56.76) < 0.01 && Math.abs(y + 52.92) < 0.01)
+  assert.equal(turn, 1)
+  assert.equal(rest({ ...home, side: -1 }).x, -x)
+})
+void test('every movement ends in complete rest', () => {
+  for (const [name, , motion] of idle) assert.deepEqual(motion.at(motion.time), rest(motion.seat), name)
+  assert.deepEqual(arrival({ ...rest(home), x: 500, y: -300 }).at(1900), rest(home))
+})
+void test('nothing jumps between two frames', () => {
+  for (const [name, , motion] of idle) {
+    const all = moments(motion)
+    all.forEach((now, i) => {
+      const before = all[i - 1]
+      if (!before) return
+      assert.ok(Math.hypot(now.x - before.x, now.y - before.y) < 9, `${name} moves too far`)
+      assert.ok(Math.abs(now.turn - before.turn) < 0.45, `${name} turns too fast`)
+      assert.ok(Math.abs(now.tilt - before.tilt) < 9, `${name} tips over`)
+    })
+  }
+})
+void test('it stays below the name, the years and the link', () => {
+  for (const [name, { side, angle }, motion] of idle)
+    for (const now of moments(motion))
+      for (const [x, y] of outline(now))
+        assert.ok(y > -82 || Math.abs(x) > 160, `${name} from ${String(side)}/${String(angle)} reaches ${String(y)}`)
+})
+void test('a flight starts exactly where the bird is', () => {
+  const air = { ...rest(home), x: -31, y: 77, lift: 0.6, turn: -0.4 }
+  for (const seat of seats) {
+    const { x, y } = passage(air, seat).at(0)
+    assert.ok(Math.hypot(x - air.x, y - air.y) < 0.01)
+  }
+  for (const name of flights) {
+    const { x, y } = swoop(name, home).at(0)
+    assert.ok(Math.hypot(x - rest(home).x, y - rest(home).y) < 0.01)
+  }
+})
+void test('it changes sides only when it flies across', () => {
+  assert.equal(swoop('cross', home).seat.side, -1)
+  assert.equal(swoop('under', { ...home, side: -1 }).seat.side, 1)
+  assert.equal(swoop('loop', home).seat.side, 1)
+})
+void test('it never does the same twice in a row and flies only when rested', () => {
+  const random = steady(7)
+  let last: Idea | undefined
+  const met = new Set<Idea>()
+  for (let i = 0; i < 3000; i++) {
+    const rested = i % 5 === 0
+    const idea = choose({ last, night: false, rested }, random)
+    assert.notEqual(idea, last)
+    if (!rested) assert.ok(!(flights as readonly Idea[]).includes(idea))
+    met.add(idea)
+    last = idea
+  }
+  assert.equal(met.size, 13)
+  assert.deepEqual(new Set(Array.from({ length: 50 }, () => choose({ night: true, rested: true }, random))), new Set(['ruffle', 'peep']))
+})
+void test('pauses are three to nine seconds by day and much longer at night', () => {
+  assert.equal(pause(false, () => 0), 3000)
+  assert.equal(pause(false, () => 1), 9000)
+  assert.ok(pause(true, () => 0) > 9000)
+  assert.deepEqual([21, 22, 0, 5, 6, 12].map(asleep), [false, true, true, true, false, false])
+})
+void test('one breath returns to its beginning', () => {
+  assert.deepEqual(dozing(home, 5000), dozing(home, 0))
+  assert.ok(dozing(home, 2500).puff > dozing(home, 0).puff)
+})
+void test('the loose thread lies on the ring until the beak lifts it', () => {
+  const calm = rest(home)
+  const lying = strand(calm, home)
+  assert.equal(strand({ ...calm, tilt: 15, nod: 20 }, home), lying)
+  assert.notEqual(strand({ ...calm, tilt: 15, nod: 20, pull: 1 }, home), lying)
+})

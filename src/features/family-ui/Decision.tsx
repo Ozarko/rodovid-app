@@ -1,0 +1,84 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { getBrowserClient } from '../auth/browser-client'
+import { Act } from './Act'
+import type { Request } from './ledger'
+import { withdraw } from './pictures'
+import { proposalOf, uploadsOf } from './proposal'
+
+interface Verdict {
+  approve: boolean
+  note: string
+}
+const spent =
+  'Цю правку вже не можна внести: відтоді дерево змінилося, наприклад місце в родині вже зайняте або запис прибрано. Відхиліть її.'
+const reasons: Record<string, string> = {
+  '40001': 'Запис змінився після того, як надіслали цю правку. Відхиліть її й попросіть надіслати нову.',
+  '22023': spent,
+  // An event or a family that no longer belongs to this person.
+  '42501': spent,
+}
+function reason({ cause }: Error, approve: boolean | undefined) {
+  const { code } = (cause ?? {}) as { code?: string }
+  const known = approve ? reasons[code ?? ''] : undefined
+  return known ?? 'Не вдалося зберегти рішення. Спробуйте ще раз.'
+}
+function useDecision({ id, kind, proposed_changes }: Request, done: (what: string) => void) {
+  const cache = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ approve, note }: Verdict) => {
+      const { error, data } = await getBrowserClient().rpc('review_family_change_request', {
+        p_request_id: id,
+        p_decision: approve ? 'approved' : 'rejected',
+        ...(note && { p_note: note }),
+      })
+      if (error || !data) throw new Error('Review failed', { cause: error })
+    },
+    onSuccess: async (_, { approve }) => {
+      done(approve ? 'Схвалено.' : 'Відхилено.')
+      // Pictures nobody approved do not take up room.
+      if (!approve) await withdraw(uploadsOf(proposalOf(kind, proposed_changes)))
+    },
+    onSettled: () => cache.invalidateQueries(),
+  })
+}
+export function Decision({ request, done }: { request: Request; done: (what: string) => void }) {
+  const [note, set] = useState('')
+  const decision = useDecision(request, done)
+  const decide = (approve: boolean) => () => {
+    decision.mutate({ approve, note: note.trim() })
+  }
+  // The database cannot carry out plain words, so approving them would always fail.
+  const words = proposalOf(request.kind, request.proposed_changes).kind === 'words'
+  return (
+    <>
+      {words && (
+        <p className="meta">
+          Застосунок не може внести це сам. Внесіть потрібне на сторінці людини, а запит відхиліть і поясніть у
+          відповіді.
+        </p>
+      )}
+      <label className="field">
+        <span>Відповідь, якщо потрібна</span>
+        <input
+          value={note}
+          maxLength={2000}
+          onChange={({ target }) => {
+            set(target.value)
+          }}
+        />
+      </label>
+      <div className="actions">
+        {!words && (
+          <Act sign="save" type="submit" disabled={decision.isPending} onClick={decide(true)}>
+            Схвалити
+          </Act>
+        )}
+        <Act sign="cancel" disabled={decision.isPending} onClick={decide(false)}>
+          Відхилити
+        </Act>
+      </div>
+      {decision.isError && <p role="alert">{reason(decision.error, decision.variables.approve)}</p>}
+    </>
+  )
+}

@@ -10,11 +10,8 @@ TanStack Start generates `src/routeTree.gen.ts` from `src/routes`. Each new rout
 | --- | --- |
 | /design-system | Catalog with a scoped Shell, interactive controls, feedback, motion and constrained preview widths |
 | /ui | Frame owns local state and transitions. Landing starts the tree sequence |
-| /ui/access | Login, invitation and recovery simulations with a four-digit training code |
 | /ui/tree | Tree owns selection history, branch, list and search. MapView owns D3 transforms |
 | /ui/person/$id | Profile reuses the inspector biography and links to immediate family |
-| /ui/archive | Search by person, year, locality or source |
-| /ui/research | Topic-based excerpts from the same records. No model or remote inference |
 | /ui/account | In-memory proposals |
 | /ui/admin | Explicit demo role. Link an invitation, review proposals, inspect approvals and preview synthetic import rows |
 
@@ -31,6 +28,13 @@ Tailwind supplies the base layer. Scope local styles beneath `.folio`. Use fores
 `family.ts` is a synchronous mock gateway. Zod validates the generated records. IDs are stable, parents are directed from a child to up to two other IDs and dates are year precision. Biographies share fictional narrative motifs. Sources, recollections and events are synthetic. Unknown values should stay explicit. The in-memory provider in Frame is isolated from application session logic.
 
 For integration introduce an authorized route loader and inject its validated family snapshot at the parent. Replace the module-level indices and layout with per-snapshot selectors. Resolve evidence and media through the authorized provider. Keep provenance, uncertainty, partial dates and living-person visibility separate from display strings. Validate unique IDs, missing endpoints and cycles before traversal. Enforce membership and roles on the server. Replace demo actions with separate permission-checked mutations only after authorization tests pass. Never promote the local role switch or training code into an access mechanism.
+
+## Editing
+
+- Each section of a person page opens its own form: save, cancel, delete, always words with an icon. `Act`, `SectionForm`, `Field` and `EditButton` are the only building blocks.
+- Every change is a proposal in `family_change_requests` (`edit`, `relative`, `photo`, `portrait`, `removal`). The tree changes only when an administrator approves it. `proposal.ts` owns the shapes; `Waiting` shows what waits and who proposed it.
+- Photographs are added one at a time and need a description, a date and at least one event. A picture without an event can only be a portrait.
+- Deleting hides a record (`hidden_records`); an administrator can bring it back.
 
 ## Graph and motion
 

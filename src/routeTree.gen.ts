@@ -10,27 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as UiRouteImport } from './routes/ui'
 import { Route as DemoTanstackQueryRouteImport } from './routes/demo/tanstack-query'
 import { Route as UiIndexRouteImport } from './routes/ui.index'
-import { Route as UiAccessRouteImport } from './routes/ui.access'
 import { Route as UiAccountRouteImport } from './routes/ui.account'
 import { Route as UiAdminRouteImport } from './routes/ui.admin'
-import { Route as UiArchiveRouteImport } from './routes/ui.archive'
-import { Route as UiResearchRouteImport } from './routes/ui.research'
 import { Route as UiTreeRouteImport } from './routes/ui.tree'
 import { Route as UiPersonIdRouteImport } from './routes/ui.person.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignSystemRoute = DesignSystemRouteImport.update({
@@ -53,11 +44,6 @@ const UiIndexRoute = UiIndexRouteImport.update({
   path: '/',
   getParentRoute: () => UiRoute,
 } as any)
-const UiAccessRoute = UiAccessRouteImport.update({
-  id: '/access',
-  path: '/access',
-  getParentRoute: () => UiRoute,
-} as any)
 const UiAccountRoute = UiAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -66,16 +52,6 @@ const UiAccountRoute = UiAccountRouteImport.update({
 const UiAdminRoute = UiAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => UiRoute,
-} as any)
-const UiArchiveRoute = UiArchiveRouteImport.update({
-  id: '/archive',
-  path: '/archive',
-  getParentRoute: () => UiRoute,
-} as any)
-const UiResearchRoute = UiResearchRouteImport.update({
-  id: '/research',
-  path: '/research',
   getParentRoute: () => UiRoute,
 } as any)
 const UiTreeRoute = UiTreeRouteImport.update({
@@ -91,29 +67,21 @@ const UiPersonIdRoute = UiPersonIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/access': typeof UiAccessRoute
   '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
-  '/ui/archive': typeof UiArchiveRoute
-  '/ui/research': typeof UiResearchRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
   '/ui/person/$id': typeof UiPersonIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/design-system': typeof DesignSystemRoute
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/access': typeof UiAccessRoute
   '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
-  '/ui/archive': typeof UiArchiveRoute
-  '/ui/research': typeof UiResearchRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui': typeof UiIndexRoute
   '/ui/person/$id': typeof UiPersonIdRoute
@@ -121,15 +89,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/access': typeof UiAccessRoute
   '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
-  '/ui/archive': typeof UiArchiveRoute
-  '/ui/research': typeof UiResearchRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
   '/ui/person/$id': typeof UiPersonIdRoute
@@ -138,44 +102,32 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/about'
     | '/design-system'
     | '/ui'
     | '/demo/tanstack-query'
-    | '/ui/access'
     | '/ui/account'
     | '/ui/admin'
-    | '/ui/archive'
-    | '/ui/research'
     | '/ui/tree'
     | '/ui/'
     | '/ui/person/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/about'
     | '/design-system'
     | '/demo/tanstack-query'
-    | '/ui/access'
     | '/ui/account'
     | '/ui/admin'
-    | '/ui/archive'
-    | '/ui/research'
     | '/ui/tree'
     | '/ui'
     | '/ui/person/$id'
   id:
     | '__root__'
     | '/'
-    | '/about'
     | '/design-system'
     | '/ui'
     | '/demo/tanstack-query'
-    | '/ui/access'
     | '/ui/account'
     | '/ui/admin'
-    | '/ui/archive'
-    | '/ui/research'
     | '/ui/tree'
     | '/ui/'
     | '/ui/person/$id'
@@ -183,7 +135,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
   DesignSystemRoute: typeof DesignSystemRoute
   UiRoute: typeof UiRouteWithChildren
   DemoTanstackQueryRoute: typeof DemoTanstackQueryRoute
@@ -196,13 +147,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design-system': {
@@ -233,13 +177,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiIndexRouteImport
       parentRoute: typeof UiRoute
     }
-    '/ui/access': {
-      id: '/ui/access'
-      path: '/access'
-      fullPath: '/ui/access'
-      preLoaderRoute: typeof UiAccessRouteImport
-      parentRoute: typeof UiRoute
-    }
     '/ui/account': {
       id: '/ui/account'
       path: '/account'
@@ -252,20 +189,6 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/ui/admin'
       preLoaderRoute: typeof UiAdminRouteImport
-      parentRoute: typeof UiRoute
-    }
-    '/ui/archive': {
-      id: '/ui/archive'
-      path: '/archive'
-      fullPath: '/ui/archive'
-      preLoaderRoute: typeof UiArchiveRouteImport
-      parentRoute: typeof UiRoute
-    }
-    '/ui/research': {
-      id: '/ui/research'
-      path: '/research'
-      fullPath: '/ui/research'
-      preLoaderRoute: typeof UiResearchRouteImport
       parentRoute: typeof UiRoute
     }
     '/ui/tree': {
@@ -286,22 +209,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface UiRouteChildren {
-  UiAccessRoute: typeof UiAccessRoute
   UiAccountRoute: typeof UiAccountRoute
   UiAdminRoute: typeof UiAdminRoute
-  UiArchiveRoute: typeof UiArchiveRoute
-  UiResearchRoute: typeof UiResearchRoute
   UiTreeRoute: typeof UiTreeRoute
   UiIndexRoute: typeof UiIndexRoute
   UiPersonIdRoute: typeof UiPersonIdRoute
 }
 
 const UiRouteChildren: UiRouteChildren = {
-  UiAccessRoute: UiAccessRoute,
   UiAccountRoute: UiAccountRoute,
   UiAdminRoute: UiAdminRoute,
-  UiArchiveRoute: UiArchiveRoute,
-  UiResearchRoute: UiResearchRoute,
   UiTreeRoute: UiTreeRoute,
   UiIndexRoute: UiIndexRoute,
   UiPersonIdRoute: UiPersonIdRoute,
@@ -311,7 +228,6 @@ const UiRouteWithChildren = UiRoute._addFileChildren(UiRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
   DesignSystemRoute: DesignSystemRoute,
   UiRoute: UiRouteWithChildren,
   DemoTanstackQueryRoute: DemoTanstackQueryRoute,

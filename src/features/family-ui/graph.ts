@@ -12,6 +12,8 @@ export interface Node extends Person {
   children: Set<string>
   partners: Set<string>
   families: Set<string>
+  /** Families this person is a parent or a partner in, and the place in them. */
+  founded: Map<string, 'husband' | 'wife'>
 }
 export type Graph = Map<string, Node>
 
@@ -41,16 +43,29 @@ export function graphOf(people: Person[], members: Member[]) {
   const graph: Graph = new Map()
   for (const p of people) {
     if (graph.has(p.id)) throw new Error('Duplicate person')
-    graph.set(p.id, { ...p, parents: new Set(), children: new Set(), partners: new Set(), families: new Set() })
+    graph.set(p.id, {
+      ...p,
+      parents: new Set(),
+      children: new Set(),
+      partners: new Set(),
+      families: new Set(),
+      founded: new Map(),
+    })
   }
   const groups = new Map<string, { adults: Set<Node>; children: Set<Node> }>()
   for (const m of members) {
     const p = graph.get(m.person_id)
     if (!p || !['husband', 'wife', 'child'].includes(m.role)) throw new Error('Invalid relation')
-    const group = groups.get(m.family_id) ?? { adults: new Set<Node>(), children: new Set<Node>() }
+    const group = groups.get(m.family_id) ?? {
+      adults: new Set<Node>(),
+      children: new Set<Node>(),
+    }
     p.families.add(m.family_id)
     if (m.role === 'child') group.children.add(p)
-    else group.adults.add(p)
+    else {
+      group.adults.add(p)
+      p.founded.set(m.family_id, m.role === 'wife' ? 'wife' : 'husband')
+    }
     groups.set(m.family_id, group)
   }
   groups.forEach((g) => {
@@ -70,8 +85,26 @@ export async function pages<T>(read: (from: number, to: number) => PromiseLike<{
   const rows: T[] = []
   for (;;) {
     const { data, error } = await read(rows.length, rows.length + 499)
-    if (error || !data) throw new Error('Read failed')
+    if (error || !data) throw new Error('Read failed', { cause: error })
     if (!data.length) return rows
     rows.push(...data)
   }
+}
+
+/** The best connected person: a sensible place to open a tree nobody chose yet. */
+export function heart(graph: Graph) {
+  const degree = (node: Node) => node.parents.size + node.partners.size + node.children.size
+  return [...graph.values()].sort((a, b) => degree(b) - degree(a) || (a.id < b.id ? -1 : 1))[0]
+}
+/** Tells namesakes apart by their closest family. */
+export function kinHint(graph: Graph, person: Node) {
+  const groups = [
+    ['Батьки', person.parents],
+    ['Подружжя', person.partners],
+    ['Діти', person.children],
+  ] as const
+  const found = groups.find(([, members]) => members.size)
+  if (!found) return 'Без записаних зв’язків'
+  const names = [...found[1]].map((id) => graph.get(id)?.display_name ?? '')
+  return `${found[0]}: ${names.join(', ')}`
 }

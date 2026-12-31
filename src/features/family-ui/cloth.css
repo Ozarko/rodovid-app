@@ -1,0 +1,441 @@
+/* The family grows in the crown of the first tree. Only names and faces lie above the threads. */
+body .folio .memory:has(.explore) {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.folio .memory .explore {
+  --settle: cubic-bezier(0.2, 0, 0, 1);
+  --quiet: #635c56;
+  position: relative;
+  height: 100%;
+  font-size: 16px;
+  > h1 {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .canvas {
+    position: absolute;
+    inset: 0;
+    overflow: hidden scroll;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+  /* The people lie between two drawings. All of them are measured from the middle of the screen. */
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100%;
+    margin-bottom: -100dvh;
+    overflow: clip;
+    touch-action: none;
+  }
+  .field {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    cursor: grab;
+    &:active {
+      cursor: grabbing;
+    }
+    > svg {
+      position: absolute;
+    }
+    > [data-sky] {
+      pointer-events: none;
+    }
+  }
+  .people {
+    position: absolute;
+    transform-origin: 0 0;
+    &[data-moving] {
+      will-change: transform;
+    }
+  }
+  .spot {
+    position: absolute;
+    pointer-events: none;
+  }
+  .plain {
+    display: none;
+  }
+  .courier {
+    pointer-events: none;
+  }
+  .person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--forest);
+    text-align: center;
+    text-decoration: none;
+    outline: none;
+    pointer-events: none;
+    cursor: pointer;
+    > * {
+      pointer-events: auto;
+    }
+    .face,
+    .likeness {
+      width: var(--face);
+      height: var(--face);
+      border: none;
+      border-radius: 50%;
+    }
+    .face {
+      transition: scale 500ms var(--settle);
+    }
+    /* A name has a halo of paper instead of a box, so branches may pass behind it. */
+    b,
+    small {
+      text-shadow:
+        0 0 3px var(--paper),
+        0 0 3px var(--paper),
+        0 0 5px var(--paper),
+        0 0 8px var(--paper),
+        0 0 12px var(--paper);
+    }
+    b {
+      display: -webkit-box;
+      max-width: 100%;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: var(--letters);
+      font-weight: 600;
+      line-height: 1.15;
+    }
+    small {
+      font-size: 14px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--quiet);
+    }
+    > .face {
+      margin-top: 9px;
+    }
+    /* The living are always in full colour. Pictures of the dead are only a shade quieter. */
+    [data-past] img {
+      filter: saturate(0.82);
+      transition: filter 700ms ease-out;
+    }
+    &:is(:hover, :focus-visible, [aria-current]) [data-past] img {
+      filter: saturate(1);
+    }
+    &:hover .face {
+      scale: 1.05;
+    }
+    &:focus-visible .face {
+      outline: 3px solid var(--copper);
+      outline-offset: 7px;
+    }
+    &[aria-current] {
+      b {
+        max-width: 290px;
+        padding-bottom: 0.08em;
+        font-family: 'Fixel Display', var(--display);
+        font-size: var(--letters);
+        font-weight: 650;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      small {
+        display: flex;
+        gap: 14px;
+        margin: 6px 0 16px;
+        font-size: 16px;
+      }
+      u {
+        color: var(--copper);
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+      }
+      &:hover u {
+        text-decoration-thickness: 2px;
+      }
+    }
+  }
+  [data-far] .person:not([aria-current]) :is(b, small) {
+    opacity: 0;
+  }
+  [data-far] .person:is(:hover, :focus-visible) :is(b, small) {
+    opacity: 1;
+  }
+  /* The crown dissolves under the header, so the words there stay clear. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 64px 0 auto;
+    height: 100px;
+    background: linear-gradient(var(--paper) 45%, transparent);
+    pointer-events: none;
+  }
+  .era,
+  .tools,
+  .controls {
+    z-index: 1;
+  }
+  .era {
+    position: absolute;
+    top: 86px;
+    left: 2vw;
+    pointer-events: none;
+    p {
+      position: absolute;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin: 0;
+      white-space: nowrap;
+      background: none;
+    }
+    b {
+      font-family: 'Fixel Display', var(--display);
+      font-size: 34px;
+      font-weight: 650;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--forest);
+    }
+    span {
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+      color: var(--quiet);
+    }
+  }
+  .tools {
+    position: absolute;
+    top: 84px;
+    right: 2vw;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .lookup {
+    position: relative;
+    width: 250px;
+    background: var(--paper);
+    box-shadow: 0 0 14px 10px var(--paper);
+  }
+  .controls {
+    position: absolute;
+    right: 2vw;
+    bottom: 3vh;
+    display: flex;
+    align-items: center;
+    padding: 1px 4px;
+    border: 1px solid var(--rule);
+    border-radius: 24px;
+    background: var(--paper);
+    small {
+      padding-left: 14px;
+    }
+  }
+  .controls :is(button, select) {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    border: none;
+    border-radius: 22px;
+    background: none;
+    font: inherit;
+    color: var(--forest);
+    cursor: pointer;
+    &:hover {
+      color: var(--copper);
+    }
+  }
+  .controls button[aria-label] {
+    padding: 0;
+  }
+  .tools > button {
+    margin: 0;
+    white-space: nowrap;
+  }
+  input {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 2px;
+    border: none;
+    border-bottom: 1px solid var(--forest);
+    border-radius: 0;
+    background: none;
+    font-size: 17px;
+    &:focus-visible {
+      outline: none;
+      border-color: var(--copper);
+      box-shadow: 0 1px 0 var(--copper);
+    }
+  }
+  .results {
+    position: absolute;
+    inset: 52px 0 auto;
+    max-height: 56dvh;
+    overflow: auto;
+    background: var(--paper);
+    p {
+      margin: 0;
+      padding: 8px 2px;
+      font-size: 14px;
+      color: var(--quiet);
+    }
+    button {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 2px;
+      border: none;
+      border-radius: 0;
+      background: none;
+      font-size: 17px;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      &:hover {
+        color: var(--copper);
+      }
+    }
+    small {
+      display: block;
+      color: var(--quiet);
+    }
+  }
+}
+/* One round frame for everyone, with a photograph or with a stitched sign. */
+.folio .memory .face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  img {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    transition: filter 200ms linear;
+  }
+  .motif {
+    width: 66%;
+    height: 66%;
+    path {
+      transition: stroke 200ms linear;
+    }
+  }
+}
+.folio .memory .identity span:has(> .face) {
+  aspect-ratio: 1;
+  background: none;
+  border: none;
+  border-radius: 50%;
+}
+/* Without WebGL the branches are drawn as plain lines. */
+body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .memory .explore .plain {
+  display: inline;
+}
+@media (max-width: 850px) {
+  body .folio .memory:has(.explore) {
+    padding: 0 0 calc(56px + env(safe-area-inset-bottom));
+  }
+  .folio .memory .explore {
+    .tools {
+      top: 60px;
+      right: 132px;
+      left: 16px;
+    }
+    .lookup {
+      flex: 1;
+      width: auto;
+    }
+    .era {
+      top: 116px;
+      left: 16px;
+      b {
+        font-size: 24px;
+      }
+      span {
+        font-size: 15px;
+      }
+    }
+    .controls {
+      top: 60px;
+      right: 8px;
+      bottom: auto;
+      select,
+      button[aria-label] {
+        display: none;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio .memory .explore {
+    .spot,
+    :is(.era, .controls, .tools) {
+      animation: surface 700ms 1100ms both linear;
+    }
+    [data-sew] path {
+      animation: sew 220ms calc(var(--ring) * 48ms) both linear;
+    }
+  }
+  @keyframes surface {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sew {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* The page takes focus on arrival, and that must not draw a frame around it. */
+.folio main.memory:focus-visible {
+  outline: none;
+}
+/* Where the threads are drawn, they replace the plain lines. */
+body:has(.wood canvas[data-renderer]:not([data-renderer='static'], [data-lost='true'])) .folio .memory {
+  &:not(.cover) h2,
+  h2 + section {
+    border-color: transparent;
+  }
+  article .identity .face {
+    border-color: transparent;
+  }
+  @media (min-width: 851px) {
+    .rail {
+      border-color: transparent;
+      /* The paper of the menu ends exactly at its thread. */
+      clip-path: inset(0 0 2px);
+    }
+    .active-thread {
+      visibility: hidden;
+    }
+  }
+}

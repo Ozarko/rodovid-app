@@ -1,0 +1,49 @@
+/* Review of proposals, and what was put away. Threads part the chapters, so nothing here has a box or a line. */
+.folio .memory section.request h3 a {
+  display: inline-block;
+  margin-block: -10px;
+  padding-block: 10px;
+}
+.folio .memory :is(.requests, .away) h2:focus {
+  outline: none;
+}
+.folio .memory .decided {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  summary {
+    width: fit-content;
+    min-height: 44px;
+    line-height: 44px;
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 5px;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--copper);
+      outline-offset: 4px;
+    }
+  }
+}
+.folio .memory .away {
+  ul {
+    max-width: 860px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 14px 0 18px;
+  }
+  p {
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    color: #635c56;
+  }
+  .gallery {
+    grid-template-columns: minmax(0, 130px);
+    margin-top: 12px;
+  }
+}

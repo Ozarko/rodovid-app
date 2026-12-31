@@ -1,11 +1,16 @@
-import type { layout } from './layout'
-export type Network = ReturnType<typeof layout>
+import type { Network } from './layout'
+export type { Network }
 export interface View {
   path: string
   authorized: boolean
   network?: Network | undefined
   anchor?: Element | undefined
   evidence: boolean
+}
+/** Adds several listeners that all stop with one signal. */
+export function listen(target: EventTarget, handlers: Record<string, (event: never) => void>, signal: AbortSignal) {
+  for (const [name, handler] of Object.entries(handlers))
+    target.addEventListener(name, handler as (event: Event) => void, { passive: name !== 'webglcontextlost', signal })
 }
 export function destination({ path, authorized, evidence }: View) {
   if (!authorized || !path.startsWith('/ui')) return 'canopy'
@@ -27,9 +32,16 @@ export function destination({ path, authorized, evidence }: View) {
 export function controller() {
   let state: View = { path: '/', authorized: false, evidence: false }
   let publish: ((view: View) => void) | undefined
+  /** Who is inside, and how many times someone has come in. */
+  let owner: string | undefined
+  let visit = 0
   function update(change: Partial<View>) {
     state = { ...state, ...change }
     publish?.(state)
+  }
+  function leave() {
+    owner = undefined
+    update({ authorized: false, network: undefined, anchor: undefined, evidence: false })
   }
   return {
     connect(fn: (view: View) => void) {
@@ -43,10 +55,16 @@ export function controller() {
       const route = path.startsWith('/ui/person/') ? '/ui/person/' : path
       update({ path: route, evidence: false })
     },
-    enter() {
+    enter(who = '') {
+      if (owner !== undefined && owner !== who) leave()
+      owner = who
+      const mine = ++visit
       update({ authorized: true })
       return () => {
-        update({ authorized: false, network: undefined, anchor: undefined, evidence: false })
+        // The same person may come back in the same breath. Then nobody left, and the swallow keeps flying.
+        queueMicrotask(() => {
+          if (visit === mine) leave()
+        })
       }
     },
     bind(network: Network, anchor: Element) {
@@ -61,3 +79,31 @@ export function controller() {
     },
   }
 }
+/** The family tells of its own changes. Only the rest of the page has to be watched. */
+const outside = ({ target }: MutationRecord) => !(target instanceof Element && target.closest('.explore'))
+/** Tells when the page around the threads has changed its size or its parts. */
+export function watchPage(settle: () => void) {
+  const size = new ResizeObserver(settle)
+  size.observe(document.body)
+  const change = new MutationObserver((seen) => {
+    if (seen.some(outside)) settle()
+  })
+  change.observe(document.body, { childList: true, subtree: true })
+  return {
+    disconnect() {
+      size.disconnect()
+      change.disconnect()
+    },
+  }
+}
+/** The scroll in whole screen dots. Between the dots thin threads blur and shimmer. */
+export const level = () => Math.round(scrollY * devicePixelRatio) / devicePixelRatio
+/** Page threads move in the very frame in which the page does. One frame later they would trail behind the words. */
+export const keepUp = (drawn: { value: number }, draw: () => void, refresh: () => void) => ({
+  scroll: () => {
+    if (drawn.value !== level()) refresh()
+  },
+  glide: () => {
+    if (drawn.value !== level()) draw()
+  },
+})

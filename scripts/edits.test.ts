@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { count, library, search } from '../src/features/family-ui/books.ts'
+import { chronicle, placeInWords, standing } from '../src/features/family-ui/chapters.ts'
+import { dateFrom, dateInWords } from '../src/features/family-ui/dates.ts'
+import {
+  aboutFrom,
+  addressFrom,
+  eventFrom,
+  flat,
+  movedOut,
+  photoFrom,
+  relativeFrom,
+  without,
+} from '../src/features/family-ui/draft.ts'
+import { inTime, yearsAt } from '../src/features/family-ui/homes.ts'
+import { inWords, proposalOf, rowsOf } from '../src/features/family-ui/proposal.ts'
+import { notesFor } from '../src/features/family-ui/region.ts'
+
+const picture = (path: string, title: string | null, more: object = {}) => ({
+  ...{ id: path, path, title, kind: 'photo' as const, revision: 0, description: null, date_text: null },
+  ...{ events: [], people: [], ...more },
+})
+const event = (id: string, kind: string, date_text: string | null, place: string | null = null) => ({
+  ...{ id, kind, date_text, place },
+  ...{ title: null, region: null, notes: null, family_id: null },
+})
+
+void test('dates survive the way into words and back', () => {
+  for (const date of [
+    '1890',
+    'ABT 1890',
+    'BEF 3 FEB 1890',
+    'AFT MAR 1901',
+    '22 AUG 1993',
+    'NOV 1810',
+    'BET 1890 AND 1895',
+  ])
+    assert.equal(dateFrom(dateInWords(date) ?? ''), date, date)
+  assert.equal(dateInWords('22 AUG 1993'), '22 серпня 1993')
+  assert.equal(dateInWords('BEF 1890'), 'до 1890 року')
+})
+void test('people write dates in their own way', () => {
+  assert.equal(dateFrom('22.08.1993'), '22 AUG 1993')
+  assert.equal(dateFrom('08.1993'), 'AUG 1993')
+  assert.equal(dateFrom('Липень 1975 року'), 'JUL 1975')
+  assert.equal(dateFrom('бл. 1890 р.'), 'ABT 1890')
+  for (const wrong of ['', 'давно', '31.02.1990', '1.13.1990', 'між 1890 і колись', '22 1993'])
+    assert.equal(dateFrom(wrong), undefined, wrong)
+})
+void test('places read as places', () => {
+  assert.equal(placeInWords('Україна\nс.Вигадка, Район'), 'с. Вигадка, Район')
+  assert.equal(placeInWords('Україна'), 'Україна')
+})
+void test('a life is told in order, with photographs in their time', () => {
+  const { chapters, undated, papers } = chronicle(
+    [
+      event('d', 'DEAT', '1980'),
+      event('b', 'BIRT', null, 'Вигадка'),
+      event('m', 'MARR', 'JUN 1925'),
+      event('e', 'BURI', null),
+    ],
+    [
+      picture('a/full.webp', 'IMG_19500714_1'),
+      picture('b/full.webp', 'липень 1950'),
+      picture('c/full.webp', 'new'),
+      picture('documents/d/full.webp', null, { kind: 'document', events: ['e'] }),
+      picture('documents/f/full.webp', 'Атестат', { kind: 'document' }),
+      picture('g/full.webp', 'IMG_19500714_2', { description: 'Весілля сусідів', date_text: '1925', events: ['x'] }),
+    ],
+    () => false,
+  )
+  assert.deepEqual(
+    chapters.map(({ name }) => name),
+    ['Народження', 'Світлини', 'Шлюб', 'Світлини', 'Смерть', 'Поховання'],
+  )
+  assert.equal(chapters[3]?.photos.length, 2)
+  assert.equal(undated.length, 1)
+  assert.equal(chapters[5]?.photos[0]?.path, 'documents/d/full.webp')
+  assert.equal(papers[0]?.taken, 'Атестат')
+})
+void test('history stays silent where there is no source, and never repeats', () => {
+  const at = (key: string, year: string, place?: string) => ({ key, year, place })
+  const notes = notesFor([at('a', '1850'), at('b', 'бл. 1855'), at('c', '1995'), at('d', '1912', 'США')])
+  assert.deepEqual([...notes.keys()], ['a'])
+})
+
+const words =
+  (said: Record<string, string>) =>
+  (key: string): string =>
+    said[key] ?? ''
+const proof = 'СТАТУС: ПІДТВЕРДЖЕНО документом. Була кравчинею.'
+void test('a name and notes: only what was touched changes, and the mark of proof stays', () => {
+  const known = { name: 'Вигадана Людина', notes: proof }
+  const read = (notes: string, name = known.name) => words({ name, notes })
+  assert.deepEqual(aboutFrom(known, read(standing(proof).text)), { wrong: [] })
+  const { changes } = aboutFrom(known, read('Була вчителькою.'))
+  assert.equal(changes?.person?.notes?.to, 'СТАТУС: ПІДТВЕРДЖЕНО документом. Була вчителькою.')
+  assert.equal(changes.person.display_name, undefined)
+  assert.deepEqual(aboutFrom(known, read('', ' ')).wrong, ['name'])
+})
+void test('an event keeps the exact words of the record until someone changes them', () => {
+  const birth = event('b', 'BIRT', 'ABT 1890', 'Україна\nВигадка')
+  const shown = { date: inWords(birth.date_text), place: flat(birth.place) }
+  assert.deepEqual(eventFrom(birth, words(shown)), { wrong: [] })
+  const was = { date_text: 'ABT 1890', place: 'Україна\nВигадка', notes: null, region: null }
+  assert.deepEqual(eventFrom(birth, words({ ...shown, date: '3 лютого 1891', region: 'Повінь' })).changes, {
+    events: [{ id: 'b', kind: 'BIRT', was, to: { ...was, date_text: '3 FEB 1891', region: 'Повінь' } }],
+  })
+  assert.deepEqual(eventFrom(birth, words({ ...shown, date: 'колись' })).wrong, ['date'])
+  assert.deepEqual(without(birth).events, [{ id: 'b', kind: 'BIRT', was, remove: true }])
+})
+void test('an event of no other kind needs a name, and a wedding knows its family', () => {
+  const own = { kind: 'EVEN', family_id: null }
+  assert.deepEqual(eventFrom(own, words({ date: '1912' })).wrong, ['title'])
+  assert.equal(eventFrom(own, words({ title: 'Служба' })).changes?.events?.[0]?.to?.title, 'Служба')
+  assert.equal(eventFrom({ kind: 'MARR', family_id: 'f' }, words({})).changes?.events?.[0]?.family_id, 'f')
+})
+void test('homes have years that may be unknown', () => {
+  const home = { id: 'h', address: 'Вигадка', from_date: 'ABT 1950', to_date: null }
+  const shown = { address: 'Вигадка', from_date: inWords('ABT 1950') }
+  assert.deepEqual(addressFrom(home, words(shown)), { wrong: [] })
+  const { changes } = addressFrom(home, words({ ...shown, to_date: '1972' }))
+  assert.deepEqual(changes?.addresses?.[0]?.to, { address: 'Вигадка', from_date: 'ABT 1950', to_date: '1972' })
+  assert.deepEqual(addressFrom(undefined, words({ to_date: 'колись' })).wrong, ['address', 'to_date'])
+  assert.equal(movedOut(home).addresses?.[0]?.remove, true)
+  assert.deepEqual([yearsAt('1950', '1972'), yearsAt('1950', null), yearsAt(null, null)], ['1950 – 1972', 'з 1950', ''])
+  const later = { ...home, id: 'l', from_date: '1980' }
+  const unknown = { ...home, id: 'u', from_date: null }
+  assert.deepEqual(
+    inTime([unknown, later, home]).map(({ id }) => id),
+    ['h', 'l', 'u'],
+  )
+})
+void test('a photograph is refused without a description, a time or an event', () => {
+  const tied = { kind: 'photo' as const, people: [{ name: 'Сусід', x: 0.5, y: 0.5 }], events: ['m'] }
+  assert.deepEqual(photoFrom(words({}), { ...tied, events: [] }).wrong, ['description', 'taken', 'events'])
+  assert.deepEqual(photoFrom(words({ description: 'Свято', taken: 'колись' }), tied).wrong, ['taken'])
+  const { wrong, changes } = photoFrom(words({ description: ' Свято ', taken: 'липень 1975' }), tied)
+  assert.deepEqual(wrong, [])
+  assert.deepEqual(changes, { ...tied, description: 'Свято', date_text: 'JUL 1975' })
+})
+void test('a relative needs only a name', () => {
+  const { wrong, changes } = relativeFrom({ link: 'child', sex: 'F' }, words({ name: ' Нова  Людина ', born: '1980' }))
+  assert.deepEqual(wrong, [])
+  assert.equal(changes?.name, 'Нова Людина')
+  assert.deepEqual(changes.events, [{ kind: 'BIRT', date_text: '1980', place: null }])
+  assert.deepEqual(relativeFrom({ link: 'child' }, words({ died: 'колись' })).wrong, ['name', 'died'])
+})
+const names = { person: (id: string) => `Людина ${id}`, event: () => 'Шлюб, 1925', family: () => 'Батько і Мати' }
+void test('a proposal says field by field what it changes', () => {
+  const was = { ...{ revision: 0, kind: 'photo', description: 'Свято', date_text: '1925' }, events: ['m'], people: ['a'], names: [] }
+  const to = { ...{ kind: 'photo', description: 'Свято', date_text: '1925', events: ['m'] }, people: [{ id: 'a' }, { name: 'Сусід' }] }
+  assert.deepEqual(rowsOf(proposalOf('photo', { id: 'p', was, to }), names), [
+    { what: 'Світлина, люди не з дерева', was: '', to: 'Сусід' },
+  ])
+  const moved = { addresses: [{ to: { address: 'Вигадка', from_date: '1950' } }] }
+  assert.deepEqual(rowsOf(proposalOf('edit', { evidence: 'x', ...moved }), names), [
+    { what: 'Адреса (нова)', was: '', to: 'Вигадка, з 1950' },
+  ])
+})
+void test('a proposal of an unknown shape is still shown', () => {
+  assert.deepEqual(proposalOf('photo', { strange: 1 }), { kind: 'words', changes: { evidence: 'Цю пропозицію не вдалося прочитати.' } })
+  assert.deepEqual(proposalOf('correction', { note: 'слово' }), { kind: 'words', changes: { evidence: 'слово' } })
+})
+
+const people = (...ids: string[]) =>
+  new Map(
+    ids.map((id) => [
+      id,
+      {
+        ...{ id, display_name: `Людина ${id}`, parents: new Set<string>(), children: new Set<string>() },
+        ...{ partners: new Set(ids.filter((other) => other !== id)), families: new Set(['f']) },
+        founded: new Map([['f', 'husband' as const]]),
+      },
+    ]),
+  )
+const source = (id: string, title: string) => ({ id, title, author: null, publication: null, notes: null })
+void test('the archive names books for a reader and joins what is said twice', () => {
+  const quote = { source_text: null, notes: null, person_id: null, family_id: null }
+  const page = 'шлюб № 11, кадр 277. https://example.invalid/scan'
+  const groups = library(
+    [source('s', 'ВИГА 1/2/3, Метрична книга, Вигадка, шлюби, 1840-1850'), source('t', 'Спогади Людини')],
+    [
+      { ...quote, id: '1', page, source_id: 's', events: { kind: 'MARR', person_id: null, family_id: 'f' } },
+      { ...quote, id: '2', page, source_id: 's', family_id: 'f', events: null },
+      { ...quote, id: '3', page: 'кадр 5', source_id: 's', person_id: 'a', events: null },
+    ],
+    people('a', 'b'),
+  )
+  assert.deepEqual(
+    groups.map(({ name }) => name),
+    ['Метричні книги', 'Спогади'],
+  )
+  const [book] = groups[0]?.books ?? []
+  assert.equal(book?.years, '1840-1850')
+  assert.equal(book.name, 'Вигадка, шлюби')
+  assert.equal(book.people, 2)
+  assert.equal(book.entries.length, 2)
+  const wedding = book.entries.find(({ scan }) => scan)
+  assert.equal(wedding?.scan, 'https://example.invalid/scan')
+  assert.deepEqual(
+    wedding.people.map(({ facts }) => facts),
+    [['шлюб'], ['шлюб']],
+  )
+  assert.equal(search(groups, 'людина b')[0]?.books[0]?.entries.length, 1)
+  assert.equal(search(groups, 'вигадка')[0]?.books[0]?.entries.length, 2)
+  assert.deepEqual(search(groups, 'немає такого'), [])
+  assert.equal(count(22, ['запис', 'записи', 'записів']), '22 записи')
+})

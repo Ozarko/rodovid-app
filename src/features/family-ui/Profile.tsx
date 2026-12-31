@@ -1,98 +1,136 @@
-import { useContext, useRef, useLayoutEffect } from 'react'
-import { SceneContext } from './Wood'
-import { TreeSelection } from './member'
-import { layout } from './layout'
+import { useContext, useLayoutEffect, useMemo } from 'react'
 import { useParams } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { PortraitEditor } from './Avatar'
+import { chronicle, standing } from './chapters'
+import { Chronicle } from './Chronicle'
 import { useGraph } from './data'
-import { useMember } from './member'
-import { Portrait, Relations } from './Tree'
-import { Evidence, FileLink } from './Evidence'
+import { aboutFrom } from './draft'
+import { Field } from './Field'
+import type { Graph, Node } from './graph'
+import { Kin } from './Kin'
+import { useLife } from './lives'
+import { TreeSelection } from './member'
+import { PageContext, usePage, useSection } from './page'
+import { useRecord } from './record'
+import { SectionForm } from './SectionForm'
+import type { Sent } from './send'
 import { Smooth } from './Smooth'
-import { profile } from './records'
-import { dateText } from './graph'
-import type { Node } from './graph'
-import { Proposal } from './Manage'
+import './story.css'
+import { Portrait } from './Tree'
+import { EditButton, Waiting } from './Waiting'
 
 export function Profile() {
   const { id } = useParams({ from: '/ui/person/$id' })
   const graph = useGraph()
-  const anchor = useRef<HTMLElement>(null)
-  const scene = useContext(SceneContext)
+  const life = useLife()
   const select = useContext(TreeSelection)?.[1]
   useLayoutEffect(() => {
-    const data = graph.data,
-      person = data?.get(id)
-    if (!graph.isError && data && person && anchor.current) {
-      select?.(id)
-      return scene.bind(layout(data, person), anchor.current)
-    }
-  }, [graph.data, graph.isError, id, scene, select])
-  if (graph.isError) return <p role="alert">Дерево недоступне</p>
-  if (!graph.data) return <p>Завантаження…</p>
-  const p = graph.data.get(id)
-  if (!p) return <p>Запису немає</p>
+    if (graph.data?.has(id)) select?.(id)
+  }, [graph.data, id, select])
+  if (graph.isError) return <p role="alert">Дерево недоступне. Оновіть сторінку або спробуйте пізніше.</p>
+  if (!graph.data) return <p role="status">Завантаження…</p>
+  const person = graph.data.get(id)
+  if (!person) return <p>Такої людини в дереві немає.</p>
+  return <Story key={id} graph={graph.data} person={person} years={life(id).years} />
+}
+/** The name and the words about a person. The same form takes the whole person away. */
+function AboutForm({ close }: { close: (sent?: Sent) => void }) {
+  const { person, record } = usePage()
+  const { id, display_name: name, children } = person
+  const lost = children.size ? ' Діти лишаться в дереві, але вже без цієї гілки.' : ''
   return (
-    <article>
-      <Smooth />
-      <header ref={anchor} className="identity">
-        <Portrait person={p} />
-        <h1>{p.display_name}</h1>
-      </header>
-      <Details key={id} person={p} />
-      <Relations graph={graph.data} current={p} />
-      <Proposal id={id} />
-    </article>
+    <SectionForm
+      label="Про людину"
+      close={close}
+      read={(read) => {
+        const { changes, ...rest } = aboutFrom({ name, notes: record.notes }, read)
+        const parcel = (evidence: string) => ({
+          letter: () => ({ kind: 'edit' as const, person: id, changes: { evidence, ...changes } }),
+        })
+        return { ...rest, ...(changes && { changes: parcel }) }
+      }}
+      removal={{
+        word: 'Видалити людину',
+        ask: `Видалити з дерева людину «${name}»?${lost} Адміністратор зможе її повернути.`,
+        parcel: (evidence) => ({ letter: () => ({ kind: 'removal', person: id, changes: { evidence } }) }),
+      }}
+    >
+      {() => (
+        <>
+          <Field name="name" label="Ім’я та прізвище" value={name} required />
+          <Field name="notes" label="Про людину" value={standing(record.notes).text} long />
+        </>
+      )}
+    </SectionForm>
   )
 }
-
-function Details({ person }: { person: Node }) {
-  const { userId } = useMember()
-  const q = useQuery({
-    queryKey: ['profile', userId, person.id, [...person.families]],
-    queryFn: ({ signal }) => profile(person, signal),
-    retry: false,
-  })
-  if (q.isError) return <p role="alert">Не вдалося прочитати профіль</p>
-  if (!q.data) return <p>Завантаження…</p>
-  const { notes, events, refs, files } = q.data
+function About() {
+  const { person, record } = usePage()
+  const section = useSection()
+  const { proof, text } = standing(record.notes)
+  if (section.open) return <AboutForm close={section.close} />
   return (
     <>
-      <p>{notes ?? 'Нотаток немає'}</p>
-      <h2>Події</h2>
-      {!events.length && <p>Подій немає</p>}
-      {events.map((e) => (
-        <section key={e.id}>
-          <h3>
-            {e.kind} · {dateText(e.date_text)}
-          </h3>
-          {e.family_id && <p>Сімейна подія · {e.family_id}</p>}
-          <p>{e.place}</p>
-          <p>{e.notes}</p>
-          {refs
-            .filter((r) => r.event_id === e.id)
-            .map((r) => (
-              <Evidence key={r.id} row={r} />
-            ))}
-          {files
-            .filter((f) => f.event_id === e.id)
-            .map((f) => (
-              <FileLink key={f.id} file={f} />
-            ))}
-        </section>
-      ))}
-      <h2>Джерела й медіа</h2>
-      {!refs.some((r) => !r.event_id) && !files.some((f) => !f.event_id) && <p>Записів немає</p>}
-      {refs
-        .filter((r) => !r.event_id)
-        .map((r) => (
-          <Evidence key={r.id} row={r} />
-        ))}
-      {files
-        .filter((f) => !f.event_id)
-        .map((f) => (
-          <FileLink key={f.id} file={f} />
-        ))}
+      {(proof || text) && (
+        <div className="foreword">
+          {proof && <p className="proof">{proof}</p>}
+          {text && <p>{text}</p>}
+        </div>
+      )}
+      <Waiting
+        of={({ proposal, person_id }) =>
+          person_id === person.id &&
+          (proposal.kind === 'removal' || (proposal.kind === 'edit' && proposal.changes.person !== undefined))
+        }
+      />
+      <EditButton section={section} what="ім’я та опис">
+        Редагувати
+      </EditButton>
     </>
+  )
+}
+function Likeness() {
+  const { person, record } = usePage()
+  const section = useSection()
+  const photos = useMemo(() => {
+    const { chapters, undated } = chronicle([], record.files, () => false)
+    return [...chapters.flatMap((chapter) => chapter.photos), ...undated]
+  }, [record.files])
+  return (
+    <>
+      <Waiting of={({ proposal, person_id }) => proposal.kind === 'portrait' && person_id === person.id} />
+      <EditButton section={section} what={person.display_name} sign="picture">
+        Змінити портрет
+      </EditButton>
+      {section.open && (
+        <PortraitEditor person={person} photos={photos} current={record.portrait} close={section.close} />
+      )}
+    </>
+  )
+}
+function Story({ graph, person, years }: { graph: Graph; person: Node; years: string | undefined }) {
+  const { data: record, isError } = useRecord(person)
+  const page = useMemo(() => record && { graph, person, record }, [graph, person, record])
+  return (
+    <article className="story" data-frame>
+      <Smooth />
+      <PageContext value={page ?? null}>
+        <header className="identity">
+          <div className="likeness">
+            <Portrait person={person} />
+            {page && <Likeness />}
+          </div>
+          <div>
+            <h1>{person.display_name}</h1>
+            <p>{years}</p>
+            {page && <About />}
+          </div>
+        </header>
+        <Kin graph={graph} person={person} />
+        {isError && <p role="alert">Не вдалося прочитати сторінку. Оновіть її або спробуйте пізніше.</p>}
+        {!isError && !page && <p role="status">Завантаження…</p>}
+        {page && <Chronicle />}
+      </PageContext>
+    </article>
   )
 }

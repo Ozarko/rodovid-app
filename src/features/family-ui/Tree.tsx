@@ -1,12 +1,14 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useContext, useState, useRef } from 'react'
-import { Link } from '@tanstack/react-router'
 
 import { useGraph } from './data'
 import { TreeSelection, useMember } from './member'
-import { focus } from './graph'
+import { focus, heart, kinHint } from './graph'
 import type { Graph, Node } from './graph'
 import { MapView } from './Map'
+import { Face } from './Face'
+import { useLife } from './lives'
+import './cloth.css'
 
 export function Tree() {
   const query = useGraph()
@@ -21,96 +23,24 @@ function Explorer({ graph, initial }: { graph: Graph; initial: string | null }) 
   const selection = useContext(TreeSelection)
   if (!selection) throw new Error('Tree workspace required')
   const [id, set] = selection
-  const current = focus(graph, id)
-  const [expanded, expand] = useState(false)
-
-  function pick(next: string) {
-    set(next)
-    expand(true)
-    requestAnimationFrame(() => {
-      const panel = document.querySelector<HTMLElement>('.explore aside')
-      panel?.scrollTo(0, 0)
-      panel?.querySelector('a')?.focus({ preventScroll: true })
-    })
-  }
+  // Without a linked profile the tree still opens, on its best connected person.
+  const current = focus(graph, id) ?? heart(graph)
   return (
     <div className="explore">
+      <h1>Родинне дерево</h1>
+      {current ? <MapView graph={graph} current={current} pick={set} /> : <p>У дереві ще немає людей.</p>}
       <div className="tools">
-        <h1>Родинне дерево</h1>
-        <Lookup graph={graph} current={current} pick={pick} />
         {initial && graph.has(initial) && id !== initial && (
           <button
             onClick={() => {
-              pick(initial)
+              set(initial)
             }}
           >
             До мене
           </button>
         )}
+        <Lookup graph={graph} current={current} pick={set} />
       </div>
-      {current ? (
-        <>
-          <MapView graph={graph} current={current} pick={pick} />
-          <Details graph={graph} current={current} pick={pick} expanded={expanded} expand={expand} />
-        </>
-      ) : (
-        <p>Особистий профіль не прив’язано. Виберіть людину зі списку.</p>
-      )}
-    </div>
-  )
-}
-interface SelectionProps {
-  graph: Graph
-  current: Node
-  pick: (id: string) => void
-}
-function Details({
-  graph,
-  current,
-  pick,
-  expanded,
-  expand,
-}: SelectionProps & { expanded: boolean; expand: (value: boolean) => void }) {
-  const toggle = useRef<HTMLButtonElement>(null)
-  return (
-    <aside
-      aria-label="Відомості про людину"
-      data-expanded={expanded}
-      onKeyDownCapture={(e) => {
-        if (e.key === 'Escape') {
-          expand(false)
-          toggle.current?.focus()
-        }
-      }}
-    >
-      <button
-        className="disclose"
-        ref={toggle}
-        aria-expanded={expanded}
-        aria-controls="kin"
-        onClick={() => {
-          expand(!expanded)
-        }}
-      >
-        <span>{current.display_name}</span>
-        {expanded ? 'Згорнути' : 'Деталі'}
-      </button>
-      <Kin graph={graph} current={current} pick={pick} />
-    </aside>
-  )
-}
-function Kin({ graph, current, pick }: SelectionProps) {
-  return (
-    <div id="kin">
-      <div className="identity">
-        <Portrait person={current} />
-        <h2>{current.display_name}</h2>
-      </div>
-      <Link to="/ui/person/$id" params={{ id: current.id }}>
-        Відкрити профіль <span aria-hidden>↗</span>
-      </Link>
-      <p>Родинні зв’язки · {current.parents.size + current.partners.size + current.children.size}</p>
-      <Relations graph={graph} current={current} pick={pick} />
     </div>
   )
 }
@@ -135,7 +65,7 @@ function Matches({ graph, term, pick }: { graph: Graph; term: string; pick: (id:
           }}
         >
           {p.display_name}
-          {duplicates.has(p.display_name) && <small> · {p.id}</small>}
+          {duplicates.has(p.display_name) && <small>{kinHint(graph, p)}</small>}
         </button>
       ))}
     </div>
@@ -189,48 +119,15 @@ function Lookup({ graph, current, pick }: { graph: Graph; current: Node | undefi
     </search>
   )
 }
-export function Relations({ graph, current, pick }: { graph: Graph; current: Node; pick?: (id: string) => void }) {
-  const groups = [
-    ['Батьки', current.parents],
-    ['Подружжя', current.partners],
-    ['Діти', current.children],
-  ] as const
-  return groups.map(([title, ids]) => (
-    <section key={title}>
-      <h3>{title}</h3>
-      {!ids.size && <p>Немає записів</p>}
-      {[...ids].map((id) => {
-        const name = graph.get(id)?.display_name
-        return pick ? (
-          <button
-            key={id}
-            onClick={() => {
-              pick(id)
-            }}
-          >
-            {name}
-          </button>
-        ) : (
-          <p key={id}>
-            <Link to="/ui/person/$id" params={{ id }}>
-              {name}
-            </Link>
-          </p>
-        )
-      })}
-    </section>
-  ))
-}
-
 export function Portrait({ person }: { person: Node }) {
   const still = useReducedMotion()
   return (
     <motion.span
       aria-hidden
       {...(still ? {} : { layoutId: 'portrait-' + person.id })}
-      transition={{ duration: 0.32, ease: 'easeOut' }}
+      transition={{ duration: 0.9, ease: [0.3, 0, 0, 1] }}
     >
-      {Array.from(person.display_name.trim())[0]}
+      <Face id={person.id} photo={useLife()(person.id).photo} />
     </motion.span>
   )
 }

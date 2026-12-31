@@ -20,7 +20,7 @@ function fixture() {
   return layout(graph, selected)
 }
 
-void test('private deep links stay decorative until the member workspace mounts', () => {
+void test('private deep links stay decorative until the member workspace mounts', async () => {
   const scene = controller()
   const views: View[] = []
   scene.connect((v) => {
@@ -36,6 +36,7 @@ void test('private deep links stay decorative until the member workspace mounts'
   assert.equal(views.at(-1)?.network?.links.length, 1)
   scene.evidence(true)
   exit()
+  await Promise.resolve()
   assert.deepEqual(views.at(-1), {
     path: '/ui/person/',
     authorized: false,
@@ -44,6 +45,30 @@ void test('private deep links stay decorative until the member workspace mounts'
     evidence: false,
   })
   scene.enter()
+  assert.equal(views.at(-1)?.network, undefined)
+})
+
+void test('a workspace that mounts twice in one breath never sends the swallow home', async () => {
+  const scene = controller()
+  const modes: string[] = []
+  scene.connect((v) => {
+    modes.push(destination(v))
+  })
+  scene.route('/ui/tree')
+  const exit = scene.enter('one')
+  exit()
+  scene.enter('one')
+  await Promise.resolve()
+  assert.deepEqual([...new Set(modes)], ['canopy', 'tree'])
+  assert.equal(modes.lastIndexOf('canopy'), 1)
+  // Someone else must never see what the previous person had on the screen.
+  scene.bind(fixture(), {} as Element)
+  const views: View[] = []
+  scene.connect((v) => {
+    views.push(v)
+  })
+  scene.enter('two')
+  assert.ok(views.some((v) => !v.authorized))
   assert.equal(views.at(-1)?.network, undefined)
 })
 

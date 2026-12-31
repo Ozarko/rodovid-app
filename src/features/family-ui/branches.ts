@@ -1,7 +1,7 @@
-let instances = 0
-import type { View, Network } from './scene'
-import { destination } from './scene'
-import { CubicBezierCurve3, Vector3 } from 'three'
+import { world, type Cord } from './yarn'
+import type { Network } from './scene'
+import { boughs } from './boughs'
+import { air, type Sway } from './sway'
 import {
   BufferGeometry,
   Color,
@@ -14,15 +14,18 @@ import {
   WebGLRenderer,
 } from 'three'
 
-import type { Strand } from './weave'
+import { fork, type Strand } from './weave'
+
+let instances = 0
 
 export function ribbons(strands: Strand[], scale: number) {
   const xyz: number[] = [],
     colors: number[] = [],
     times: number[] = [],
-    wind: number[] = [],
+    arms: number[] = [],
+    seeds: number[] = [],
     indices: number[] = []
-  for (const { points, color, size, start, end, flex } of strands) {
+  for (const { points, color, size, start, end, sway } of strands) {
     const tint = new Color(color)
     points.forEach((p, i) => {
       const a = points[Math.max(0, i - 1)] ?? p,
@@ -32,8 +35,8 @@ export function ribbons(strands: Strand[], scale: number) {
       const radius = Math.max(0.83 / scale, size) / (2 * Math.max(0.01, Math.hypot(dx, dy)))
       const index = times.length
       for (const sign of [-1, 1]) {
-        const f = i / (points.length - 1)
-        wind.push(p.x, p.y, flex[0] + (flex[1] - flex[0]) * f, flex[0] === 1 ? 1 - Math.abs(2 * f - 1) : 0)
+        arms.push(...(sway?.arms[i] ?? [0, 0, 0, 0]))
+        seeds.push(...(sway?.seeds ?? [0, 0]))
         xyz.push(p.x + sign * dy * radius, p.y - sign * dx * radius, p.z)
         colors.push(tint.r, tint.g, tint.b)
         times.push(start + ((end - start) * i) / (points.length - 1))
@@ -43,7 +46,8 @@ export function ribbons(strands: Strand[], scale: number) {
   }
   const geometry = new BufferGeometry()
   geometry.setIndex(indices)
-  geometry.setAttribute('wind', new Float32BufferAttribute(wind, 4))
+  geometry.setAttribute('arms', new Float32BufferAttribute(arms, 4))
+  geometry.setAttribute('seeds', new Float32BufferAttribute(seeds, 2))
   geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3))
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.setAttribute('arrival', new Float32BufferAttribute(times, 1))
@@ -71,8 +75,9 @@ export function setup(canvas: HTMLCanvasElement) {
     depthWrite: false,
     uniforms: { progress, clock, density: { value: 1 } },
     vertexShader: `
-      attribute vec4 wind;
-      uniform float clock;
+      attribute vec4 arms;
+      attribute vec2 seeds;
+      ${air}
       attribute float arrival;
       varying vec3 dye;
       varying float t;
@@ -80,13 +85,8 @@ export function setup(canvas: HTMLCanvasElement) {
         t=arrival;
         dye=color*(1.+position.z*.009);
         vec3 pos=position;
-        float phase=dot(wind.xy,vec2(-.012,.007));
-        float gust=pow(.5+.5*sin(clock*.69+phase*.25),6.);
-        float breeze=smoothstep(2.2,3.6,clock)*(.68+.58*gust);
-        float sway=2.2*sin(1.54*clock+phase)+.7*sin(2.43*clock+phase*1.67);
-        float tip=sin(clock*4.7+dot(wind.xy,vec2(.071,.052)));
-        pos.xy+=breeze*(wind.z*vec2(sway,.58*sin(clock*1.9+phase))+
-                         wind.w*vec2(.92*tip,.49*tip));
+        // The air wakes only when the tree has grown.
+        pos.xy+=smoothstep(2.2,4.2,clock)*sway(arms,seeds);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
       }`,
     fragmentShader: `
@@ -94,8 +94,9 @@ export function setup(canvas: HTMLCanvasElement) {
       varying vec3 dye;
       varying float t;
       void main(){
-        if(t>progress) discard;
-        float light=smoothstep(progress-.048,progress,t)*(1.-smoothstep(.92,1.,progress));
+        float woven=progress;
+        if(t>woven) discard;
+        float light=smoothstep(woven-.048,woven,t)*(1.-smoothstep(.92,1.,woven));
         gl_FragColor=vec4(mix(dye,vec3(.94,.45,.14),light),density);
         #include <colorspace_fragment>
       }`,
@@ -107,45 +108,60 @@ export function setup(canvas: HTMLCanvasElement) {
   return { scene, renderer, mesh, camera, progress, material, clock }
 }
 
-const origin = new Vector3(428, 244, 20)
+const origin = [428, 244] as const
 export const unit = 0.16
-function branches(network: Network) {
-  const point = (angle: number, r: number) =>
-    origin.clone().add(new Vector3(Math.sin(angle) * r * unit, -Math.cos(angle) * r * unit, 0))
-  return network.links.map(({ source: a, target: b, partner }): Strand => {
-    const mid = (a.r + b.r) / 2
-    return {
-      points: new CubicBezierCurve3(
-        point(a.angle, a.r),
-        point(a.angle, mid),
-        point(b.angle, mid),
-        point(b.angle, b.r),
-      ).getPoints(22),
-      color: partner ? '#bb693d' : '#663e2e',
-      size: 0.85,
-      start: 0,
-      end: 0,
-      flex: [0, 0],
-    }
+const scaled = ({ arms, seeds }: Sway): Sway => ({
+  arms: arms.map(([a, b, c, d]) => [a * unit, b * unit, c * unit, d * unit]),
+  seeds,
+})
+/** Family threads on the shared layer. */
+export function kinCords(network: Network): Cord[] {
+  return (network.threads ?? boughs(network)).map(({ key, points, color, width, sway, root, perch }) => ({
+    key,
+    root,
+    perch,
+    points: points.map(([x, y]) => [origin[0] + x * unit, origin[1] + y * unit] as const),
+    color,
+    width: width * unit,
+    sway: sway && scaled(sway),
+    space: world,
+  }))
+}
+/** The first tree as cords: every strand is a root and a bough, and twigs stay on their boughs. */
+export function crownCords(strands: Strand[]): Cord[] {
+  let count = 0
+  return strands.flatMap(({ points, color, size, sway, perch }): Cord[] => {
+    const spots = points.map(({ x, y }) => [x, y] as const)
+    const shade = points.map(({ z }) => 1 + z * 0.009)
+    const look = { color, width: size, space: world } as const
+    if (perch) return [{ key: `${perch.shoot}~${perch.fork}`, points: spots, sway, perch, ...look }]
+    const name = `${String(count >> 3)}|${String(count++ % 8)}`
+    return [
+      {
+        key: `ground${name}`,
+        root: true,
+        points: spots.slice(0, fork + 1).reverse(),
+        shade: shade.slice(0, fork + 1).reverse(),
+        ...look,
+      },
+      { key: `crown${name}`, points: spots.slice(fork), shade: shade.slice(fork), ...look },
+    ]
   })
 }
-const thread: Strand = {
-  points: new CubicBezierCurve3(
-    origin,
-    new Vector3(600, 90, 20),
-    new Vector3(456, 460, 20),
-    new Vector3(640, 340, 20),
-  ).getPoints(96),
-  color: '#a3442c',
-  size: 1.2,
-  start: 0,
-  end: 0,
-  flex: [0, 0],
+type Gl = ReturnType<typeof setup>
+/** The window or the drawing changed its size. */
+export function refit(
+  { renderer, mesh }: Gl,
+  strands: Strand[],
+  { w, h, dpr, scale }: { w: number; h: number; dpr: number; scale: number },
+) {
+  renderer?.setPixelRatio(dpr)
+  renderer?.setSize(w, h, false)
+  mesh.geometry.dispose()
+  mesh.geometry = ribbons(strands, scale)
 }
-
-export function pathsFor(view: View) {
-  const mode = destination(view)
-  if (mode === 'archive' || mode === 'research' || mode === 'evidence') return [thread]
-  if ((mode === 'tree' || mode === 'person') && view.network) return branches(view.network)
-  return []
+export function discard({ renderer, mesh, material }: Gl) {
+  mesh.geometry.dispose()
+  material.dispose()
+  renderer?.dispose()
 }
