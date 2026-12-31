@@ -1,0 +1,334 @@
+.folio {
+  .mast {
+    height: 80px;
+    padding: 0 4%;
+    border-bottom: 1px solid var(--rule);
+    justify-content: space-between;
+    position: relative;
+    z-index: 3;
+  }
+  .mast a {
+    text-decoration: none;
+  }
+  .mark {
+    font: 30px var(--display);
+    letter-spacing: -0.04em;
+  }
+  .wide nav {
+    gap: clamp(18px, 3vw, 60px);
+  }
+  .mast .active:not(.mark) {
+    color: var(--accent);
+  }
+  .mobile-only,
+  .compact,
+  .kin {
+    display: none;
+  }
+  .welcome {
+    min-height: calc(100svh - 80px);
+    padding: 5vh 6vw 3vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .welcome > div {
+    margin: auto 0;
+    z-index: 1;
+    width: 48%;
+  }
+  .welcome h1 {
+    font-size: clamp(52px, 7.15vw, 142px);
+    letter-spacing: -0.06em;
+    line-height: 0.99;
+    margin: 28px 0;
+  }
+  .welcome p {
+    max-width: 36ch;
+    font-size: clamp(17px, 1.45vw, 23px);
+    color: #d2ddcd;
+    margin-bottom: 36px;
+  }
+  .welcome small {
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  footer {
+    font-size: 14px;
+    color: #c5d2c7;
+    justify-content: space-between;
+    margin-top: 28px;
+    z-index: 1;
+  }
+  .scene {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    width: 100%;
+    height: calc(100svh - 80px);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .wood {
+    position: absolute;
+    width: min(52vw, 79svh);
+    aspect-ratio: 1;
+    left: 72%;
+    top: 47%;
+    translate: -50% -50%;
+    color: #e3b483;
+    transition:
+      left 1.3s,
+      top 1.3s;
+  }
+  .wood > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .travel {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    background: var(--forest);
+    z-index: 4;
+  }
+  .travel .wood {
+    left: 34.5%;
+    top: calc(50% + 81px);
+  }
+  .travel button {
+    position: absolute;
+    right: 4%;
+    bottom: 5%;
+    color: white;
+    pointer-events: auto;
+    background: var(--forest);
+  }
+  .bar {
+    min-height: 82px;
+    padding: 10px 3%;
+    border-bottom: 1px solid var(--rule);
+  }
+  .bar label {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .bar input {
+    width: 200px;
+  }
+  .desk {
+    display: grid;
+    grid-template-columns: 1fr clamp(355px, 31vw, 530px);
+    height: calc(100dvh - 162px);
+    min-height: 560px;
+  }
+  .atlas {
+    min-width: 0;
+    position: relative;
+    background: #edf0e5;
+  }
+  .atlas > svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    cursor: grab;
+    touch-action: none;
+  }
+  .tools {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+  }
+  .tools button {
+    background: var(--paper);
+    font-size: 14px;
+    padding: 5px 12px;
+    min-width: 44px;
+  }
+  .pin {
+    width: 108px;
+    white-space: nowrap;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    font-size: 21px;
+    font-weight: bold;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .pin span {
+    width: 72px;
+    border: 3px solid #faf8f0;
+    border-radius: 100%;
+    background: var(--paper);
+  }
+  .pin.lit span,
+  .pin:hover span {
+    border-color: var(--copper);
+  }
+  .pin:hover {
+    background: none;
+  }
+  .pin small {
+    font-size: 14px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    background: #edf0e5;
+  }
+  .inspector,
+  .results {
+    overflow: auto;
+    padding: clamp(24px, 3vw, 56px);
+    border-left: 1px solid var(--rule);
+  }
+  .inspector article h2 {
+    font-size: clamp(30px, 2.6vw, 46px);
+  }
+  .inspector section h2 {
+    font-size: 26px;
+  }
+  .cameo {
+    width: 124px;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    outline: 1px solid var(--accent);
+    outline-offset: 5px;
+  }
+  .columns .cameo {
+    width: 180px;
+    margin-top: 42px;
+  }
+  @media (max-width: 1040px) {
+    .wide {
+      display: none;
+    }
+    .compact {
+      display: block;
+      margin-left: auto;
+    }
+    .desk {
+      height: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .atlas {
+      height: 88vw;
+    }
+    .tools {
+      display: flex;
+    }
+    .inspector {
+      column-count: 2;
+      column-gap: 44px;
+    }
+    .inspector section {
+      break-inside: avoid;
+    }
+  }
+  @media (max-width: 760px) {
+    .mobile-only {
+      display: block;
+    }
+    .mast {
+      height: 68px;
+    }
+    .mark {
+      font-size: 22px;
+    }
+    .mast button,
+    .mast .pill {
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+    .welcome {
+      padding: 0 6vw 18px;
+      text-align: center;
+      justify-content: flex-start;
+      min-height: calc(100svh - 68px);
+    }
+    .welcome > div {
+      margin: min(84vw, 42vh) auto 0;
+      width: 100%;
+    }
+    .welcome h1 {
+      font-size: 13.5vw;
+      margin: 14px auto;
+    }
+    .welcome small {
+      font-size: 11px;
+    }
+    .welcome p {
+      margin: 14px auto 22px;
+    }
+    footer {
+      justify-content: center;
+      font-size: 12px;
+    }
+    .scene:not(.travel) {
+      top: 68px;
+      height: min(84vw, 42vh);
+    }
+    .wood,
+    .travel .wood {
+      left: 50%;
+      top: 50%;
+      width: min(82vw, 41vh);
+    }
+    .bar label,
+    .bar input {
+      width: 100%;
+      min-width: 0;
+    }
+    .bar input {
+      flex: 1;
+    }
+    .bar button {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    .atlas {
+      display: none;
+    }
+    .workspace.show-map .atlas {
+      display: block;
+      height: calc(100vw + 68px);
+    }
+    .workspace.show-map .kin {
+      display: none;
+    }
+    .tools {
+      left: 4px;
+      gap: 3px;
+    }
+    .tools button {
+      padding: 5px;
+      font-size: 12px;
+    }
+    .kin {
+      display: block;
+      padding: 12px 5%;
+      background: #edf0e5;
+    }
+    .results {
+      padding: 10px;
+      border: 0;
+      max-height: 46vh;
+    }
+    .inspector {
+      column-count: 1;
+      border-left: 0;
+    }
+    .kin .results {
+      padding: 0;
+    }
+  }
+}

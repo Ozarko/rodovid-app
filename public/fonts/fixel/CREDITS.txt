@@ -1,0 +1,1 @@
+Fixel Text and Fixel Display designed by AlfaBravo for MacPaw. Copyright (c) 2023 MacPaw Way Ltd. Original WOFF2 files from https://github.com/MacPaw/Fixel/tree/main/fonts/webfonts distributed under SIL OFL 1.1 (see OFL.txt).

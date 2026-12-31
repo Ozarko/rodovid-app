@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { AdminPanel } from '../admin/admin-panel'
+import { Membership } from '../family-ui/member'
 import { LoginForm, PasswordSetup } from './auth-forms'
 import { getBrowserClient } from './browser-client'
 import { useFamilyAuth } from './use-family-auth'
 import { JoinForm, useJoinLink } from './join-form'
 
-function SignOut() {
+export function SignOut() {
   const queryClient = useQueryClient()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -47,14 +47,14 @@ function JoinGate({ token, onBack }: { token: string; onBack: () => void }) {
   return <JoinForm token={token} onBack={onBack} />
 }
 
-export function FamilyGate() {
+export function FamilyGate({children}:React.PropsWithChildren) {
   const { joinReady, joinToken, discardJoinToken } = useJoinLink()
   if (!joinReady) return <p role="status">Завантаження…</p>
   if (joinToken !== null) return <JoinGate token={joinToken} onBack={discardJoinToken} />
-  return <AuthenticatedFamilyGate />
+  return <AuthenticatedFamilyGate>{children}</AuthenticatedFamilyGate>
 }
 
-function AuthenticatedFamilyGate() {
+function AuthenticatedFamilyGate({children}:React.PropsWithChildren) {
   const queryClient = useQueryClient()
   const { ready, session, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership } = useFamilyAuth()
   if (!ready) return <p role="status">Завантаження…</p>
@@ -68,12 +68,5 @@ function AuthenticatedFamilyGate() {
   if (membership.isPending) return <p role="status">Перевіряємо доступ…</p>
   if (membership.isError) return <><p role="alert">Не вдалося перевірити доступ.</p><SignOut /></>
   if (membership.data === null) return <><p role="status">У вас немає активного запрошення до сімейного архіву. Зверніться до адміністратора.</p><SignOut /></>
-  return (
-    <div className="mt-6">
-      <p>Ви увійшли до сімейного архіву.</p>
-      <p className="mt-2">Ваша точка відліку в родоводі: {membership.data.person_id ?? 'ще не обрана'}</p>
-      {membership.data.role === 'admin' && <AdminPanel key={session.user.id} userId={session.user.id} />}
-      <SignOut />
-    </div>
-  )
+  return <Membership.Provider key={session.user.id} value={{userId: session.user.id,...membership.data}}>{children}</Membership.Provider>
 }

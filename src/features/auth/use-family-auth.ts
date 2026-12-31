@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { getBrowserClient } from './browser-client'
 
@@ -14,23 +14,28 @@ function isPasswordLink() {
   return type === 'invite' || type === 'recovery'
 }
 
-async function claimMembership() {
-  const { data, error } = await getBrowserClient().rpc('claim_family_invitation')
+async function claimMembership(signal: AbortSignal) {
+  const { data, error } = await getBrowserClient().rpc('claim_family_invitation').abortSignal(signal)
   if (error?.code === '42501') return null
   if (error) throw new Error('Не вдалося підтвердити запрошення.')
   const rows = z.array(membershipSchema).parse(data)
   return rows[0] ?? null
 }
 
-async function getMembership(userId: string | undefined) {
+async function getMembership(userId: string | undefined, signal: AbortSignal) {
   if (!userId) return null
   const { data, error } = await getBrowserClient()
-    .from('family_memberships').select('role, person_id').eq('user_id', userId).maybeSingle()
+    .from('family_memberships')
+    .select('role, person_id')
+    .eq('user_id', userId)
+    .abortSignal(signal)
+    .maybeSingle()
   if (error) throw new Error('Не вдалося перевірити доступ.')
-  return data === null ? claimMembership() : membershipSchema.parse(data)
+  return data === null ? claimMembership(signal) : membershipSchema.parse(data)
 }
 
 export function useFamilyAuth(checkMembership = true) {
+  const cache = useQueryClient()
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [passwordSetup, setPasswordSetup] = useState(false)
@@ -39,39 +44,64 @@ export function useFamilyAuth(checkMembership = true) {
 
   useEffect(() => {
     try {
+      let previous: string | undefined
       const passwordLink = isPasswordLink()
       const linkFailed = new URLSearchParams(window.location.hash.slice(1)).has('error')
       if (passwordLink && !linkFailed) setPasswordSetup(true)
       if (linkFailed) setInvalidPasswordLink(true)
-      const { data: { subscription } } = getBrowserClient().auth.onAuthStateChange(
-        (event, nextSession) => {
-          setSession(nextSession)
-          if (event === 'PASSWORD_RECOVERY') setPasswordSetup(true)
-          if (event === 'INITIAL_SESSION' && !nextSession && passwordLink) {
-            setPasswordSetup(false)
-            setInvalidPasswordLink(true)
-          }
-          if (nextSession) setInvalidPasswordLink(false)
-          if (event === 'SIGNED_OUT') setPasswordSetup(false)
-          setReady(true)
-        },
-      )
-      return () => { subscription.unsubscribe() }
+      const {
+        data: { subscription },
+      } = getBrowserClient().auth.onAuthStateChange((event, nextSession) => {
+        if (!nextSession || previous !== nextSession.user.id) cache.clear()
+        previous = nextSession?.user.id
+        setSession(nextSession)
+        if (event === 'PASSWORD_RECOVERY') setPasswordSetup(true)
+        if (event === 'INITIAL_SESSION' && !nextSession && passwordLink) {
+          setPasswordSetup(false)
+          setInvalidPasswordLink(true)
+        }
+        if (nextSession) setInvalidPasswordLink(false)
+        if (event === 'SIGNED_OUT') setPasswordSetup(false)
+        setReady(true)
+      })
+      return () => {
+        subscription.unsubscribe()
+      }
     } catch {
       setFailed(true)
       setReady(true)
     }
-  }, [])
+  }, [cache])
 
-  const userId = session?.user.id
+  const validSession = useValidSession(session)
+  const userId = validSession?.user.id
   const membership = useQuery({
     queryKey: ['family-membership', userId],
     enabled: checkMembership && ready && userId !== undefined && !passwordSetup,
-    queryFn: () => getMembership(userId),
+    queryFn: ({ signal }) => getMembership(userId, signal),
     retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnWindowFocus: true,
+    gcTime: 0,
   })
 
-  return { ready, session, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership }
+  return { ready, session: validSession, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership }
+}
+
+function useValidSession(session: Session | null) {
+  const [expired, setExpired] = useState<Session | null>(null)
+  const cache = useQueryClient()
+  useEffect(() => {
+    if (!session?.expires_at) return
+    const timer = setTimeout(
+      () => {
+        setExpired(session)
+        cache.clear()
+      },
+      Math.max(0, session.expires_at * 1000 - Date.now()),
+    )
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [session, cache])
+  return session && session !== expired && session.expires_at && session.expires_at * 1000 > Date.now() ? session : null
 }

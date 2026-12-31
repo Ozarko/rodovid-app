@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { listInvites, listMembers, listPeople } from './admin-api'
 import { InviteList, MemberList } from './admin-lists'
 import { InviteForm } from './invite-form'
-import { ResearchPanel } from '../research/research-panel'
+
 
 export function AdminPanel({ userId }: { userId: string }) {
   const queryClient = useQueryClient()
@@ -22,7 +22,6 @@ export function AdminPanel({ userId }: { userId: string }) {
       {people.data && <InviteForm people={people.data} onChanged={refresh} />}
       {invites.data && <InviteList invitations={invites.data} onChanged={refresh} />}
       {members.data && people.data && <MemberList members={members.data} people={people.data} onChanged={refresh} />}
-      <ResearchPanel onApplied={refresh} />
     </section>
   )
 }

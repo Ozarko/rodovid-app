@@ -1,3 +1,4 @@
+import { pages } from '../family-ui/graph'
 import { z } from 'zod'
 import { getBrowserClient } from '../auth/browser-client'
 
@@ -37,8 +38,7 @@ export async function listMembers() {
 }
 
 export async function listPeople() {
-  const { data, error } = await getBrowserClient().from('people').select('id, display_name').order('display_name')
-  if (error) throw new Error('Не вдалося отримати людей.')
+  const data=await pages((a,b)=>getBrowserClient().from('people').select('id, display_name').order('display_name').order('id').range(a,b))
   return z.array(person).parse(data)
 }
 
