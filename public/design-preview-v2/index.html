@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'">
+<title>Ozarko Roots · Демо</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./tree.js"></script>
+<script defer src="./app.js"></script>
+<body>
+<header>
+<svg class="seal" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 40V5m-11 34q11-7 11-13T7 14M31 39Q20 32 20 26T33 14M3 22q12 1 17 10 5-9 17-10M12 6l8 11 8-11"/><path d="M20 1l3 5-3 5-3-5Z"/></svg>
+<strong>Ozarko Roots</strong><small>Демо</small>
+<button id="replay" aria-label="Повторити заставку" title="Повторити заставку"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button>
+</header>
+<main></main>
+<nav aria-label="Навігація">
+<button data-page="tree"><svg viewBox="0 0 24 24"><path d="M12 22V9M3 8q1 7 9 8 8-1 9-8M6 20l6-3 6 3M7 3l5 6 5-6"/></svg>Дерево</button>
+<button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0Z"/></svg>Профіль</button>
+<button data-page="archive"><svg viewBox="0 0 24 24"><path d="M4 9v11h16V9M2 4h20v5H2zM10 13h4"/></svg>Архів</button>
+</nav>
+<dialog id="research" aria-labelledby="subject"></dialog>
+<dialog id="intro" aria-label="Ozarko Roots">
+<canvas aria-hidden="true"></canvas>
+<span>Демо</span><button autofocus id="skip">Пропустити ›</button>
+<div>Ozarko Roots</div>
+</dialog>
+</body></html>

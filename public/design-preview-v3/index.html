@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'">
+<title>Ozarko Roots · Демо</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<script defer src="tree.js"></script>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 40V5m-11 34q11-7 11-13T7 14M31 39Q20 32 20 26T33 14M3 22q12 1 17 10 5-9 17-10M12 6l8 11 8-11"/><path d="M20 1l3 5-3 5-3-5Z"/></svg>Ozarko Roots</div>
+<span>Демо</span><button id="replay" aria-label="Повторити заставку" title="Повторити заставку"></button>
+</header>
+<div class="tools">
+<button id="back" aria-label="Назад"></button>
+<button id="search">Пошук людей</button>
+<button id="home">До себе</button>
+</div>
+<main tabindex="-1"></main>
+<nav aria-label="Розділи"></nav>
+<dialog id="finder" aria-label="Пошук людей">
+<div class="row"><input type="search" autofocus placeholder="Ім’я, місце або рік" aria-label="Ім’я, місце або рік"><button data-close aria-label="Закрити"></button></div>
+<section></section>
+</dialog>
+<dialog id="intro" aria-label="Ozarko Roots">
+<canvas aria-hidden="true"></canvas>
+<span>Демо</span><button autofocus id="skip">Пропустити ›</button>
+<div>Ozarko Roots</div>
+</dialog>
+</body></html>
