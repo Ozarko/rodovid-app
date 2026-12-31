@@ -23,8 +23,6 @@ export function destination({ path, authorized, evidence }: View) {
       return 'archive'
     case '/ui/research':
       return 'research'
-    case '/ui/account':
-      return 'account'
     default:
       return 'desk'
   }

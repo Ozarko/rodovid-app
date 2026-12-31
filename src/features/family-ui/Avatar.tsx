@@ -4,6 +4,7 @@ import { Choice, Darkroom, Removal, useDelivery, type Stage } from './AvatarStep
 import type { Photograph } from './chapters'
 import type { Node } from './graph'
 import type { Sent } from './send'
+import { Hem } from './Hem'
 
 interface PortraitEditorProps {
   person: Node
@@ -43,27 +44,30 @@ export function PortraitEditor({ person, photos, current, close }: PortraitEdito
         close(sent === 'sent' ? sent : undefined)
       }}
     >
-      <p>{person.display_name}</p>
-      <h2 ref={heading} id={title} tabIndex={-1}>
-        {typeof stage === 'string' ? titles[stage] : titles.crop}
-      </h2>
-      {stage === 'choice' && <Choice {...{ photos, go, cancel }} removable={current !== null} />}
-      {stage === 'removal' && (
-        <Removal
-          {...{ work, go }}
-          remove={() => {
-            work.deliver(() => Promise.resolve({ letter: () => letter(null) }))
-          }}
-        />
-      )}
-      {typeof stage !== 'string' && (
-        <Darkroom
-          {...{ work, go, cancel }}
-          from={stage}
-          person={person.id}
-          pack={(file) => ({ files: [file], letter: (paths) => letter(paths[0] ?? null) })}
-        />
-      )}
+      <Hem />
+      <div className="sheet">
+        <p>{person.display_name}</p>
+        <h2 ref={heading} id={title} tabIndex={-1}>
+          {typeof stage === 'string' ? titles[stage] : titles.crop}
+        </h2>
+        {stage === 'choice' && <Choice {...{ photos, go, cancel }} removable={current !== null} />}
+        {stage === 'removal' && (
+          <Removal
+            {...{ work, go }}
+            remove={() => {
+              work.deliver(() => Promise.resolve({ letter: () => letter(null) }))
+            }}
+          />
+        )}
+        {typeof stage !== 'string' && (
+          <Darkroom
+            {...{ work, go, cancel }}
+            from={stage}
+            person={person.id}
+            pack={(file) => ({ files: [file], letter: (paths) => letter(paths[0] ?? null) })}
+          />
+        )}
+      </div>
     </dialog>
   )
 }

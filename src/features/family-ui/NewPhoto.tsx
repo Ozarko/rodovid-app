@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Act } from './Act'
 import type { Happening } from './chapters'
 import { photoFrom } from './draft'
 import { usePage } from './page'
+import { Picker, useSource } from './Picker'
 import { PhotoFields, tiedOf, type Shown } from './PhotoForm'
 import { inWords } from './proposal'
 import { SectionForm } from './SectionForm'
@@ -11,45 +12,6 @@ import type { Sent } from './send'
 /** The folder of a new file is the id of the picture. */
 const idOf = (path: string) => path.split('/').at(-2) ?? ''
 
-/** Shows a file of this device. A picture the browser cannot draw is refused at once, not after the form is filled. */
-function useSource(file: File | undefined) {
-  const [src, show] = useState<string>()
-  const [failed, fail] = useState(false)
-  useEffect(() => {
-    if (!file) return
-    const link = URL.createObjectURL(file)
-    const image = new Image()
-    image.onload = () => {
-      show(link)
-      fail(false)
-    }
-    image.onerror = () => {
-      show(undefined)
-      fail(true)
-    }
-    image.src = link
-    return () => {
-      image.onload = image.onerror = null
-      URL.revokeObjectURL(link)
-    }
-  }, [file])
-  return { src, failed }
-}
-function Picker({ again, choose }: { again: boolean; choose: (file: File | undefined) => void }) {
-  return (
-    <label className="pick">
-      {again ? 'Вибрати інше фото' : 'Вибрати фото'}
-      <input
-        type="file"
-        accept="image/*"
-        onChange={({ target }) => {
-          choose(target.files?.[0])
-          target.value = ''
-        }}
-      />
-    </label>
-  )
-}
 /** One new picture of one event. The next one starts from the beginning, so none stays without words. */
 export function NewPhoto({ event, close }: { event: Happening; close: (sent?: Sent) => void }) {
   const { person } = usePage()
@@ -59,7 +21,7 @@ export function NewPhoto({ event, close }: { event: Happening; close: (sent?: Se
     people: event.family_id ? [] : [{ id: person.id, name: null, x: null, y: null }],
   })
   const { src, failed } = useSource(file)
-  const pick = <Picker again={!!file} choose={choose} />
+  const pick = <Picker choose={choose}>{file ? 'Вибрати інше фото' : 'Вибрати фото'}</Picker>
   if (!file || !src)
     return (
       <div className="editor">

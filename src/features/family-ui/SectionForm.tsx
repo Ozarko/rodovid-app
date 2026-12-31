@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
+import { Ground } from './Ground'
 import { useSend, type Parcel, type Sent } from './send'
 
 export interface Removal {
@@ -16,25 +17,26 @@ interface SectionFormProps {
   /** Reads the fields. Without a parcel nothing has been changed. */
   read: (read: Read) => Draft<(evidence: string) => Parcel>
   close: (sent?: Sent) => void
-  /** Facts need a ground, a description of a photograph does not. */
-  proven?: boolean
+  /** Facts about someone who has passed away need a ground. */
+  proven: boolean
   removal?: Removal | undefined
 }
-function wordsOf(form: HTMLFormElement): Read {
+export function wordsOf(form: HTMLFormElement): Read {
   const fields = new FormData(form)
   return (key) => {
     const value = fields.get(key)
     return typeof value === 'string' ? value : ''
   }
 }
-const ground = 'Хто розповів, який документ або сайт. За цим перевіряють зміну.'
 
+const alone = 'Змін у полях немає. Щоб додати лише документ, натисніть «Додати фото» біля події.'
 /** One section of a page, open for editing: fields, and then save, cancel or remove. */
-export function SectionForm({ label, children, read, close, proven = true, removal }: SectionFormProps) {
+export function SectionForm({ label, children, read, close, proven, removal }: SectionFormProps) {
   const send = useSend()
   const [wrong, setWrong] = useState<string[]>([])
   const [idle, setIdle] = useState(false)
   const [removing, remove] = useState(false)
+  const [file, choose] = useState<File>()
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('[name]')?.focus({ preventScroll: true })
@@ -52,7 +54,8 @@ export function SectionForm({ label, children, read, close, proven = true, remov
     const { wrong, changes } = read(words)
     setWrong(wrong)
     setIdle(!changes && !wrong.length)
-    if (changes && !wrong.length) send.mutate(changes(evidence), { onSuccess: close })
+    const paper = proven && file ? { file, description: words('paper').trim() } : undefined
+    if (changes && !wrong.length) send.mutate({ ...changes(evidence), paper }, { onSuccess: close })
   }
   return (
     <form
@@ -73,11 +76,11 @@ export function SectionForm({ label, children, read, close, proven = true, remov
       ) : (
         <>
           {children(wrong)}
-          {proven && <Field key="ground" name="evidence" most={2000} label="Звідки це відомо" hint={ground} long required />}
+          {proven && <Ground file={file} choose={choose} />}
         </>
       )}
       <Buttons {...{ removing, remove, removal, close }} busy={send.isPending} />
-      {idle && <p role="status">Ви ще нічого не змінили.</p>}
+      {idle && <p role="status">{file ? alone : 'Ви ще нічого не змінили.'}</p>}
       {send.isPending && <p role="status">Надсилаю…</p>}
       {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
     </form>

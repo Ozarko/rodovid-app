@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { pageOf, titleOf } from './books'
 import { nameOf, standing, type Chapter, type Happening } from './chapters'
 import { eventFrom, flat, without } from './draft'
@@ -42,12 +43,13 @@ export function Proofs({ rows }: { rows: Citation[] }) {
 type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
 /** One event open for change, or a new one, which has no id yet. */
 export function EventForm({ event, name, close }: { event: Known; name: string; close: (sent?: Sent) => void }) {
-  const { person } = usePage()
+  const { person, record } = usePage()
   const known = event.id ? (event as Happening) : undefined
   return (
     <SectionForm
       label={name}
       close={close}
+      proven={record.passed || event.kind === 'DEAT' || event.kind === 'BURI'}
       read={(read) => {
         const { changes, ...rest } = eventFrom(event, read)
         const parcel = (evidence: string) => ({
@@ -100,13 +102,22 @@ interface PassageProps {
   partner: string | undefined
   proofs: Citation[]
   note: string | undefined
+  /** The first event stands right under the button that adds one, with no thread between them. */
+  first: boolean
 }
-function Told({ chapter: { name, date, place, notes, photos }, partner, proofs }: Omit<PassageProps, 'note'>) {
+interface ToldProps extends Pick<PassageProps, 'chapter' | 'partner' | 'proofs'> {
+  /** The pencil beside the name. */
+  pencil: ReactNode
+}
+function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, pencil }: ToldProps) {
   const { person } = usePage()
   const { proof, text } = standing(notes)
   return (
     <>
-      <h3>{name}</h3>
+      <div className="headline">
+        <h3>{name}</h3>
+        {pencil}
+      </div>
       {partner && <p className="with">{partner}</p>}
       <p>{[date, place].filter(Boolean).join(', ')}</p>
       {proof && <p className="with">{proof}</p>}
@@ -125,42 +136,44 @@ const apart = (one: Section, other: Section): Section => ({
     one.edit(event)
   },
 })
-/** An event with everything that belongs to it, and the buttons to change just this. */
-export function Passage({ chapter, partner, proofs, note }: PassageProps) {
-  const { record } = usePage()
+/** The event itself, and what can be changed in it. */
+function Event({ event, chapter, partner, proofs }: Pick<PassageProps, 'chapter' | 'partner' | 'proofs'> & { event: Happening }) {
   const section = useSection()
   const adding = useSection()
-  const event = record.events.find(({ id }) => id === chapter.key)
-  const { name, year, region } = chapter
+  const { name } = chapter
+  const pencil = !adding.open && (
+    <EditButton section={apart(section, adding)} what={name}>
+      Редагувати
+    </EditButton>
+  )
   return (
-    <section className="passage" data-divide>
+    <>
+      {section.open ? (
+        <>
+          <h3>{nameOf(event)}</h3>
+          <EventForm event={event} name={name} close={section.close} />
+        </>
+      ) : (
+        <Told {...{ chapter, partner, proofs, pencil }} />
+      )}
+      <Waiting of={({ proposal }) => changesEvent(proposal, event.id)} />
+      {adding.open && <NewPhoto event={event} close={adding.close} />}
+      {!section.open && !adding.open && (
+        <EditButton section={apart(adding, section)} what={name} sign="picture">
+          Додати фото
+        </EditButton>
+      )}
+    </>
+  )
+}
+/** One step of a life: the year, the event with everything that belongs to it, and the region at that time. */
+export function Passage({ note, first, ...told }: PassageProps) {
+  const { key, year, region } = told.chapter
+  const event = usePage().record.events.find(({ id }) => id === key)
+  return (
+    <section className="passage" data-divide={first ? undefined : true}>
       <p className="when">{year ?? <span>Без дати</span>}</p>
-      <div>
-        {section.open && event ? (
-          <>
-            <h3>{nameOf(event)}</h3>
-            <EventForm event={event} name={name} close={section.close} />
-          </>
-        ) : (
-          <Told {...{ chapter, partner, proofs }} />
-        )}
-        {event && (
-          <Waiting
-            of={({ proposal }) => changesEvent(proposal, event.id)}
-          />
-        )}
-        {event && adding.open && <NewPhoto event={event} close={adding.close} />}
-        {event && !section.open && !adding.open && (
-          <div className="edits">
-            <EditButton section={apart(section, adding)} what={name}>
-              Редагувати
-            </EditButton>
-            <EditButton section={apart(adding, section)} what={name} sign="picture">
-              Додати фото
-            </EditButton>
-          </div>
-        )}
-      </div>
+      <div>{event ? <Event {...told} event={event} /> : <Told {...told} pencil={null} />}</div>
       <Meanwhile own={region} note={note} />
     </section>
   )

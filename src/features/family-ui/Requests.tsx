@@ -15,19 +15,21 @@ import { One } from './Request'
 import './requests.css'
 import './story.css'
 
-function useRequests(review: boolean) {
+function useRequests() {
   const { userId } = useMember()
   return useQuery({
-    queryKey: ['requests', userId, review],
+    queryKey: ['requests', userId],
     retry: false,
     queryFn: ({ signal }) =>
-      pages((a, b) => {
-        const query = getBrowserClient()
+      pages((a, b) =>
+        getBrowserClient()
           .from('family_change_requests')
           .select('id,kind,person_id,requested_by,created_at,status,proposed_changes,review_note')
-        if (!review) query.eq('requested_by', userId)
-        return query.order('created_at', { ascending: false }).order('id').range(a, b).abortSignal(signal)
-      }),
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(a, b)
+          .abortSignal(signal),
+      ),
   })
 }
 interface Knowing {
@@ -79,13 +81,14 @@ function Export({ requests, knowing }: { requests: Request[]; knowing: Knowing }
     </>
   )
 }
-export function Requests({ review = false }: { review?: boolean }) {
-  const { data, isError } = useRequests(review)
+/** Everything the family proposed, for the administrator. */
+export function Requests() {
+  const { data, isError } = useRequests()
   if (isError) return <p role="alert">Не вдалося прочитати правки. Оновіть сторінку або спробуйте пізніше.</p>
   if (!data) return <p role="status">Завантаження…</p>
-  return <List requests={data} review={review} />
+  return <List requests={data} />
 }
-function List({ requests, review }: { requests: Request[]; review: boolean }) {
+function List({ requests }: { requests: Request[] }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const [said, say] = useState('')
   const graph = useGraph().data
@@ -93,18 +96,18 @@ function List({ requests, review }: { requests: Request[]; review: boolean }) {
   const knowing = {
     names: useNames(requests.map(({ kind, proposed_changes }) => proposalOf(kind, proposed_changes))),
     who: useWho(requests.map(({ person_id }) => person_id)),
-    author: useAuthors(review),
+    author: useAuthors(true),
   }
   const one = (request: Request) => {
     const { person_id, requested_by } = request
     const name = knowing.who(person_id) ?? (person_id ? 'людина не в дереві' : 'без людини')
     const told = { names: knowing.names, person: { name, shown: graph?.has(person_id ?? '') ?? false }, photos }
-    const author = review && { author: knowing.author(requested_by) ?? 'хтось без імені в дереві' }
+    const author = knowing.author(requested_by) ?? 'хтось без імені в дереві'
     return (
       <One
         key={request.id}
         request={request}
-        told={{ ...told, ...author }}
+        told={{ ...told, author }}
         done={(what) => {
           say(what)
           // The decided proposal goes away together with the button that was in focus.
@@ -118,12 +121,12 @@ function List({ requests, review }: { requests: Request[]; review: boolean }) {
   return (
     <div className="requests" data-divide>
       <h2 ref={heading} tabIndex={-1}>
-        {review ? 'Правки на перевірку' : 'Мої правки'}
+        Правки на перевірку
       </h2>
       <p role="status">{said}</p>
-      {!requests.length && <p>Правок ще немає. Їх надсилають зі сторінки людини, кнопкою «Редагувати».</p>}
+      {!requests.length && <p>Правок ще немає. Їх надсилають зі сторінки людини, олівцем біля заголовка.</p>}
       {requests.length > 0 && !pending.length && <p>Нічого не очікує перевірки.</p>}
-      {review && requests.length > 0 && <Export requests={requests} knowing={knowing} />}
+      {requests.length > 0 && <Export requests={requests} knowing={knowing} />}
       {pending.map(one)}
       {decided.length > 0 && <Decided requests={decided} one={one} />}
     </div>

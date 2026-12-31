@@ -20,30 +20,40 @@
     > .likeness {
       flex: none;
       width: clamp(150px, 19vw, 236px);
-      > span {
-        display: block;
-        width: 100%;
-      }
-      .edit {
-        text-align: center;
-      }
-      /* The words stay on one line even where the portrait is narrower than they are. */
-      .edit button {
-        margin-inline: -20px;
-        white-space: nowrap;
+      .shot {
+        position: relative;
+        > span {
+          display: block;
+          width: 100%;
+        }
+        /* The camera sits on the edge of the round portrait. */
+        .bare {
+          position: absolute;
+          right: calc(14.6% - 23px);
+          bottom: calc(14.6% - 23px);
+          width: 46px;
+          min-width: 46px;
+          border: 1px solid #857a6c;
+          border-radius: 50%;
+          background: var(--paper);
+        }
       }
     }
     > div:last-child {
       flex: 1;
       min-width: 0;
     }
-    h1 {
-      margin: 0;
+    .headline {
       font-size: clamp(2.5rem, 6vw, 5.2rem);
       line-height: 0.98;
       text-wrap: balance;
     }
-    h1 + p {
+    h1 {
+      margin: 0;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .headline + p {
       margin-top: 18px;
       font-size: 20px;
       color: var(--quiet);
@@ -166,17 +176,6 @@
   }
 }
 .folio .memory .story {
-  > .hello {
-    padding: 30px 0 46px;
-    font-size: 19px;
-    h1 {
-      margin: 0 0 24px;
-    }
-    a {
-      color: var(--copper);
-      text-underline-offset: 4px;
-    }
-  }
 }
 .folio .memory .shelves {
   > header {
@@ -395,6 +394,32 @@
       margin: 0 auto;
       padding: 12px 0 60px;
     }
+  }
+}
+/* A heading and its pencil, which follows the last word like one more letter. */
+.folio .memory .headline {
+  :is(h1, h3, strong),
+  .edit {
+    display: inline;
+  }
+}
+.folio .memory :is(.story, dialog) button.bare {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px 0 -12px 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--copper);
+  vertical-align: middle;
+  .act {
+    margin: 0;
+  }
+  &:hover {
+    background: color-mix(in srgb, var(--copper) 12%, var(--paper));
   }
 }
 /* A quiet action is only a word. A field is only a line to write on. */
@@ -743,11 +768,6 @@
     font-size: 19px;
     font-weight: 600;
   }
-  .edits {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 24px;
-  }
   .act {
     flex: none;
     margin-right: 8px;
@@ -768,8 +788,7 @@
   > ul:not(.waiting) > li {
     padding: 0 0 14px;
   }
-  p > span {
-    display: block;
+  .with {
     color: var(--quiet);
   }
   .pair {
@@ -848,6 +867,47 @@
     }
   }
 }
+/* The button that adds an event belongs to the events below it, so no thread parts them. */
+.folio .memory .more {
+  padding-bottom: 0;
+  > button {
+    margin: 0;
+  }
+  fieldset {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 12px;
+    padding: 0;
+    font-size: 19px;
+    font-weight: 600;
+  }
+}
+.folio .memory .passage:not([data-divide]) {
+  padding: 40px 0 56px;
+}
+/* A document that proves a change. */
+.folio .memory .paper {
+  max-width: 62ch;
+  margin: 0 0 26px;
+  > p > span {
+    color: #635c56;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: 320px;
+    margin: 12px 0 18px;
+  }
+  .actions {
+    margin-top: 12px;
+  }
+  .pick {
+    margin: 0;
+  }
+}
 /* The proposal itself appears beside the record, so this is only for those who listen. */
 .folio .memory .edit [role='status'] {
   position: absolute;
@@ -862,6 +922,58 @@
     animation: open-up 420ms ease-out;
   }
   @keyframes open-up {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.folio .memory .moving {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+}
+.folio .memory .refused {
+  margin: 0 0 40px;
+}
+/* From person to person only the words change. Faces that are on both pages travel to their new places. */
+@media (prefers-reduced-motion: no-preference) {
+  .folio .memory .story {
+    .identity > div:last-child,
+    .shot .edit,
+    .likeness > :not(.shot),
+    .kindred > :not(nav),
+    .kin h2,
+    .kin a > span:last-child,
+    .kin [data-new] .face,
+    > section {
+      animation: tell 620ms 260ms cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    .kindred > :not(nav),
+    .kin h2,
+    .kin a > span:last-child,
+    .kin [data-new] .face {
+      animation-delay: 380ms;
+    }
+    > section {
+      animation-delay: 160ms;
+    }
+  }
+  .folio .memory .story[data-leaving] {
+    pointer-events: none;
+    .identity > div:last-child,
+    .shot .edit,
+    .likeness > :not(.shot),
+    .kindred > :not(nav),
+    .kin h2,
+    .kin a > span:last-child,
+    .kin li:not([data-stays]) .moving,
+    > section {
+      opacity: 0;
+      transition: opacity 220ms ease-in;
+    }
+  }
+  @keyframes tell {
     from {
       opacity: 0;
     }

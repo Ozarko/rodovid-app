@@ -82,7 +82,7 @@ void test('back navigation and evidence close return to the route camera', () =>
   for (const path of ['tree', 'person/b', 'tree', 'archive']) scene.route('/ui/' + path)
   scene.evidence(true)
   scene.evidence(false)
-  for (const path of ['research', 'account', 'admin']) scene.route('/ui/' + path)
+  for (const path of ['research', 'admin']) scene.route('/ui/' + path)
   scene.route('/')
   assert.deepEqual(modes, [
     'canopy',
@@ -94,7 +94,6 @@ void test('back navigation and evidence close return to the route camera', () =>
     'evidence',
     'archive',
     'research',
-    'account',
     'desk',
     'canopy',
   ])

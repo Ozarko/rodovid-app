@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Act } from './Act'
 import { chronicle, founded, kinds } from './chapters'
+import { Choice } from './Choice'
 import { Gallery } from './Gallery'
 import type { Graph, Node } from './graph'
 import { usePage, useSection, type Page } from './page'
@@ -9,13 +10,13 @@ import { partnerIn } from './record'
 import { notesFor } from './region'
 import { Outcome, Waiting } from './Waiting'
 
-interface Choice {
+interface Kind {
   label: string
   kind: string
   family_id: string | null
 }
 /** What can still be told about a life. A person is born and dies only once. */
-function choicesFor(graph: Graph, person: Node, events: Page['record']['events']): Choice[] {
+function choicesFor(graph: Graph, person: Node, events: Page['record']['events']): Kind[] {
   const told = new Set(events.map(({ kind, family_id }) => kind + (family_id ?? '')))
   const many = new Set(['RESI', 'EVEN'])
   const weddings = founded(person)
@@ -27,40 +28,55 @@ function choicesFor(graph: Graph, person: Node, events: Page['record']['events']
   const own = ['BIRT', 'CHR', 'DEAT', 'BURI', 'EVEN'].filter((kind) => many.has(kind) || !told.has(kind))
   return [...weddings, ...own.map((kind) => ({ kind, family_id: null, label: kinds[kind] ?? kind }))]
 }
+/** One button above the events. What happened is chosen after it is pressed. */
 function More() {
   const { graph, person, record } = usePage()
   const section = useSection()
-  const [choice, choose] = useState<Choice>()
+  const [label, choose] = useState<string>()
+  const choices = choicesFor(graph, person, record.events)
+  const choice = choices.find((one) => one.label === label)
   return (
-    <section className="wide" data-divide>
-      <h2>Додати подію</h2>
-      <p className="fine">Фото додають до події: спершу подія, потім світлини до неї.</p>
+    <section className="wide more" data-divide>
+      {section.open ? (
+        <>
+          <h2>Нова подія</h2>
+          <Choice
+            name="kind"
+            legend="Що сталося?"
+            options={choices.map((one) => ({ key: one.label, label: one.label }))}
+            value={choice?.label}
+            pick={choose}
+          />
+          {choice ? (
+            <EventForm key={choice.label} event={choice} name={choice.label} close={section.close} />
+          ) : (
+            <Act
+              sign="cancel"
+              onClick={() => {
+                section.close()
+              }}
+            >
+              Скасувати
+            </Act>
+          )}
+        </>
+      ) : (
+        <Act
+          ref={section.button}
+          sign="add"
+          onClick={(event) => {
+            choose(undefined)
+            section.edit(event)
+          }}
+        >
+          Додати подію
+        </Act>
+      )}
       <Waiting
         of={({ proposal, person_id }) =>
           person_id === person.id && proposal.kind === 'edit' && proposal.changes.events.some(({ id }) => !id)
         }
       />
-      {section.open && choice ? (
-        <>
-          <h3>{choice.label}</h3>
-          <EventForm key={choice.label} event={choice} name={choice.label} close={section.close} />
-        </>
-      ) : (
-        <div className="actions">
-          {choicesFor(graph, person, record.events).map((one) => (
-            <Act
-              key={one.label}
-              sign="add"
-              onClick={(event) => {
-                choose(one)
-                section.edit(event)
-              }}
-            >
-              {one.label}
-            </Act>
-          ))}
-        </div>
-      )}
       <Outcome section={section} />
     </section>
   )
@@ -80,16 +96,17 @@ export function Chronicle() {
   const loose = record.refs.filter((row) => !row.event_id)
   return (
     <>
-      {chapters.map((chapter) => (
+      <More />
+      {chapters.map((chapter, i) => (
         <Passage
           key={chapter.key}
+          first={i === 0}
           chapter={chapter}
           partner={partnerIn(graph, person, chapter.family)}
           proofs={record.refs.filter((row) => row.event_id === chapter.key)}
           note={note.get(chapter.key)}
         />
       ))}
-      <More />
       {undated.length > 0 && (
         <section className="wide" data-divide>
           <h2>Світлини без дати</h2>

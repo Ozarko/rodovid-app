@@ -8,7 +8,7 @@ import type { Pending, Sent } from './send'
 import { EditButton, Waiting } from './Waiting'
 
 function AddressForm({ home, close }: { home?: Address; close: (sent?: Sent) => void }) {
-  const { person } = usePage()
+  const { person, record } = usePage()
   const send = (changes: ReturnType<typeof movedOut>) => (evidence: string) => ({
     letter: () => ({ kind: 'edit' as const, person: person.id, changes: { evidence, ...changes } }),
   })
@@ -16,6 +16,7 @@ function AddressForm({ home, close }: { home?: Address; close: (sent?: Sent) => 
     <SectionForm
       label="Адреса"
       close={close}
+      proven={record.passed}
       read={(read) => {
         const { changes, ...rest } = addressFrom(home, read)
         return { ...rest, ...(changes && { changes: send(changes) }) }
@@ -61,13 +62,13 @@ function Home({ home }: { home: Address }) {
         <AddressForm home={home} close={section.close} />
       ) : (
         <>
-          <p>
+          <div className="headline">
             <strong>{home.address}</strong>
-            {yearsAt(home.from_date, home.to_date) && <span>{yearsAt(home.from_date, home.to_date)}</span>}
-          </p>
-          <EditButton section={section} what={home.address}>
-            Редагувати
-          </EditButton>
+            <EditButton section={section} what={home.address}>
+              Редагувати
+            </EditButton>
+          </div>
+          {yearsAt(home.from_date, home.to_date) && <p className="with">{yearsAt(home.from_date, home.to_date)}</p>}
         </>
       )}
       <Waiting of={about((id) => id === home.id, person.id)} />

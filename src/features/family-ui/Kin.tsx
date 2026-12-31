@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router'
+import { motion, useReducedMotion } from 'motion/react'
 import { Face } from './Face'
 import type { Graph, Node } from './graph'
 import { useLife } from './lives'
 import { AddRelative } from './RelativeDoor'
+import { siblings, useStroll } from './stroll'
 import { Waiting } from './Waiting'
 
-function siblings(graph: Graph, { id, parents }: Node) {
-  const born = [...parents].flatMap((parent) => [...(graph.get(parent)?.children ?? [])])
-  return new Set(born.filter((other) => other !== id))
-}
 /** The closest people, those who wait for approval, and the way to add one more. */
 export function Kin({ graph, person }: { graph: Graph; person: Node }) {
   const groups = [
@@ -17,6 +15,7 @@ export function Kin({ graph, person }: { graph: Graph; person: Node }) {
     ['Діти', person.children],
     ['Брати й сестри', siblings(graph, person)],
   ] as const
+  const walk = useStroll(graph, person)
   const known = groups.filter(([, ids]) => ids.size)
   return (
     <div className="kindred" data-divide>
@@ -25,7 +24,7 @@ export function Kin({ graph, person }: { graph: Graph; person: Node }) {
           {known.map(([title, ids]) => (
             <div key={title}>
               <h2>{title}</h2>
-              <Faces graph={graph} ids={ids} />
+              <Faces {...{ graph, ids, walk }} page={person.id} />
             </div>
           ))}
         </nav>
@@ -41,16 +40,36 @@ export function Kin({ graph, person }: { graph: Graph; person: Node }) {
   )
 }
 /** Each face leads on along the same threads. */
-function Faces({ graph, ids }: { graph: Graph; ids: Set<string> }) {
+interface FacesProps {
+  graph: Graph
+  ids: Set<string>
+  /** Whose page it is. A face moves only when this changes. */
+  page: string
+  walk: ReturnType<typeof useStroll>
+}
+function Faces({ graph, ids, page, walk: { met, stays, stroll } }: FacesProps) {
   const life = useLife()
+  const still = useReducedMotion()
   return (
     <ul>
       {[...ids].map((id) => {
         const { years, past, photo } = life(id)
         return (
-          <li key={id}>
-            <Link to="/ui/person/$id" params={{ id }}>
-              <Face id={id} photo={photo} past={past} />
+          <li key={id} data-stays={stays?.has(id) ? true : undefined} data-new={met.has(id) ? undefined : true}>
+            <Link
+              to="/ui/person/$id"
+              params={{ id }}
+              onClick={(event) => {
+                stroll(event, id)
+              }}
+            >
+              <motion.span
+                className="moving"
+                {...(still ? {} : { layoutId: 'portrait-' + id, layoutDependency: page })}
+                transition={{ duration: 0.9, ease: [0.3, 0, 0, 1] }}
+              >
+                <Face id={id} photo={photo} past={past} />
+              </motion.span>
               <span>
                 {graph.get(id)?.display_name}
                 {years && <small>{years}</small>}

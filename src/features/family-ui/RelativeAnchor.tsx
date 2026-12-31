@@ -1,55 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { Act } from './Act'
-import { Face } from './Face'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
 import { useSection } from './page'
 
 interface RelativeAnchorProps {
   graph: Graph
-  person: Node
   pick: (id: string) => void
-  /** What the new person will be to this one, once it is known. */
-  label: string | undefined
 }
-/** Whose relative it is: a thread leads from a known face to a place that is still empty. */
-export function RelativeAnchor({ graph, person, pick, label }: RelativeAnchorProps) {
-  const { years, past, photo } = useLife()(person.id)
+/** Whose relative it is. Another person takes the middle of the small tree. */
+export function RelativeAnchor({ graph, pick }: RelativeAnchorProps) {
   const { open, button, edit, close } = useSection()
+  if (!open)
+    return (
+      <Act ref={button} sign="edit" className="quiet" onClick={edit}>
+        Це родич іншої людини
+      </Act>
+    )
   return (
-    <div className="whose">
-      <h3>Чий це родич?</h3>
-      <div className="tied">
-        <Face id={person.id} photo={photo} past={past} />
-        <svg aria-hidden className="thread" viewBox="0 0 120 40" preserveAspectRatio="none" fill="none">
-          <path d="M0 20C20 4 40 4 60 20s40 16 60 0" />
-          <path d="M0 20c20 14 40 14 60 0s40-14 60 0" />
-        </svg>
-        <svg aria-hidden className="place" viewBox="0 0 72 72" fill="none">
-          <circle cx="36" cy="36" r="34" />
-          <path d="M36 26v20M26 36h20" />
-        </svg>
-        <p>
-          <strong>{person.display_name}</strong>
-          {years && <small>{years}</small>}
-        </p>
-        <p aria-hidden>{label ?? 'Нова людина'}</p>
-      </div>
-      {open ? (
-        <Search
-          graph={graph}
-          close={close}
-          pick={(id) => {
-            pick(id)
-            close()
-          }}
-        />
-      ) : (
-        <Act ref={button} sign="edit" className="quiet" onClick={edit}>
-          Вибрати іншу людину
-        </Act>
-      )}
-    </div>
+    <Search
+      graph={graph}
+      close={close}
+      pick={(id) => {
+        pick(id)
+        close()
+      }}
+    />
   )
 }
 const most = 12

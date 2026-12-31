@@ -16,7 +16,11 @@ export interface Shown {
   people: Tag[]
   events: string[]
 }
-export const tiedOf = ({ kind, people, events }: Shown): Tied => ({ kind, people, events })
+export const tiedOf = ({ kind, people, events }: Shown): Tied => ({
+  kind,
+  people,
+  events,
+})
 
 interface FieldsProps {
   src: string | undefined
@@ -28,6 +32,7 @@ interface FieldsProps {
 }
 /** Everything told about one picture. */
 export function PhotoFields({ src, shown, set, description, taken, wrong }: FieldsProps) {
+  const { record } = usePage()
   return (
     <div className="picture">
       <Tagging
@@ -57,16 +62,18 @@ export function PhotoFields({ src, shown, set, description, taken, wrong }: Fiel
           required
         />
         <Occasions {...{ shown, set }} wrong={wrong.includes('events')} />
-        <label className="tick">
-          <input
-            type="checkbox"
-            checked={shown.kind === 'document'}
-            onChange={({ target }) => {
-              set({ ...shown, kind: target.checked ? 'document' : 'photo' })
-            }}
-          />
-          Це документ, а не світлина
-        </label>
+        {(record.passed || shown.kind === 'document') && (
+          <label className="tick">
+            <input
+              type="checkbox"
+              checked={shown.kind === 'document'}
+              onChange={({ target }) => {
+                set({ ...shown, kind: target.checked ? 'document' : 'photo' })
+              }}
+            />
+            Це документ, а не світлина
+          </label>
+        )}
       </div>
     </div>
   )
@@ -86,7 +93,10 @@ function Occasions({ shown, set, wrong }: Pick<FieldsProps, 'shown' | 'set'> & {
               checked={shown.events.includes(event.id)}
               onChange={({ target }) => {
                 const others = shown.events.filter((id) => id !== event.id)
-                set({ ...shown, events: target.checked ? [...others, event.id] : others })
+                set({
+                  ...shown,
+                  events: target.checked ? [...others, event.id] : others,
+                })
               }}
             />
             {[name, yearOf(event.date_text)].filter(Boolean).join(', ')}
@@ -105,8 +115,16 @@ interface PhotoFormProps {
 /** A picture of the archive, open for change. */
 export function PhotoForm({ photo, src, close }: PhotoFormProps) {
   const { person } = usePage()
-  const [shown, set] = useState<Shown>({ kind: photo.kind, people: photo.people, events: photo.events })
-  const was = { ...tiedOf(photo), description: photo.description, date_text: photo.date_text }
+  const [shown, set] = useState<Shown>({
+    kind: photo.kind,
+    people: photo.people,
+    events: photo.events,
+  })
+  const was = {
+    ...tiedOf(photo),
+    description: photo.description,
+    date_text: photo.date_text,
+  }
   return (
     <SectionForm
       label="Світлина"
@@ -118,14 +136,24 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
           ([key, value]) => JSON.stringify(value) !== JSON.stringify(was[key as keyof typeof was]),
         )
         const changes = { id: photo.id, was: seen(photo), ...(to && { to }) }
-        const parcel = () => ({ letter: () => ({ kind: 'photo' as const, person: person.id, changes }) })
+        const parcel = () => ({
+          letter: () => ({
+            kind: 'photo' as const,
+            person: person.id,
+            changes,
+          }),
+        })
         return { wrong, ...(touched && { changes: parcel }) }
       }}
       removal={{
         word: 'Видалити світлину',
         ask: 'Видалити цю світлину? Вона зникне в усіх, але адміністратор зможе її повернути.',
         parcel: (evidence) => ({
-          letter: () => ({ kind: 'photo', person: person.id, changes: { evidence, id: photo.id, remove: true } }),
+          letter: () => ({
+            kind: 'photo',
+            person: person.id,
+            changes: { evidence, id: photo.id, remove: true },
+          }),
         }),
       }}
     >

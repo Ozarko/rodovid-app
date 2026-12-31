@@ -3,7 +3,7 @@ import type { Database as GeneratedDatabase, Json } from './database.gen'
 type PublicSchema = GeneratedDatabase['public']
 type StageArgs = PublicSchema['Functions']['stage_research_update']['Args']
 
-/* Tables and functions of the migration member_edits. The generated file learns them once it is applied.
+/* Tables and functions of the migrations member_edits and ground_for_the_departed. The generated file learns them once they are applied.
    Members only read these tables; every change goes through a proposal. */
 interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Row: Row
@@ -27,7 +27,7 @@ interface Proposals {
     original_sha256: string | null
     revision: number
     description: string
-    date_text: string
+    date_text: string | null
   }>
   photo_people: ReadOnly<
     { id: string; photo_id: string; person_id: string | null; name: string | null; x: number | null; y: number | null },
@@ -59,6 +59,7 @@ interface ProposalFunctions {
     }[]
   }
   withdraw_family_change_request: { Args: { p_request_id: string }; Returns: undefined }
+  family_person_passed: { Args: { p_person_id: string }; Returns: boolean }
   restore_hidden_record: { Args: { p_kind: string; p_id: string }; Returns: undefined }
 }
 

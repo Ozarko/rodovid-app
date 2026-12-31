@@ -48,6 +48,12 @@ export async function archive(signal: AbortSignal) {
   const [books, rows] = await Promise.all([sources(signal), quotes])
   return { sources: books, quotes: rows }
 }
+/** The archive itself decides who has passed away, because it also refuses what does not fit. */
+async function hasPassed(id: string, signal: AbortSignal) {
+  const { data, error } = await getBrowserClient().rpc('family_person_passed', { p_person_id: id }).abortSignal(signal)
+  if (error) throw new Error('Read failed', { cause: error })
+  return [data]
+}
 /** Everything told about one person. The events of a family count only where the person founded it. */
 export async function profile(id: string, families: string[], signal: AbortSignal) {
   const db = getBrowserClient()
@@ -65,7 +71,7 @@ export async function profile(id: string, families: string[], signal: AbortSigna
     pages((a, b) =>
       db.from('citations').select(citationFields).in(owner, ids).order('id').range(a, b).abortSignal(signal),
     )
-  const [person, own, shared, about, married, known, lived] = await Promise.all([
+  const [person, own, shared, about, married, known, lived, [passed = true]] = await Promise.all([
     db.from('people').select('notes').eq('id', id).abortSignal(signal).single(),
     happened('person_id', [id]),
     happened('family_id', families),
@@ -83,6 +89,7 @@ export async function profile(id: string, families: string[], signal: AbortSigna
           .abortSignal(signal),
       ),
     ),
+    ifThere(hasPassed(id, signal)),
   ])
   if (person.error) throw new Error('Missing person')
   const events = [...own, ...shared]
@@ -95,5 +102,6 @@ export async function profile(id: string, families: string[], signal: AbortSigna
     files: albumOf(id, new Set(ids), known),
     addresses: inTime(lived.filter((one) => !known.hidden.address.has(one.id))),
     portrait: known.portraits.get(id) ?? null,
+    passed,
   }
 }

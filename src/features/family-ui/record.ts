@@ -5,15 +5,17 @@ import type { Graph, Node } from './graph'
 import { useMember } from './member'
 import { profile } from './records'
 
+/** How a record is asked for, also ahead of its page. */
+export const recordOf = (userId: string, id: string, families: string[]) => ({
+  queryKey: ['profile', userId, id, families],
+  queryFn: ({ signal }: { signal: AbortSignal }) => profile(id, families, signal),
+  retry: false as const,
+})
 /** Everything the archive holds about one person. Reading and editing share it. */
 export function useRecord(person: Node) {
   const { userId } = useMember()
   const families = useMemo(() => founded(person), [person])
-  const { data, isError } = useQuery({
-    queryKey: ['profile', userId, person.id, families],
-    queryFn: ({ signal }) => profile(person.id, families, signal),
-    retry: false,
-  })
+  const { data, isError } = useQuery(recordOf(userId, person.id, families))
   return { data, isError, families }
 }
 /** The other founder of a family. */

@@ -14,7 +14,6 @@ import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as UiRouteImport } from './routes/ui'
 import { Route as DemoTanstackQueryRouteImport } from './routes/demo/tanstack-query'
 import { Route as UiIndexRouteImport } from './routes/ui.index'
-import { Route as UiAccountRouteImport } from './routes/ui.account'
 import { Route as UiAdminRouteImport } from './routes/ui.admin'
 import { Route as UiTreeRouteImport } from './routes/ui.tree'
 import { Route as UiPersonIdRouteImport } from './routes/ui.person.$id'
@@ -44,11 +43,6 @@ const UiIndexRoute = UiIndexRouteImport.update({
   path: '/',
   getParentRoute: () => UiRoute,
 } as any)
-const UiAccountRoute = UiAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => UiRoute,
-} as any)
 const UiAdminRoute = UiAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -70,7 +64,6 @@ export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
@@ -80,7 +73,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui': typeof UiIndexRoute
@@ -92,7 +84,6 @@ export interface FileRoutesById {
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/account': typeof UiAccountRoute
   '/ui/admin': typeof UiAdminRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
@@ -105,7 +96,6 @@ export interface FileRouteTypes {
     | '/design-system'
     | '/ui'
     | '/demo/tanstack-query'
-    | '/ui/account'
     | '/ui/admin'
     | '/ui/tree'
     | '/ui/'
@@ -115,7 +105,6 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/demo/tanstack-query'
-    | '/ui/account'
     | '/ui/admin'
     | '/ui/tree'
     | '/ui'
@@ -126,7 +115,6 @@ export interface FileRouteTypes {
     | '/design-system'
     | '/ui'
     | '/demo/tanstack-query'
-    | '/ui/account'
     | '/ui/admin'
     | '/ui/tree'
     | '/ui/'
@@ -177,13 +165,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiIndexRouteImport
       parentRoute: typeof UiRoute
     }
-    '/ui/account': {
-      id: '/ui/account'
-      path: '/account'
-      fullPath: '/ui/account'
-      preLoaderRoute: typeof UiAccountRouteImport
-      parentRoute: typeof UiRoute
-    }
     '/ui/admin': {
       id: '/ui/admin'
       path: '/admin'
@@ -209,7 +190,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface UiRouteChildren {
-  UiAccountRoute: typeof UiAccountRoute
   UiAdminRoute: typeof UiAdminRoute
   UiTreeRoute: typeof UiTreeRoute
   UiIndexRoute: typeof UiIndexRoute
@@ -217,7 +197,6 @@ interface UiRouteChildren {
 }
 
 const UiRouteChildren: UiRouteChildren = {
-  UiAccountRoute: UiAccountRoute,
   UiAdminRoute: UiAdminRoute,
   UiTreeRoute: UiTreeRoute,
   UiIndexRoute: UiIndexRoute,

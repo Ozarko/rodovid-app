@@ -12,9 +12,11 @@ const tag = z.object({ id: text, name: text, x: z.number().nullish(), y: z.numbe
 const ids = z.array(z.string())
 const photoKind = z.enum(['photo', 'document'])
 const evidence = z.string().default('')
+/** A paper that proves the change. It joins the archive together with it. */
+const document = z.object({ path: z.string(), description: z.string() }).optional()
 const shapes = {
   edit: z.object({
-    evidence,
+    ...{ evidence, document },
     person: z.object({ display_name: change.optional(), notes: change.optional() }).optional(),
     events: z
       .array(
@@ -29,7 +31,7 @@ const shapes = {
       .default([]),
   }),
   relative: z.object({
-    ...{ evidence, name: z.string(), sex: text, family_id: text },
+    ...{ evidence, document, name: z.string(), sex: text, family_id: text },
     link: z.enum(['father', 'mother', 'spouse', 'child', 'sibling']),
     events: z.array(z.object({ kind: z.string(), date_text: text, place: text })).default([]),
   }),
@@ -75,8 +77,10 @@ export function proposalOf(kind: string, value: unknown): Proposal {
 export const evidenceOf = ({ changes }: Proposal) => ('evidence' in changes ? changes.evidence : '')
 
 /** Files that exist only because of this proposal. Nobody needs them once it is refused. */
-export const uploadsOf = ({ kind, changes }: Proposal) =>
-  (kind === 'portrait' || kind === 'photo') && changes.path ? [changes.path] : []
+export function uploadsOf({ kind, changes }: Proposal) {
+  if (kind === 'edit' || kind === 'relative') return changes.document ? [changes.document.path] : []
+  return (kind === 'portrait' || kind === 'photo') && changes.path ? [changes.path] : []
+}
 /** Pictures that help to judge a proposal: new files, and those of the archive by their ids. */
 export function picturesOf(proposal: Proposal, pathOf: (id: string) => string | undefined) {
   const { kind, changes } = proposal
@@ -177,13 +181,15 @@ function photoRows({ was, to, remove }: Snap, names: Names): Row[] {
     .map((key) => ({ what: `Світлина, ${key}`, was: before[key], to: after[key] }))
     .filter((row) => row.was !== row.to)
 }
+const paperRows = ({ document }: { document?: { description: string } | undefined }): Row[] =>
+  document ? [{ what: 'Документ', was: '', to: document.description }] : []
 /** A proposal field by field, in words. */
 export function rowsOf({ kind, changes }: Proposal, names: Names): Row[] {
   switch (kind) {
     case 'edit':
-      return editRows(changes)
+      return [...editRows(changes), ...paperRows(changes)]
     case 'relative':
-      return relativeRows(changes, names)
+      return [...relativeRows(changes, names), ...paperRows(changes)]
     case 'photo':
       return photoRows(changes, names)
     case 'portrait':

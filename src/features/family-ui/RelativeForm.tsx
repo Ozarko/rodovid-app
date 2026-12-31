@@ -1,43 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
-import { relativeFrom, type Draft, type Read } from './draft'
+import { useEffect, useRef, useState } from 'react'
+import { Choice } from './Choice'
+import { relativeFrom, tellsOfPast, type Draft, type Read } from './draft'
 import { Field } from './Field'
 import { kinHint, type Graph, type Node } from './graph'
-import { alike, tiesOf, type Tie } from './houses'
+import { alike, type Tie } from './houses'
 import { useLife } from './lives'
 import { unread } from './page'
-import { SectionForm } from './SectionForm'
+import { SectionForm, wordsOf } from './SectionForm'
 import type { Parcel, Sent } from './send'
 
-interface ChoiceProps {
-  name: string
-  legend: string
-  options: { key: string; label: string }[]
-  value: string | undefined
-  pick: (key: string) => void
-}
-function Choice({ name, legend, options, value, pick }: ChoiceProps) {
-  return (
-    <fieldset data-choice={name}>
-      <legend>{legend}</legend>
-      {options.map(({ key, label }) => (
-        <label key={key}>
-          <input
-            type="radio"
-            required
-            name={name}
-            value={key}
-            checked={key === value}
-            onChange={() => {
-              pick(key)
-            }}
-          />
-          <span>{label}</span>
-        </label>
-      ))}
-    </fieldset>
-  )
-}
 /** What has to be asked when the new person may join more than one family. */
 const asks: Record<Tie['link'], string> = {
   father: 'Хто другий з батьків?',
@@ -49,59 +21,63 @@ const asks: Record<Tie['link'], string> = {
 interface RelativeFormProps {
   graph: Graph
   person: Node
-  /** The chosen tie, by its word. It stays when another person is chosen, if they can have such a relative too. */
-  label: string | undefined
-  choose: (label: string) => void
+  tie: Tie
   close: (sent?: Sent) => void
 }
-/** The chosen tie, and the family that the new person joins through it. */
-function useTie(graph: Graph, person: Node, label: string | undefined) {
+export function RelativeForm({ graph, person, tie, close }: RelativeFormProps) {
   const [family, join] = useState<string>()
-  const ties = tiesOf(graph, person)
-  const tie = ties.find((one) => one.label === label)
+  const [passed, pass] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
   // The key belongs to this person and this tie, so an old answer never passes for a new one.
-  const options = (tie?.into ?? []).map((one) => ({ ...one, key: [person.id, tie?.link, one.id].join(' ') }))
+  const options = tie.into.map((one) => ({ ...one, key: [person.id, tie.link, one.id].join(' ') }))
   const into = options.length > 1 ? options.find(({ key }) => key === family) : options[0]
-  return { ties, tie, options, into, join }
-}
-export function RelativeForm({ graph, person, label, choose, close }: RelativeFormProps) {
-  const { ties, tie, options, into, join } = useTie(graph, person, label)
+  // On a phone the form stands under the small tree, so the page moves down to it.
+  useEffect(() => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (matchMedia('(max-width: 900px)').matches)
+      panel.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+  }, [tie.label])
   const read = (words: Read): Draft<(evidence: string) => Parcel> => {
-    if (!tie || !into) return { wrong: ['tie'] }
+    if (!into) return { wrong: ['tie'] }
     const { wrong, changes } = relativeFrom({ link: tie.link, sex: tie.sex, family_id: into.id }, words)
     if (!changes) return { wrong }
-    return {
-      wrong,
-      changes: (evidence) => ({
-        letter: () => ({ kind: 'relative', person: person.id, changes: { evidence, ...changes } }),
-      }),
-    }
+    const parcel = (evidence: string) => ({
+      letter: () => ({ kind: 'relative' as const, person: person.id, changes: { evidence, ...changes } }),
+    })
+    return { wrong, changes: parcel }
   }
   return (
-    <SectionForm label="Новий родич" read={read} close={close} proven={label !== undefined}>
-      {(wrong) => (
-        <>
-          <Choice
-            name="tie"
-            legend="Ким доводиться нова людина?"
-            options={ties.map((one) => ({ key: one.label, label: one.label }))}
-            value={tie?.label}
-            pick={choose}
-          />
-          {tie && options.length > 1 && (
-            <Choice name="family" legend={asks[tie.link]} options={options} value={into?.key} pick={join} />
-          )}
-          {label !== undefined && <About graph={graph} wrong={wrong} />}
-        </>
-      )}
-    </SectionForm>
+    <div ref={panel} className="about-new">
+      <h3>{tie.label}</h3>
+      <SectionForm label="Новий родич" read={read} close={close} proven={passed}>
+        {(wrong) => (
+          <>
+            {options.length > 1 && (
+              <Choice name="family" legend={asks[tie.link]} options={options} value={into?.key} pick={join} />
+            )}
+            <About graph={graph} wrong={wrong} pass={pass} />
+          </>
+        )}
+      </SectionForm>
+    </div>
   )
 }
-function About({ graph, wrong }: { graph: Graph; wrong: string[] }) {
+interface AboutProps {
+  graph: Graph
+  wrong: string[]
+  /** Told at once whether the new person has passed away: then the form asks for a ground. */
+  pass: (passed: boolean) => void
+}
+function About({ graph, wrong, pass }: AboutProps) {
   const [name, say] = useState('')
   const help = (key: string) => (wrong.includes(key) ? unread : undefined)
   return (
-    <>
+    <div
+      onInput={({ currentTarget }) => {
+        const form = currentTarget.closest('form')
+        if (form) pass(tellsOfPast(relativeFrom({ link: 'child' }, wordsOf(form)).changes?.events))
+      }}
+    >
       <div
         onInput={({ target }) => {
           if (target instanceof HTMLInputElement) say(target.value)
@@ -130,7 +106,7 @@ function About({ graph, wrong }: { graph: Graph; wrong: string[] }) {
         <Field name="died" label="Коли" hint="Якщо людина жива, лишіть порожнім." wrong={help('died')} />
         <Field name="deathplace" label="Де" />
       </fieldset>
-    </>
+    </div>
   )
 }
 /** The same person is easily added twice. The links open aside, so the form is not lost. */

@@ -3,6 +3,7 @@ import { useParams } from '@tanstack/react-router'
 import { PortraitEditor } from './Avatar'
 import { chronicle, standing } from './chapters'
 import { Addresses } from './Addresses'
+import { Answers } from './Answers'
 import { Chronicle } from './Chronicle'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
@@ -43,6 +44,7 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
     <SectionForm
       label="Про людину"
       close={close}
+      proven={record.passed}
       read={(read) => {
         const { changes, ...rest } = aboutFrom({ name, notes: record.notes }, read)
         const parcel = (evidence: string) => ({
@@ -65,9 +67,9 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
     </SectionForm>
   )
 }
-function About() {
+type Section = ReturnType<typeof useSection>
+function About({ section }: { section: Section }) {
   const { person, record } = usePage()
-  const section = useSection()
   const { proof, text } = standing(record.notes)
   if (section.open) return <AboutForm close={section.close} />
   return (
@@ -84,15 +86,11 @@ function About() {
           (proposal.kind === 'removal' || (proposal.kind === 'edit' && proposal.changes.person !== undefined))
         }
       />
-      <EditButton section={section} what="ім’я та опис">
-        Редагувати
-      </EditButton>
     </>
   )
 }
-function Likeness() {
+function Likeness({ section }: { section: Section }) {
   const { person, record } = usePage()
-  const section = useSection()
   const photos = useMemo(() => {
     const { chapters, undated } = chronicle([], record.files, () => false)
     return [...chapters.flatMap((chapter) => chapter.photos), ...undated]
@@ -100,13 +98,42 @@ function Likeness() {
   return (
     <>
       <Waiting of={({ proposal, person_id }) => proposal.kind === 'portrait' && person_id === person.id} />
-      <EditButton section={section} what={person.display_name} sign="picture">
-        Змінити портрет
-      </EditButton>
       {section.open && (
         <PortraitEditor person={person} photos={photos} current={record.portrait} close={section.close} />
       )}
     </>
+  )
+}
+/** The portrait and the name. They stay in place while the rest of the record is still on its way. */
+function Identity({ person, years, ready }: { person: Node; years: string | undefined; ready: boolean }) {
+  const about = useSection()
+  const portrait = useSection()
+  return (
+    <header className="identity">
+      <div className="likeness">
+        <div className="shot">
+          <Portrait person={person} />
+          {ready && (
+            <EditButton section={portrait} what={person.display_name} sign="camera">
+              Змінити портрет
+            </EditButton>
+          )}
+        </div>
+        {ready && <Likeness section={portrait} />}
+      </div>
+      <div>
+        <div className="headline">
+          <h1>{person.display_name}</h1>
+          {ready && !about.open && (
+            <EditButton section={about} what="ім’я та опис">
+              Редагувати
+            </EditButton>
+          )}
+        </div>
+        <p>{years}</p>
+        {ready && <About section={about} />}
+      </div>
+    </header>
   )
 }
 function Story({ graph, person, years }: { graph: Graph; person: Node; years: string | undefined }) {
@@ -116,17 +143,8 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
     <article className="story" data-frame>
       <Smooth />
       <PageContext value={page ?? null}>
-        <header className="identity">
-          <div className="likeness">
-            <Portrait person={person} />
-            {page && <Likeness />}
-          </div>
-          <div>
-            <h1>{person.display_name}</h1>
-            <p>{years}</p>
-            {page && <About />}
-          </div>
-        </header>
+        <Identity person={person} years={years} ready={!!page} />
+        <Answers person={person.id} />
         <Kin graph={graph} person={person} />
         {isError && <p role="alert">Не вдалося прочитати сторінку. Оновіть її або спробуйте пізніше.</p>}
         {!isError && !page && <p role="status">Завантаження…</p>}

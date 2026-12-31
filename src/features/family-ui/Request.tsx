@@ -1,13 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
-import { Act } from './Act'
 import type { Photograph } from './chapters'
 import { Decision } from './Decision'
 import type { Extras } from './extras'
 import { Gallery } from './Gallery'
 import { linesOf, statuses, type Request } from './ledger'
 import { evidenceOf, inWords, picturesOf, proposalOf, uploadsOf, type Names, type Proposal } from './proposal'
-import { useTakeBack } from './send'
 
 const headings: Record<Proposal['kind'], string> = {
   edit: 'Правка',
@@ -36,8 +34,7 @@ interface Told {
   names: Names
   /** The person's name, and whether the tree still has a page for them. */
   person: { name: string; shown: boolean }
-  /** Only a reviewer is told who proposed it. */
-  author?: string
+  author: string
   photos: Extras['photos'] | undefined
 }
 export interface OneProps {
@@ -65,12 +62,12 @@ export function One({ request, told: { names, person, author, photos }, done }: 
         )}
       </h3>
       <p className="meta">
-        {author && `Пропонує ${author}. `}
+        {`Пропонує ${author}. `}
         {onDay(request.created_at)}, {statuses[request.status] ?? request.status}
       </p>
       <Lines request={request} proposal={proposal} names={names} />
       {pictures.length > 0 && <Gallery name={person.name} photos={pictures} />}
-      {waits && (author ? <Decision request={request} done={done} /> : <Back request={request} done={done} />)}
+      {waits && <Decision request={request} done={done} />}
     </section>
   )
 }
@@ -102,32 +99,5 @@ function Lines({ request, proposal, names }: { request: Request; proposal: Propo
         </div>
       )}
     </dl>
-  )
-}
-/** An author may change their mind while nobody has decided. */
-function Back({ request, done }: Pick<OneProps, 'request' | 'done'>) {
-  const back = useTakeBack()
-  const { id, kind, person_id, created_at, proposed_changes } = request
-  return (
-    <div className="actions">
-      <Act
-        sign="cancel"
-        className="quiet"
-        disabled={back.isPending}
-        onClick={() => {
-          const proposal = proposalOf(kind, proposed_changes)
-          back
-            .mutateAsync({ id, person_id, created_at, author: null, mine: true, proposal })
-            .then(() => {
-              done('Правку відкликано.')
-            })
-            // The words below the button say that it failed.
-            .catch(() => undefined)
-        }}
-      >
-        Відкликати
-      </Act>
-      {back.isError && <p role="alert">Не вдалося відкликати. Можливо, правку вже перевірили.</p>}
-    </div>
   )
 }

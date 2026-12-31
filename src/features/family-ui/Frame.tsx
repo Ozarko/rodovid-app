@@ -153,7 +153,6 @@ function Workspace() {
           <div className="destinations">
             <Destination to="/ui/tree" label="Дерево" {...{ active, fast }} />
             <AddRelative className="add" />
-            <Destination to="/ui/account" label="Акаунт" {...{ active, fast }} />
           </div>
           <div className="utilities">
             {role === 'admin' && <Link to="/ui/admin">Керування</Link>}
@@ -166,7 +165,7 @@ function Workspace() {
   )
 }
 interface DestinationProps {
-  to: '/ui/tree' | '/ui/account'
+  to: '/ui/tree'
   label: string
   active: string
   fast: boolean

@@ -5,9 +5,12 @@ import { useGraph } from './data'
 import { focus, heart, type Graph, type Node } from './graph'
 import { TreeSelection } from './member'
 import { outcomes } from './page'
+import { tiesOf } from './houses'
 import { RelativeAnchor } from './RelativeAnchor'
 import { RelativeForm } from './RelativeForm'
 import type { Sent } from './send'
+import { Sprig } from './Sprig'
+import { Hem } from './Hem'
 import './relative.css'
 
 interface RelativeProps {
@@ -17,10 +20,12 @@ interface RelativeProps {
 /** Adds a person next to someone who is already in the tree. */
 export function Relative({ person, close }: RelativeProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const busy = useIsMutating() > 0
   // The dialog opens before the form inside looks for its first field.
   useLayoutEffect(() => {
     dialog.current?.showModal()
+    title.current?.focus()
   }, [])
   return (
     <dialog
@@ -32,8 +37,21 @@ export function Relative({ person, close }: RelativeProps) {
       }}
       onClose={close}
     >
-      <h2 id="newcomer-title">Додати родича</h2>
-      <Start person={person} leave={() => dialog.current?.close()} />
+      <Hem />
+      <Act
+        sign="cancel"
+        className="bare leave"
+        aria-label="Закрити"
+        title="Закрити"
+        disabled={busy}
+        onClick={() => dialog.current?.close()}
+      />
+      <div className="sheet">
+        <h2 ref={title} id="newcomer-title" tabIndex={-1}>
+          Додати родича
+        </h2>
+        <Start person={person} leave={() => dialog.current?.close()} />
+      </div>
     </dialog>
   )
 }
@@ -90,17 +108,26 @@ function Steps({ graph, start, leave }: { graph: Graph; start: Node; leave: () =
         }}
       />
     )
+  const ties = tiesOf(graph, person)
+  const tie = ties.find((one) => one.label === label)
   return (
-    <>
-      <RelativeAnchor graph={graph} person={person} pick={pick} label={label} />
-      <RelativeForm
-        {...{ graph, person, label, choose }}
-        close={(outcome) => {
-          if (outcome) tell(outcome)
-          else leave()
-        }}
-      />
-    </>
+    <div className="steps">
+      <div>
+        <Sprig {...{ graph, person, ties, label, choose }} />
+        <RelativeAnchor graph={graph} pick={pick} />
+      </div>
+      {tie ? (
+        <RelativeForm
+          {...{ graph, person, tie }}
+          close={(outcome) => {
+            if (outcome) tell(outcome)
+            else leave()
+          }}
+        />
+      ) : (
+        <p className="lead">Торкніться порожнього місця біля людини, щоб додати туди родича.</p>
+      )}
+    </div>
   )
 }
 function Outcome({ sent, again, leave }: { sent: Sent; again: () => void; leave: () => void }) {

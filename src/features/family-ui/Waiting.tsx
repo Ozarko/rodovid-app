@@ -86,14 +86,22 @@ interface EditProps {
   children: string
   /** Which part of the page the button belongs to, for those who only hear it. */
   what: string
-  sign?: 'edit' | 'add' | 'picture'
+  sign?: 'edit' | 'add' | 'picture' | 'camera'
 }
-/** The quiet button of a section, and what became of the last change. */
+const alone = new Set(['edit', 'camera'])
+/** The button of a section, and what became of the last change. A pencil and a camera need no words. */
 export function EditButton({ section: { sent, button, edit }, children, what, sign = 'edit' }: EditProps) {
   return (
     <div className="edit">
-      <Act ref={button} sign={sign} className="quiet" aria-label={`${children}: ${what}`} onClick={edit}>
-        {children}
+      <Act
+        ref={button}
+        sign={sign}
+        className={alone.has(sign) ? 'bare' : 'quiet'}
+        aria-label={`${children}: ${what}`}
+        title={alone.has(sign) ? children : undefined}
+        onClick={edit}
+      >
+        {!alone.has(sign) && children}
       </Act>
       <Outcome section={{ sent }} />
     </div>

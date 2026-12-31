@@ -7,13 +7,16 @@ insert into auth.users(id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-000000000303','edit-other@example.invalid', now()),
   ('00000000-0000-4000-8000-000000000304','edit-stranger@example.invalid', now());
 insert into public.people(id, display_name, notes) values
-  ('synthetic_a','Synthetic A','Old notes'), ('synthetic_b','Synthetic B',null), ('synthetic_c','Synthetic C',null);
-insert into public.families(id) values ('synthetic_own'), ('synthetic_parents');
+  ('synthetic_a','Synthetic A','Old notes'), ('synthetic_b','Synthetic B',null), ('synthetic_c','Synthetic C',null),
+  ('synthetic_d','Synthetic D',null), ('synthetic_e','Synthetic E',null);
+insert into public.families(id) values ('synthetic_own'), ('synthetic_parents'), ('synthetic_young');
 insert into public.family_members(family_id, person_id, role, position) values
   ('synthetic_own','synthetic_a','husband',0), ('synthetic_own','synthetic_b','wife',0),
+  ('synthetic_young','synthetic_e','wife',0), ('synthetic_young','synthetic_d','child',0),
   ('synthetic_parents','synthetic_c','husband',0), ('synthetic_parents','synthetic_a','child',0);
 insert into public.events(id, person_id, family_id, kind, date_text, place) values
   ('synthetic_birth','synthetic_a',null,'BIRT','1900','Synthetic place'),
+  ('synthetic_youth','synthetic_d',null,'BIRT','22 AUG 1990',null),
   ('synthetic_wedding',null,'synthetic_own','MARR','1925',null),
   ('synthetic_elders',null,'synthetic_parents','MARR','1899',null);
 insert into public.family_memberships(user_id, role, person_id) values
@@ -108,7 +111,8 @@ begin
   for v_kind, v_person, bad in values
     ('note','synthetic_a','{"note":"x"}'::jsonb),
     ('edit','synthetic_missing','{"evidence":"x","person":{"notes":{"was":null,"to":"x"}}}'),
-    ('relative','synthetic_a','{"link":"child","name":"X"}'),
+    ('relative','synthetic_a','{"link":"child","name":"X","events":[{"kind":"DEAT","date_text":"1980"}]}'),
+    ('relative','synthetic_a','{"link":"child","name":"X","events":[{"kind":"BIRT","date_text":"ABT 1890"}]}'),
     ('relative','synthetic_a','{"evidence":"x","link":"uncle","name":"X"}'),
     ('relative','synthetic_a','{"evidence":"x","link":"child","name":" "}'),
     ('relative','synthetic_a','{"evidence":"x","link":"father","name":"X"}'),
@@ -211,6 +215,7 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000
 do $stranger$
 begin
   if exists(select 1 from storage.objects where bucket_id='family-archive') then raise exception 'Nonmember saw files'; end if;
+  if public.family_person_passed('synthetic_a') then raise exception 'Nonmember asked about a person'; end if;
   if exists(select 1 from public.family_pending_changes()) or exists(select 1 from public.photos)
      or exists(select 1 from public.photo_people) or exists(select 1 from public.photo_events) or exists(select 1 from public.event_details) or exists(select 1 from public.person_addresses) or exists(select 1 from public.portraits)
      or exists(select 1 from public.hidden_records) then
@@ -347,6 +352,61 @@ begin
 end
 $admin$;
 
+-- The departed need a ground and may have a document. The living need none, and their documents are refused.
+do $ground$
+declare
+  v_id uuid;
+  v_paper constant text := 'proposals/00000000-0000-4000-8000-000000000301/00000000-0000-4000-8000-0000000003ff/full.webp';
+  v_document constant jsonb := jsonb_build_object('document', jsonb_build_object('path', v_paper, 'description', 'Synthetic record'));
+  v_kind text;
+  v_person text;
+  bad jsonb;
+begin
+  insert into storage.objects(bucket_id,name) values ('family-archive', v_paper);
+  if not public.family_person_passed('synthetic_a') or not public.family_person_passed('synthetic_c')
+     or public.family_person_passed('synthetic_d') or public.family_person_passed('synthetic_e')
+     or public.family_person_passed('synthetic_missing') then
+    raise exception 'The living and the departed were confused';
+  end if;
+  for v_kind, v_person, bad in values
+    ('edit','synthetic_a','{"person":{"notes":{"was":"Old notes","to":"x"}}}'::jsonb),
+    ('edit','synthetic_a','{"evidence":" ","person":{"notes":{"was":"Old notes","to":"x"}}}'),
+    ('edit','synthetic_a','{"evidence":"x","person":{"notes":{"was":"Old notes","to":"x"}},"document":{"path":"synthetic/scan.webp","description":"x"}}'),
+    ('edit','synthetic_a','{"evidence":"x","person":{"notes":{"was":"Old notes","to":"x"}}}' || jsonb_set(v_document,'{document,description}','" "')),
+    ('edit','synthetic_d','{"evidence":"x","person":{"notes":{"was":null,"to":"x"}}}' || v_document),
+    ('edit','synthetic_d','{"events":[{"kind":"DEAT","to":{"date_text":"2020"}}]}'),
+    ('edit','synthetic_d','{"events":[{"id":"synthetic_youth","kind":"BIRT","was":{"date_text":"22 AUG 1990"},"remove":true}]}'),
+    ('edit','synthetic_d','{"evidence":7,"person":{"notes":{"was":null,"to":"x"}}}'),
+    ('relative','synthetic_d','{"evidence":"x","link":"child","name":"X"}' || v_document),
+    ('photo','synthetic_d',jsonb_build_object('id','00000000-0000-4000-8000-0000000003ff','path',v_paper,'was',null,
+      'to','{"kind":"document","description":"x","date_text":"1990","events":["synthetic_youth"],"people":[]}'::jsonb)),
+    ('removal','synthetic_d','{}')
+  loop
+    begin
+      perform public.submit_family_change_request(v_kind, v_person, bad);
+      raise exception using errcode = 'XX001', message = 'Accepted without a ground: ' || v_kind || ' ' || bad::text;
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+  v_id := public.submit_family_change_request('edit','synthetic_d','{"person":{"notes":{"was":null,"to":"Synthetic life"}}}');
+  perform public.review_family_change_request(v_id,'approved');
+  v_id := public.submit_family_change_request('relative','synthetic_d','{"link":"child","name":"Synthetic Baby"}');
+  perform public.review_family_change_request(v_id,'approved');
+  v_id := public.submit_family_change_request('edit','synthetic_a',
+    '{"evidence":"x","events":[{"kind":"BURI","to":{"date_text":"1981","place":null,"notes":null}}]}' || v_document);
+  if exists(select 1 from public.photos where path = v_paper) then raise exception 'A document was kept before approval'; end if;
+  perform public.review_family_change_request(v_id,'approved');
+  if not exists(select 1 from public.people where id='synthetic_d' and notes='Synthetic life')
+     or not exists(select 1 from public.people where display_name='Synthetic Baby')
+     or not exists(select 1 from public.photos f join public.photo_events q on q.photo_id=f.id
+       join public.events e on e.id=q.event_id join public.photo_people p on p.photo_id=f.id
+       where f.path=v_paper and f.kind='document' and f.date_text='1981' and f.description='Synthetic record'
+         and e.kind='BURI' and e.person_id='synthetic_a' and p.person_id='synthetic_a') then
+    raise exception 'A document did not find its place';
+  end if;
+end
+$ground$;
+
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000303',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000303","role":"authenticated"}',true);
 do $approved$
@@ -363,6 +423,8 @@ begin
      or has_function_privilege('authenticated','private.apply_relative(text,jsonb)','EXECUTE')
      or has_function_privilege('anon','public.family_pending_changes()','EXECUTE')
      or has_function_privilege('anon','public.restore_hidden_record(text,text)','EXECUTE')
+     or has_function_privilege('anon','public.family_person_passed(text)','EXECUTE')
+     or has_function_privilege('authenticated','private.keep_document(jsonb,text,text)','EXECUTE')
      or has_function_privilege('anon','public.submit_family_change_request(text,text,jsonb)','EXECUTE')
      or has_function_privilege('anon','private.can_see_archive_file(text)','EXECUTE') then
     raise exception 'Unsafe grant';

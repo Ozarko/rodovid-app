@@ -90,6 +90,12 @@ export const movedOut = ({ id, ...was }: Address): Pick<Changes<'edit'>, 'addres
 })
 
 type Tie = Pick<Changes<'relative'>, 'link' | 'sex' | 'family_id'>
+/** Whether a new relative has passed away. The archive asks the same before it takes the proposal. */
+export const tellsOfPast = (events: Changes<'relative'>['events'] = []) =>
+  events.some(
+    ({ kind, date_text }) =>
+      kind === 'DEAT' || Number(/\b\d{4}\b/.exec(date_text ?? '')?.[0] ?? Infinity) <= new Date().getFullYear() - 110,
+  )
 export function relativeFrom(tie: Tie, read: Read): Draft<Omit<Changes<'relative'>, 'evidence'>> {
   const name = read('name').replace(/\s+/g, ' ').trim()
   const dates = { born: dateOf(read('born')), died: dateOf(read('died')) }
