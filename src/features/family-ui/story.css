@@ -46,7 +46,6 @@
     h1 + p {
       margin-top: 18px;
       font-size: 20px;
-      font-variant-numeric: tabular-nums;
       color: var(--quiet);
     }
   }
@@ -122,7 +121,6 @@
     line-height: 1.1;
     white-space: nowrap;
     letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
     > span {
       font-size: 26px;
       font-weight: 500;
@@ -227,7 +225,6 @@
     font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
   }
   b {
     display: block;
@@ -379,7 +376,6 @@
     justify-content: center;
     gap: 4px 20px;
     margin: 6px 0 0;
-    font-variant-numeric: tabular-nums;
     button {
       min-height: 44px;
       margin: 0;
@@ -775,7 +771,6 @@
   p > span {
     display: block;
     color: var(--quiet);
-    font-variant-numeric: tabular-nums;
   }
   .pair {
     display: grid;

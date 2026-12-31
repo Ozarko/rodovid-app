@@ -15,6 +15,10 @@
   font-weight: 600;
   font-display: swap;
 }
+/* Small words of the outer theme are spaced out. In this face they would look foreign. */
+.folio .memory small {
+  letter-spacing: normal;
+}
 body:has(.folio .memory),
 .folio:has(.memory) {
   --forest: #232428;
