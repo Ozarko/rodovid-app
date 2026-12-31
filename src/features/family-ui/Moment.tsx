@@ -9,35 +9,53 @@ import { Meanwhile } from './Meanwhile'
 import { NewPhoto } from './NewPhoto'
 import { unread, usePage, useSection } from './page'
 import { inWords, type Proposal } from './proposal'
-import type { citations } from './records'
+import { Folded, Original, Record } from './Reading'
+import type { profile } from './records'
 import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
 import { EditButton, Waiting } from './Waiting'
 import { siteOf } from './web'
 
-export type Citation = Awaited<ReturnType<typeof citations>>[number]
+export type Citation = Awaited<ReturnType<typeof profile>>['refs'][number]
 
-/** Where a fact comes from: the book, the page in words and the scan itself. */
-export function Proofs({ rows }: { rows: Citation[] }) {
-  const known = [...new Map(rows.map((row) => [[row.source_id, row.page, row.source_text].join(), row])).values()]
-  if (!known.length) return null
+/** The book, the page in words and the scan itself. */
+function Place({ row }: { row: Citation }) {
+  const { text, scan } = pageOf(row.page)
+  // A link that somebody of the family brought has no book above it, only its own words.
+  const { name, years } = row.sources ? titleOf(row.sources.title) : { name: row.source_text, years: undefined }
+  return (
+    <>
+      {[name, years].filter(Boolean).join(', ') || 'Джерело без назви'}
+      {text && <span>{text}</span>}
+      {scan && ' '}
+      {scan && (
+        <a href={scan} target="_blank" rel="noreferrer">
+          {row.sources ? 'На сайті архіву' : `Відкрити на ${siteOf(scan)}`}
+        </a>
+      )}
+      {row.sources && row.source_text && <q>{row.source_text}</q>}
+    </>
+  )
+}
+/** Where a fact comes from: what the record says, and where it stands. */
+export function Proofs({ rows, open }: { rows: Citation[]; open?: Set<string> }) {
+  const known = new Map<string, Citation>()
+  for (const row of rows) {
+    const place = [row.source_id, row.page, row.source_text].join()
+    // The one that is told in full stands for the others.
+    if (!known.has(place) || open?.has(row.id)) known.set(place, row)
+  }
+  if (!known.size) return null
   return (
     <ul className="proofs">
-      {known.map((row) => {
-        const { text, scan } = pageOf(row.page)
-        // A link that somebody of the family brought has no book above it, only its own words.
-        const { name, years } = row.sources ? titleOf(row.sources.title) : { name: row.source_text, years: undefined }
+      {[...known.values()].map((row) => {
+        const said = row.citation_readings.map(({ fits, readings }) => ({ fits, reading: readings }))
+        const told = open?.has(row.id)
         return (
           <li key={row.id}>
-            {[name, years].filter(Boolean).join(', ') || 'Джерело без назви'}
-            {text && <span>{text}</span>}
-            {scan && ' '}
-            {scan && (
-              <a href={scan} target="_blank" rel="noreferrer">
-                {row.sources ? 'На сайті архіву' : `Відкрити на ${siteOf(scan)}`}
-              </a>
-            )}
-            {row.sources && row.source_text && <q>{row.source_text}</q>}
+            {told && said.map((one) => <Record key={one.reading.id} {...one} />)}
+            <Place row={row} />
+            {said.map((one) => (told ? <Original key={one.reading.id} {...one} /> : <Folded key={one.reading.id} {...one} />))}
           </li>
         )
       })}
@@ -106,15 +124,17 @@ interface PassageProps {
   chapter: Chapter
   partner: string | undefined
   proofs: Citation[]
+  /** The citations whose records are told here in full. */
+  open: Set<string>
   note: string | undefined
   /** The first event stands right under the button that adds one, with no thread between them. */
   first: boolean
 }
-interface ToldProps extends Pick<PassageProps, 'chapter' | 'partner' | 'proofs'> {
+interface ToldProps extends Pick<PassageProps, 'chapter' | 'partner' | 'proofs' | 'open'> {
   /** The pencil beside the name. */
   pencil: ReactNode
 }
-function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, pencil }: ToldProps) {
+function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, open, pencil }: ToldProps) {
   const { person } = usePage()
   const { proof, text } = standing(notes)
   return (
@@ -132,7 +152,7 @@ function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, 
         </p>
       )}
       {photos.length > 0 && <Gallery name={person.display_name} photos={photos} />}
-      <Proofs rows={proofs} />
+      <Proofs rows={proofs} open={open} />
     </>
   )
 }
@@ -146,10 +166,10 @@ const apart = (one: Section, other: Section): Section => ({
   },
 })
 /** The event itself, and what can be changed in it. */
-function Event({ event, chapter, partner, proofs }: Pick<PassageProps, 'chapter' | 'partner' | 'proofs'> & { event: Happening }) {
+function Event({ event, ...told }: Omit<ToldProps, 'pencil'> & { event: Happening }) {
   const section = useSection()
   const adding = useSection()
-  const { name } = chapter
+  const { name } = told.chapter
   const pencil = !adding.open && (
     <EditButton section={apart(section, adding)} what={name}>
       Редагувати
@@ -163,7 +183,7 @@ function Event({ event, chapter, partner, proofs }: Pick<PassageProps, 'chapter'
           <EventForm event={event} name={name} close={section.close} />
         </>
       ) : (
-        <Told {...{ chapter, partner, proofs, pencil }} />
+        <Told {...told} pencil={pencil} />
       )}
       <Waiting of={({ proposal }) => changesEvent(proposal, event.id)} />
       {adding.open && <NewPhoto event={event} close={adding.close} />}

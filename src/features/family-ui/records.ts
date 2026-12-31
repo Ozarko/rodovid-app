@@ -6,6 +6,7 @@ import { pages } from './graph'
 type Owner = 'person_id' | 'family_id' | 'event_id'
 const citationFields =
   'id,page,source_text,notes,event_id,family_id,person_id,source_id,sources(id,title,author,publication,notes)'
+const quotedFields = `${citationFields},citation_readings(fits,readings(id,languages,original,translation,note,reading_details(kind,words)))` as const
 const mediaFields = 'id,title,object_path,original_reference,event_id,source_id,family_id,person_id'
 export function citations(signal: AbortSignal, owner?: Owner | 'source_id', id?: string) {
   return pages((a, b) => {
@@ -69,7 +70,7 @@ export async function profile(id: string, families: string[], signal: AbortSigna
     )
   const quoted = (owner: Owner, ids: string[]) =>
     pages((a, b) =>
-      db.from('citations').select(citationFields).in(owner, ids).order('id').range(a, b).abortSignal(signal),
+      db.from('citations').select(quotedFields).in(owner, ids).order('id').range(a, b).abortSignal(signal),
     )
   const [person, own, shared, about, married, known, lived, [passed = true]] = await Promise.all([
     db.from('people').select('notes').eq('id', id).abortSignal(signal).single(),

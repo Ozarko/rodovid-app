@@ -1,0 +1,89 @@
+/* The words of a record beside the event they prove. They are read as a text, the source under them as a caption. */
+.folio .memory .reading {
+  color: var(--forest);
+  blockquote {
+    max-width: 62ch;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    font-size: 19px;
+    font-style: normal;
+    line-height: 1.6;
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0 0 10px;
+    font-size: 17px;
+  }
+  dl {
+    display: grid;
+    gap: 6px;
+    max-width: 62ch;
+    margin: 16px 0;
+    padding: 14px 0;
+    border-block: 1px solid var(--line);
+    font-size: 17px;
+    line-height: 1.45;
+    > div {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: 0 16px;
+    }
+    @media (width < 560px) {
+      gap: 10px;
+      > div {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+  dt {
+    font-size: 15px;
+    line-height: calc(17px * 1.45);
+    color: var(--quiet);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .caution {
+    font-weight: 600;
+  }
+  .hand {
+    font-size: 15px;
+    color: var(--quiet);
+  }
+  .unsure {
+    display: inline;
+    text-decoration: underline dotted var(--copper);
+    text-underline-offset: 5px;
+    sup {
+      margin-left: 1px;
+      font-size: 0.7em;
+      line-height: 0;
+      color: var(--copper);
+    }
+  }
+}
+.folio .memory details.reading {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    font-size: 15px;
+    color: var(--copper);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] > summary {
+    margin-bottom: 4px;
+  }
+}

@@ -3,7 +3,7 @@ import type { Database as GeneratedDatabase, Json } from './database.gen'
 type PublicSchema = GeneratedDatabase['public']
 type StageArgs = PublicSchema['Functions']['stage_research_update']['Args']
 
-/* Tables and functions of the migrations member_edits and ground_for_the_departed. The generated file learns them once they are applied.
+/* Tables and functions of the migrations member_edits, ground_for_the_departed and readings. The generated file learns them once they are applied.
    Members only read these tables; every change goes through a proposal. */
 interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Row: Row
@@ -43,6 +43,38 @@ interface Proposals {
     to_date: string | null
   }>
   portraits: ReadOnly<{ person_id: string; path: string }>
+  readings: ReadOnly<{ id: string; languages: string[]; original: string; translation: string; note: string | null }>
+  reading_details: ReadOnly<
+    { reading_id: string; kind: string; words: string },
+    [
+      {
+        foreignKeyName: 'reading_details_reading_id_fkey'
+        columns: ['reading_id']
+        isOneToOne: false
+        referencedRelation: 'readings'
+        referencedColumns: ['id']
+      },
+    ]
+  >
+  citation_readings: ReadOnly<
+    { citation_id: string; reading_id: string; fits: string },
+    [
+      {
+        foreignKeyName: 'citation_readings_citation_id_fkey'
+        columns: ['citation_id']
+        isOneToOne: false
+        referencedRelation: 'citations'
+        referencedColumns: ['id']
+      },
+      {
+        foreignKeyName: 'citation_readings_reading_id_fkey'
+        columns: ['reading_id']
+        isOneToOne: false
+        referencedRelation: 'readings'
+        referencedColumns: ['id']
+      },
+    ]
+  >
   hidden_records: ReadOnly<{ record_kind: string; record_id: string; hidden_at: string; hidden_by: string | null }>
 }
 interface ProposalFunctions {

@@ -6,6 +6,7 @@ import { Gallery } from './Gallery'
 import type { Graph, Node } from './graph'
 import { usePage, useSection, type Page } from './page'
 import { EventForm, Passage, Proofs } from './Moment'
+import { openAt } from './readings'
 import { partnerIn } from './record'
 import { notesFor } from './region'
 import { Outcome, Waiting } from './Waiting'
@@ -85,12 +86,12 @@ function useStory({ record }: Page) {
   return useMemo(() => {
     const { events, files, refs } = record
     const told = chronicle(events, files, (id) => refs.some((row) => row.event_id === id))
-    return { ...told, note: notesFor(told.chapters) }
+    return { ...told, note: notesFor(told.chapters), open: openAt(told.chapters.map(({ key }) => key), refs) }
   }, [record])
 }
 export function Chronicle() {
   const page = usePage()
-  const { chapters, undated, papers, note } = useStory(page)
+  const { chapters, undated, papers, note, open } = useStory(page)
   const { graph, person, record } = page
   const name = person.display_name
   const loose = record.refs.filter((row) => !row.event_id)
@@ -105,6 +106,7 @@ export function Chronicle() {
           partner={partnerIn(graph, person, chapter.family)}
           proofs={record.refs.filter((row) => row.event_id === chapter.key)}
           note={note.get(chapter.key)}
+          open={open}
         />
       ))}
       {undated.length > 0 && (
