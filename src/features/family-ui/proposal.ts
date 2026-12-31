@@ -12,8 +12,8 @@ const tag = z.object({ id: text, name: text, x: z.number().nullish(), y: z.numbe
 const ids = z.array(z.string())
 const photoKind = z.enum(['photo', 'document'])
 const evidence = z.string().default('')
-/** A paper that proves the change. It joins the archive together with it. */
-const document = z.object({ path: z.string(), description: z.string() }).optional()
+/** A paper that proves the change: its scan, its address on a site, or both. It joins the archive together with it. */
+const document = z.object({ path: text, url: text, description: z.string() }).optional()
 const shapes = {
   edit: z.object({
     ...{ evidence, document },
@@ -80,7 +80,7 @@ export const evidenceOf = ({ changes }: Proposal) => ('evidence' in changes ? ch
 
 /** Files that exist only because of this proposal. Nobody needs them once it is refused. */
 export function uploadsOf({ kind, changes }: Proposal) {
-  if (kind === 'edit' || kind === 'relative') return changes.document ? [changes.document.path] : []
+  if (kind === 'edit' || kind === 'relative') return changes.document?.path ? [changes.document.path] : []
   return (kind === 'portrait' || kind === 'photo') && changes.path ? [changes.path] : []
 }
 /** Pictures that help to judge a proposal: new files, and those of the archive by their ids. */
@@ -185,8 +185,8 @@ function photoRows({ was, to, remove }: Snap, names: Names): Row[] {
     .map((key) => ({ what: `Світлина, ${key}`, was: before[key], to: after[key] }))
     .filter((row) => row.was !== row.to)
 }
-const paperRows = ({ document }: { document?: { description: string } | undefined }): Row[] =>
-  document ? [{ what: 'Документ', was: '', to: document.description }] : []
+const paperRows = ({ document: paper }: Pick<z.output<Shapes['relative']>, 'document'>): Row[] =>
+  paper ? [{ what: 'Документ', was: '', to: [paper.description, paper.url].filter(Boolean).join('. ') }] : []
 /** A proposal field by field, in words. */
 export function rowsOf({ kind, changes }: Proposal, names: Names): Row[] {
   switch (kind) {

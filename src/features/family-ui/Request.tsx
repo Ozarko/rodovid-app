@@ -5,6 +5,7 @@ import { Decision } from './Decision'
 import type { Extras } from './extras'
 import { Gallery } from './Gallery'
 import { linesOf, statuses, type Request } from './ledger'
+import { Linked } from './Linked'
 import { evidenceOf, inWords, picturesOf, proposalOf, uploadsOf, type Names, type Proposal } from './proposal'
 
 const headings: Record<Proposal['kind'], string> = {
@@ -82,14 +83,22 @@ function Lines({ request, proposal, names }: { request: Request; proposal: Propo
           <dt>{what}</dt>
           <dd>
             {was && <del>{was}</del>}
-            {to ? <ins>{to}</ins> : <em>прибрати</em>}
+            {to ? (
+              <ins>
+                <Linked text={to} />
+              </ins>
+            ) : (
+              <em>прибрати</em>
+            )}
           </dd>
         </div>
       ))}
       {evidence && (
         <div>
           <dt>Звідки це відомо</dt>
-          <dd>{evidence}</dd>
+          <dd>
+            <Linked text={evidence} />
+          </dd>
         </div>
       )}
       {request.review_note && (

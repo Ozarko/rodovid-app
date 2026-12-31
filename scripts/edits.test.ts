@@ -11,10 +11,12 @@ import {
   movedOut,
   photoFrom,
   relativeFrom,
+  unchanged,
   without,
 } from '../src/features/family-ui/draft.ts'
 import { inTime, yearsAt } from '../src/features/family-ui/homes.ts'
-import { inWords, proposalOf, rowsOf } from '../src/features/family-ui/proposal.ts'
+import { inWords, proposalOf, rowsOf, uploadsOf } from '../src/features/family-ui/proposal.ts'
+import { piecesOf, siteOf, webFrom } from '../src/features/family-ui/web.ts'
 import { notesFor } from '../src/features/family-ui/region.ts'
 
 const picture = (path: string, title: string | null, more: object = {}) => ({
@@ -168,6 +170,30 @@ void test('a proposal says field by field what it changes', () => {
   assert.deepEqual(rowsOf(proposalOf('edit', { evidence: 'x', ...moved }), names), [
     { what: 'Адреса (нова)', was: '', to: 'Вигадка, з 1950' },
   ])
+})
+void test('an address of a record is taken as people paste it, and nothing else passes for one', () => {
+  const ark = 'https://www.familysearch.org/ark:/61903/3:1:AAAA-BBBB?i=12&cat=345'
+  assert.equal(webFrom(` ${ark} `), ark)
+  assert.equal(webFrom('www.familysearch.org/ark:/61903/1'), 'https://www.familysearch.org/ark:/61903/1')
+  assert.equal(webFrom('https://example.org/a(1)'), 'https://example.org/a(1%29')
+  for (const bad of ['', 'метрична книга', 'javascript:alert(1)', 'data:text/html,x', 'ftp://example.org', 'https://me:secret@example.org', 'http://localhost/x', 'https://example.org/a b'])
+    assert.equal(webFrom(bad), undefined, bad)
+  assert.equal(siteOf(ark), 'familysearch.org')
+})
+void test('addresses among words can be opened, and the full stop after them is not a part of them', () => {
+  assert.deepEqual(piecesOf('Запис 5, https://www.example.org/x?y=1. Далі'), [
+    { text: 'Запис 5, ' },
+    { text: 'example.org', address: 'https://www.example.org/x?y=1' },
+    { text: '. Далі' },
+  ])
+  assert.deepEqual(piecesOf('Лише слова'), [{ text: 'Лише слова' }])
+})
+void test('a link alone proves an event and changes nothing in it', () => {
+  const event = { ...{ id: 'e', kind: 'BIRT', title: null, region: null, date_text: '1890', place: 'Вигадка' }, notes: null, family_id: null }
+  const document = { url: 'https://example.org/1', description: 'Метричний запис' }
+  const proposal = proposalOf('edit', { evidence: 'x', document, ...unchanged(event) })
+  assert.deepEqual(rowsOf(proposal, names), [{ what: 'Документ', was: '', to: 'Метричний запис. https://example.org/1' }])
+  assert.deepEqual(uploadsOf(proposal), [])
 })
 void test('the administrator sees who the other parent of a child is', () => {
   const child = { evidence: '', link: 'child', sex: 'F', name: 'Нова Людина', partner_id: 'b' }

@@ -904,8 +904,13 @@
   .actions {
     margin-top: 12px;
   }
+  > p + .field {
+    margin-top: 14px;
+  }
+  /* It stands in one line with the buttons, so its words are as large as theirs. */
   .pick {
     margin: 0;
+    font-size: 17px;
   }
 }
 /* The proposal itself appears beside the record, so this is only for those who listen. */

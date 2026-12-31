@@ -72,6 +72,10 @@ export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>,
   // A new wedding or burial is worth telling even if nothing else is known of it.
   return { wrong, ...((!id || differ(was, to)) && { changes: { events: [known] } }) }
 }
+/** An event as it is: only the proof beside it is new. */
+export const unchanged = (event: Happening): Pick<Changes<'edit'>, 'events'> => ({
+  events: [{ id: event.id, kind: event.kind, was: factOf(event), to: factOf(event) }],
+})
 export const without = (event: Happening): Pick<Changes<'edit'>, 'events'> => ({
   events: [{ id: event.id, kind: event.kind, was: factOf(event), remove: true }],
 })

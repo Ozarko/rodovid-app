@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { pageOf, titleOf } from './books'
 import { nameOf, standing, type Chapter, type Happening } from './chapters'
-import { eventFrom, flat, without } from './draft'
+import { eventFrom, flat, unchanged, without } from './draft'
 import { Field } from './Field'
 import { Gallery } from './Gallery'
+import { Linked } from './Linked'
 import { Meanwhile } from './Meanwhile'
 import { NewPhoto } from './NewPhoto'
 import { unread, usePage, useSection } from './page'
@@ -12,6 +13,7 @@ import type { citations } from './records'
 import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
 import { EditButton, Waiting } from './Waiting'
+import { siteOf } from './web'
 
 export type Citation = Awaited<ReturnType<typeof citations>>[number]
 
@@ -23,17 +25,18 @@ export function Proofs({ rows }: { rows: Citation[] }) {
     <ul className="proofs">
       {known.map((row) => {
         const { text, scan } = pageOf(row.page)
-        const { name, years } = titleOf(row.sources?.title ?? 'Джерело без назви')
+        // A link that somebody of the family brought has no book above it, only its own words.
+        const { name, years } = row.sources ? titleOf(row.sources.title) : { name: row.source_text, years: undefined }
         return (
           <li key={row.id}>
-            {[name, years].filter(Boolean).join(', ')}
+            {[name, years].filter(Boolean).join(', ') || 'Джерело без назви'}
             {text && <span>{text}</span>}
             {scan && (
               <a href={scan} target="_blank" rel="noreferrer">
-                На сайті архіву
+                {row.sources ? 'На сайті архіву' : `Відкрити на ${siteOf(scan)}`}
               </a>
             )}
-            {row.source_text && <q>{row.source_text}</q>}
+            {row.sources && row.source_text && <q>{row.source_text}</q>}
           </li>
         )
       })}
@@ -49,6 +52,7 @@ export function EventForm({ event, name, close }: { event: Known; name: string; 
     <SectionForm
       label={name}
       close={close}
+      bare={known && ((evidence) => ({ letter: () => ({ kind: 'edit', person: person.id, changes: { evidence, ...unchanged(known) } }) }))}
       proven={record.passed || event.kind === 'DEAT' || event.kind === 'BURI'}
       read={(read) => {
         const { changes, ...rest } = eventFrom(event, read)
@@ -121,7 +125,11 @@ function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, 
       {partner && <p className="with">{partner}</p>}
       <p>{[date, place].filter(Boolean).join(', ')}</p>
       {proof && <p className="with">{proof}</p>}
-      {text && <p>{text}</p>}
+      {text && (
+        <p>
+          <Linked text={text} />
+        </p>
+      )}
       {photos.length > 0 && <Gallery name={person.display_name} photos={photos} />}
       <Proofs rows={proofs} />
     </>

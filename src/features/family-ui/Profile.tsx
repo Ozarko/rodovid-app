@@ -10,6 +10,7 @@ import { aboutFrom } from './draft'
 import { Field } from './Field'
 import type { Graph, Node } from './graph'
 import { Kin } from './Kin'
+import { Linked } from './Linked'
 import { useLife } from './lives'
 import { TreeSelection } from './member'
 import { PageContext, usePage, useSection } from './page'
@@ -44,6 +45,7 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
     <SectionForm
       label="Про людину"
       close={close}
+      bare={(evidence) => ({ letter: () => ({ kind: 'edit', person: id, changes: { evidence, person: {} } }) })}
       proven={record.passed}
       read={(read) => {
         const { changes, ...rest } = aboutFrom({ name, notes: record.notes }, read)
@@ -77,7 +79,11 @@ function About({ section }: { section: Section }) {
       {(proof || text) && (
         <div className="foreword">
           {proof && <p className="proof">{proof}</p>}
-          {text && <p>{text}</p>}
+          {text && (
+            <p>
+              <Linked text={text} />
+            </p>
+          )}
         </div>
       )}
       <Waiting

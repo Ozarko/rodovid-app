@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { Act } from './Act'
 import { reason, useDecision } from './Decision'
 import { useNames } from './known'
+import { Linked } from './Linked'
 import { useMember } from './member'
 import { outcomes } from './page'
 import { evidenceOf, rowsOf } from './proposal'
@@ -37,12 +38,16 @@ function Item({ one }: { one: Pending }) {
             <dd>
               {was && <del>{was}</del>}
               {was && ' '}
-              {to && <ins>{to}</ins>}
+              {to && (
+                <ins>
+                  <Linked text={to} />
+                </ins>
+              )}
             </dd>
           </div>
         ))}
       </dl>
-      {evidence && <p className="fine">Звідки відомо: {evidence}</p>}
+      {evidence && <p className="fine">Звідки відомо: <Linked text={evidence} /></p>}
       <div className="actions">
         {own && <Verdict one={one} />}
         {one.mine && (

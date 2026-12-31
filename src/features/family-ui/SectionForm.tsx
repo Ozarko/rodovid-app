@@ -3,7 +3,8 @@ import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
 import { Ground } from './Ground'
-import { useSend, type Parcel, type Sent } from './send'
+import { useSend, type Paper, type Parcel, type Sent } from './send'
+import { webFrom } from './web'
 
 export interface Removal {
   /** The word on the button and the question before anything happens. */
@@ -16,6 +17,8 @@ interface SectionFormProps {
   children: (wrong: string[]) => ReactNode
   /** Reads the fields. Without a parcel nothing has been changed. */
   read: (read: Read) => Draft<(evidence: string) => Parcel>
+  /** The record just as it is. With it a proof alone can be sent. */
+  bare?: ((evidence: string) => Parcel) | undefined
   close: (sent?: Sent) => void
   /** Facts about someone who has passed away need a ground. */
   proven: boolean
@@ -29,14 +32,16 @@ export function wordsOf(form: HTMLFormElement): Read {
   }
 }
 
-const alone = 'Змін у полях немає. Щоб додати лише документ, натисніть «Додати фото» біля події.'
-/** One section of a page, open for editing: fields, and then save, cancel or remove. */
-export function SectionForm({ label, children, read, close, proven, removal }: SectionFormProps) {
-  const send = useSend()
-  const [wrong, setWrong] = useState<string[]>([])
-  const [idle, setIdle] = useState(false)
-  const [removing, remove] = useState(false)
-  const [file, choose] = useState<File>()
+const alone = 'Змін у полях немає. Щоб додати лише документ, відкрийте олівцем подію, яку він підтверджує.'
+/** The document beside a change. An address nobody can open is told of like any other field. */
+function paperFrom(words: Read, file: File | undefined): { wrong: string[]; paper?: Paper } {
+  const said = words('web')
+  const url = said.trim() ? webFrom(said) : undefined
+  if (said.trim() && !url) return { wrong: ['web'] }
+  return { wrong: [], ...((file ?? url) && { paper: { file, url, description: words('paper').trim() } }) }
+}
+/** The form begins at its first field, and comes back to the one that nobody can read. */
+function useAttention(removing: boolean, wrong: string[]) {
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('[name]')?.focus({ preventScroll: true })
@@ -44,6 +49,16 @@ export function SectionForm({ label, children, read, close, proven, removal }: S
   useEffect(() => {
     form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
   }, [wrong])
+  return form
+}
+/** One section of a page, open for editing: fields, and then save, cancel or remove. */
+export function SectionForm({ label, children, read, bare, close, proven, removal }: SectionFormProps) {
+  const send = useSend()
+  const [wrong, setWrong] = useState<string[]>([])
+  const [idle, setIdle] = useState<string>()
+  const [removing, remove] = useState(false)
+  const [file, choose] = useState<File>()
+  const form = useAttention(removing, wrong)
   const submit = (form: HTMLFormElement) => {
     const words = wordsOf(form)
     const evidence = words('evidence').trim()
@@ -51,11 +66,15 @@ export function SectionForm({ label, children, read, close, proven, removal }: S
       send.mutate(removal.parcel(evidence), { onSuccess: close })
       return
     }
-    const { wrong, changes } = read(words)
+    const { wrong: unread, changes: changed } = read(words)
+    const { wrong: unopened, paper } = paperFrom(words, proven ? file : undefined)
+    const wrong = [...unread, ...unopened]
+    const changes = changed ?? (paper && bare)
     setWrong(wrong)
-    setIdle(!changes && !wrong.length)
-    const paper = proven && file ? { file, description: words('paper').trim() } : undefined
-    if (changes && !wrong.length) send.mutate({ ...changes(evidence), paper }, { onSuccess: close })
+    setIdle(undefined)
+    if (wrong.length) return
+    if (!changes) setIdle(paper ? alone : 'Ви ще нічого не змінили.')
+    else send.mutate({ ...changes(evidence), paper }, { onSuccess: close })
   }
   return (
     <form
@@ -76,12 +95,12 @@ export function SectionForm({ label, children, read, close, proven, removal }: S
       ) : (
         <>
           {children(wrong)}
-          {proven && <Ground file={file} choose={choose} />}
+          {proven && <Ground file={file} choose={choose} wrong={wrong} />}
         </>
       )}
       <div className="foot">
         <Buttons {...{ removing, remove, removal, close }} busy={send.isPending} />
-        {idle && <p role="status">{file ? alone : 'Ви ще нічого не змінили.'}</p>}
+        {idle && <p role="status">{idle}</p>}
         {send.isPending && <p role="status">Надсилаю…</p>}
         {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
       </div>

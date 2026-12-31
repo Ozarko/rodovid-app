@@ -8,9 +8,10 @@ import { proposalOf, uploadsOf, type Changes, type Kind, type Proposal } from '.
 
 export type Sent = 'sent'
 export type Letter = { [K in Kind]: { kind: K; person: string; changes: Changes<K> } }[Kind]
-/** A document that proves the change, and what it is. */
+/** A document that proves the change, and what it is: a file, an address on a site, or both. */
 export interface Paper {
-  file: File
+  file: File | undefined
+  url: string | undefined
   description: string
 }
 export interface Parcel {
@@ -26,9 +27,18 @@ export function useSend() {
   return useMutation({
     mutationFn: async ({ files = [], paper, letter }: Parcel): Promise<Sent> => {
       const db = getBrowserClient()
-      const paths = await propose(paper ? [...files, paper.file] : files, userId)
+      const paths = await propose(paper?.file ? [...files, paper.file] : files, userId)
       const { kind, person, changes: told } = letter(paths)
-      const changes = paper ? { ...told, document: { path: paths.at(-1), description: paper.description } } : told
+      const changes = paper
+        ? {
+            ...told,
+            document: {
+              ...(paper.file && { path: paths.at(-1) }),
+              ...(paper.url && { url: paper.url }),
+              description: paper.description,
+            },
+          }
+        : told
       const { data, error } = await db.rpc('submit_family_change_request', {
         ...{ p_kind: kind, p_person_id: person, p_proposed_changes: changes as Json },
       })
