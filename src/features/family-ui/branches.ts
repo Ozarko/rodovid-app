@@ -57,12 +57,16 @@ export function ribbons(strands: Strand[], scale: number) {
 function rendererFor(canvas: HTMLCanvasElement) {
   try {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
-    return gl ? new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true }) : null
+    if (!gl) return null
+    const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
+    // Asking for errors makes the page wait for the graphics card in the middle of a flight.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV
+    return renderer
   } catch {
     return null
   }
 }
-export function setup(canvas: HTMLCanvasElement) {
+export function setup(canvas: HTMLCanvasElement, threads: Mesh) {
   const renderer = rendererFor(canvas)
   canvas.dataset.renderer = renderer ? String(++instances) : 'static'
   const scene = new Scene()
@@ -102,9 +106,13 @@ export function setup(canvas: HTMLCanvasElement) {
       }`,
   })
   const mesh = new Mesh(new BufferGeometry(), material)
-  scene.add(mesh)
+  // The tree fills the view, so measuring all its points to see whether it is there is wasted work.
+  mesh.frustumCulled = false
+  scene.add(mesh, threads)
   const camera = new OrthographicCamera()
   camera.position.z = 100
+  // The browser builds the shaders while the first tree grows, and not in the middle of the flight.
+  renderer?.compile(scene, camera)
   return { scene, renderer, mesh, camera, progress, material, clock }
 }
 

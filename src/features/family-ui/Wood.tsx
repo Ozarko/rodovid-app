@@ -25,12 +25,15 @@ export function Wood() {
 }
 export function World({ children }: { children: ReactNode }) {
   const [scene] = useState(controller)
+  const host = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const art = useRef<SVGSVGElement>(null)
   const [paused, pause] = useState(false)
   const [done, finished] = useState<boolean | null>(null)
   const path = useLocation({ select: (l) => l.pathname })
   useLayoutEffect(() => {
+    // Every address is served with the first screen already drawn, and React leaves its attributes as they came.
+    if (host.current) host.current.dataset.cover = String(path === '/')
     scene.route(path)
   }, [scene, path])
   useEffect(() => {
@@ -46,7 +49,7 @@ export function World({ children }: { children: ReactNode }) {
   }, [scene])
   return (
     <SceneContext.Provider value={scene}>
-      <div aria-hidden className="wood" data-cover={path === '/'} hidden={path !== '/' && !path.startsWith('/ui')}>
+      <div ref={host} aria-hidden className="wood" data-cover={path === '/'} hidden={path !== '/' && !path.startsWith('/ui')}>
         <canvas ref={canvas} />
         <Swallow ref={art} />
       </div>

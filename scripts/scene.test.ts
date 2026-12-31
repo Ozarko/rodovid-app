@@ -117,3 +117,17 @@ void test('late cleanup cannot detach a new graph and disconnected renderers rec
   scene.route('/')
   assert.equal(views.length, count)
 })
+
+void test('people are waited for only on the long way from the first screen', () => {
+  const scene = controller()
+  assert.equal(scene.growing(), true)
+  scene.enter('someone')
+  scene.route('/ui/tree')
+  assert.equal(scene.growing(), true)
+  scene.route('/ui/person/1')
+  assert.equal(scene.growing(), false)
+  scene.route('/ui/tree')
+  assert.equal(scene.growing(), false)
+  scene.route('/')
+  assert.equal(scene.growing(), true)
+})

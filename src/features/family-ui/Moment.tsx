@@ -31,6 +31,7 @@ export function Proofs({ rows }: { rows: Citation[] }) {
           <li key={row.id}>
             {[name, years].filter(Boolean).join(', ') || 'Джерело без назви'}
             {text && <span>{text}</span>}
+            {scan && ' '}
             {scan && (
               <a href={scan} target="_blank" rel="noreferrer">
                 {row.sources ? 'На сайті архіву' : `Відкрити на ${siteOf(scan)}`}

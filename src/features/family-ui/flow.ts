@@ -1,7 +1,7 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3 } from 'three'
 
 import { match } from './graft.ts'
-import { bent } from './sway.ts'
+import { weave } from './sew.ts'
 import { fragmentShader, spread, vertexShader } from './wind.ts'
 import {
   along,
@@ -10,8 +10,6 @@ import {
   number,
   page,
   spot,
-  step,
-  still,
   world,
   type Cord,
   type Pair,
@@ -32,106 +30,6 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const travelled = (t: number, order: number, stagger: number) =>
   ease(clamp((t - order * spread * stagger) / (1 - spread * stagger)))
 
-const none: Spot = [0, 0]
-/** A seed that tells the shader that this end is only a point on a bough. */
-const budding: Spot = [-1, 0]
-const layout = { source: 3, goal: 3, lead: 4, dyeA: 3, dyeB: 3, cord: 4, armsA: 4, armsB: 4, seeds: 4 }
-type Name = keyof typeof layout
-const tints = new Map<string, Color>()
-function tint(color: string) {
-  const known = tints.get(color) ?? new Color(color)
-  tints.set(color, known)
-  return known
-}
-type Cloth = Record<Name, Float32Array>
-interface Rows {
-  start: number
-  count: number
-}
-/** A cord has two edges, so every point is written twice. */
-function put(into: Float32Array, at: number, values: readonly number[], step: number) {
-  for (let i = 0; i < values.length; i++) into[at + i] = into[at + step + i] = values[i] ?? 0
-}
-/** One end of a flight: where a cord lies, how it moves in the air and how it is dyed. */
-function lay(cloth: Cloth, cord: Cord, { start, count }: Rows, end: 0 | 1) {
-  const { points, shade, space } = cord
-  const [spots, dyes] = end ? [cloth.goal, cloth.dyeB] : [cloth.source, cloth.dyeA]
-  const { r, g, b } = tint(cord.color)
-  for (let i = 0; i < count; i++) {
-    const at = (start + i * 2) * 3
-    const [x, y] = step<Spot>(points, i, count, spot)
-    const light = shade ? step(shade, i, count, number) : 1
-    put(spots, at, [x, y, space], 3)
-    put(dyes, at, [r * light, g * light, b * light], 3)
-  }
-}
-/** Only twigs, leaves and buds have anything to write here. The rest stays still. */
-function hang(cloth: Cloth, { sway, bud }: Cord, { start, count }: Rows, end: 0 | 1) {
-  if (!bud && !sway) return
-  const into = end ? cloth.armsB : cloth.armsA
-  const arms: readonly (readonly number[])[] = Array.from(
-    { length: count },
-    (_, i) => bud ?? step(sway?.arms ?? [still], i, count, bent),
-  )
-  const seeds = bud ? budding : (sway?.seeds ?? none)
-  arms.forEach((arm, i) => {
-    const at = (start + i * 2) * 4
-    put(into, at, arm, 4)
-    put(cloth.seeds, at + end * 2, seeds, 4)
-  })
-}
-/** Which way a cord runs at each of its points. */
-function lead(cloth: Cloth, { start, count }: Rows, end: 0 | 1) {
-  const spots = end ? cloth.goal : cloth.source
-  const at = (i: number) => (start + Math.min(count - 1, Math.max(0, i)) * 2) * 3
-  for (let i = 0; i < count; i++) {
-    const [a, b] = [at(i - 1), at(i + 1)]
-    const dx = (spots[b] ?? 0) - (spots[a] ?? 0)
-    const dy = (spots[b + 1] ?? 0) - (spots[a + 1] ?? 0)
-    const length = Math.hypot(dx, dy)
-    if (length > 1e-6) put(cloth.lead, (start + i * 2) * 4 + end * 2, [dx / length, dy / length], 4)
-  }
-}
-/** Writes one cord into the shared buffers and returns the next free row. */
-function sew(cloth: Cloth, { from, to }: Pair, order: number, start: number) {
-  const rows = { start, count: Math.max(2, from.points.length, to.points.length) }
-  const next = start + rows.count * 2
-  for (const end of [0, 1] as const) {
-    const cord = end ? to : from
-    lay(cloth, cord, rows, end)
-    hang(cloth, cord, rows, end)
-    lead(cloth, rows, end)
-  }
-  for (let at = start * 4; at < next * 4; at += 8) {
-    put(cloth.cord, at, [-1, from.width, to.width, order], 4)
-    cloth.cord[at + 4] = 1
-    borrow(cloth.lead, at)
-  }
-  return next
-}
-/** A furled end has no direction, so it borrows the one of the other end. */
-function borrow(way: Float32Array, at: number) {
-  if (!way[at] && !way[at + 1]) put(way, at, [way[at + 2] ?? 0, way[at + 3] ?? 0], 4)
-  else if (!way[at + 2] && !way[at + 3]) put(way, at + 2, [way[at] ?? 0, way[at + 1] ?? 0], 4)
-}
-function weave(pairs: Pair[]) {
-  const rows = pairs.reduce((sum, { from, to }) => sum + 2 * Math.max(2, from.points.length, to.points.length), 0)
-  const cloth = Object.fromEntries(
-    Object.entries(layout).map(([name, size]) => [name, new Float32Array(rows * size)]),
-  ) as Cloth
-  const index: number[] = []
-  let row = 0
-  pairs.forEach((pair, i) => {
-    const next = sew(cloth, pair, pair.order ?? i / Math.max(1, pairs.length - 1), row)
-    for (let n = row + 2; n < next; n += 2) index.push(n - 2, n - 1, n, n, n - 1, n + 1)
-    row = next
-  })
-  const geometry = new BufferGeometry()
-  for (const [name, size] of Object.entries(layout))
-    geometry.setAttribute(name, new BufferAttribute(cloth[name as Name], size))
-  geometry.setIndex(index)
-  return geometry
-}
 const near = (a: Spot | undefined, b: Spot | undefined) =>
   Math.hypot((a?.[0] ?? NaN) - (b?.[0] ?? NaN), (a?.[1] ?? NaN) - (b?.[1] ?? NaN)) < 0.5
 /** Whether two cords look the same, so there is nothing to redraw. */
@@ -142,6 +40,7 @@ function alike(a: Cord, b: Cord | undefined) {
 
 /** Cords off the family line are never reached by the light. */
 const never = 1e4
+const off = [never, never] as const
 export const dark = -1e4
 /** One set of cords for every page. It never cuts: each cord flows from where it is to where it is needed. */
 export class Flow {
@@ -258,10 +157,11 @@ export class Flow {
     let row = 0
     for (const { from, to } of this.pairs) {
       const count = Math.max(2, from.points.length, to.points.length)
-      const [first, last] = way.get(to.key.split('|')[0] ?? '') ?? [never, never]
-      for (let i = 0; i < count * 2; i++, row++) {
-        run[row] = (i >> 1) / (count - 1)
-        glow[row] = first + (last - first) * (run[row] ?? 0)
+      const [first, last] = way.get(to.key.split('|')[0] ?? '') ?? off
+      for (let i = 0; i < count; i++, row += 2) {
+        const at = i / (count - 1)
+        run[row] = run[row + 1] = at
+        glow[row] = glow[row + 1] = first + (last - first) * at
       }
     }
     this.mesh.geometry.setAttribute('glow', new BufferAttribute(glow, 1))

@@ -1,14 +1,14 @@
 import { createSpatial } from "./spatial.js";
 const $ = (id) => document.getElementById(id);
 const people = {
-  me:{name:"Олена Савчук",dates:"1989 —",parents:["father","mother"],children:["child"],description:"Твоя точка відліку. Звідси починається подорож до попередніх поколінь."},
-  father:{name:"Андрій Савчук",dates:"1962 —",parents:["g1","g2"],children:["me"],description:"Виріс у невеликому містечку. У родинному архіві збереглися записи про його дитинство."},
+  me:{name:"Олена Барвінчук",dates:"1989 —",parents:["father","mother"],children:["child"],description:"Твоя точка відліку. Звідси починається подорож до попередніх поколінь."},
+  father:{name:"Андрій Барвінчук",dates:"1962 —",parents:["g1","g2"],children:["me"],description:"Виріс у невеликому містечку. У родинному архіві збереглися записи про його дитинство."},
   mother:{name:"Ірина Левицька",dates:"1964 —",parents:["g3","g4"],children:["me"],description:"Збирала історії близьких і передавала їх наступному поколінню."},
-  g1:{name:"Микола Савчук",dates:"1934 — 2007",parents:[],children:["father"],description:"Уявний запис про дідуся. Відомості про рік народження потребують джерела."},
+  g1:{name:"Микола Барвінчук",dates:"1934 — 2007",parents:[],children:["father"],description:"Уявний запис про дідуся. Відомості про рік народження потребують джерела."},
   g2:{name:"Катерина Білик",dates:"1938 — 2016",parents:[],children:["father"],description:"Історія одного покоління, яку можна продовжити документами й спогадами."},
   g3:{name:"Петро Левицький",dates:"1935 — 2004",parents:[],children:["mother"],description:"Вигаданий запис про дідуся по материній лінії."},
   g4:{name:"Марта Коваль",dates:"1940 — 2019",parents:[],children:["mother"],description:"Вигаданий запис про бабусю, що демонструє профіль особи в родоводі."},
-  child:{name:"Софія Савчук",dates:"2015 —",parents:["me"],children:[],description:"Наймолодше покоління цього демонстраційного дерева."}
+  child:{name:"Софія Барвінчук",dates:"2015 —",parents:["me"],children:[],description:"Наймолодше покоління цього демонстраційного дерева."}
 };
 let root="me", selected="me", direction="parents", mode="2d", currentPage="tree", spatialView=null;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -160,7 +160,7 @@ function renderTimeline(){
   });
 }
 function renderArchive(){
-  const items=[["1934","Метрична книга","Демонстраційний запис про народження Миколи Савчука."],["1962","Реєстраційний запис","Приклад джерела, що підтверджує дату події."],["1989","Сімейний документ","Приклад приватного джерела з обмеженим доступом."]];
+  const items=[["1934","Метрична книга","Демонстраційний запис про народження Миколи Барвінчука."],["1962","Реєстраційний запис","Приклад джерела, що підтверджує дату події."],["1989","Сімейний документ","Приклад приватного джерела з обмеженим доступом."]];
   const box=$("archive");box.replaceChildren();
   items.forEach(([year,title,desc])=>{
     const row=document.createElement("article");row.className="ledger-row";

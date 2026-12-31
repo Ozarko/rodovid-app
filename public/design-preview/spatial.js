@@ -49,7 +49,7 @@ export async function createSpatial(host, onSelect, reducedMotion){
       const pos=new THREE.Vector3(x,y,z);points.set(node.id,pos);
       const ball=new THREE.Mesh(new THREE.SphereGeometry(node.id===selected?.19:.125,24,16),new THREE.MeshStandardMaterial({color:node.id===selected?0xd6b166:0x71ac95,emissive:node.id===selected?0x5d3b0d:0x163f35,roughness:.6}));
       ball.position.copy(pos);ball.userData.id=node.id;group.add(ball);objects.push(ball);
-      const names={me:"Олена Савчук",father:"Андрій Савчук",mother:"Ірина Левицька",g1:"Микола Савчук",g2:"Катерина Білик",g3:"Петро Левицький",g4:"Марта Коваль",child:"Софія Савчук"};
+      const names={me:"Олена Барвінчук",father:"Андрій Барвінчук",mother:"Ірина Левицька",g1:"Микола Барвінчук",g2:"Катерина Білик",g3:"Петро Левицький",g4:"Марта Коваль",child:"Софія Барвінчук"};
       const s=label(names[node.id]);s.position.copy(pos).add(new THREE.Vector3(0,-.38,0));group.add(s);
     }
     for(const {from,to} of model.edges){

@@ -8,6 +8,7 @@ import type { Graph, Node } from './graph'
 import { MapView } from './Map'
 import { Face } from './Face'
 import { useLife } from './lives'
+import { SceneContext } from './Wood'
 import './cloth.css'
 
 export function Tree() {
@@ -23,12 +24,14 @@ function Explorer({ graph, initial }: { graph: Graph; initial: string | null }) 
   const selection = useContext(TreeSelection)
   if (!selection) throw new Error('Tree workspace required')
   const [id, set] = selection
+  const scene = useContext(SceneContext)
+  const [grows] = useState(() => scene.growing())
   // Without a linked profile the tree still opens, on its best connected person.
   const current = focus(graph, id) ?? heart(graph)
   return (
-    <div className="explore">
+    <div className="explore" data-near={!grows || undefined}>
       <h1>Родинне дерево</h1>
-      {current ? <MapView graph={graph} current={current} pick={set} /> : <p>У дереві ще немає людей.</p>}
+      {current ? <MapView graph={graph} current={current} pick={set} grows={grows} /> : <p>У дереві ще немає людей.</p>}
       <div className="tools">
         {initial && graph.has(initial) && id !== initial && (
           <button

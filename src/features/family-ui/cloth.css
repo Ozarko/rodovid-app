@@ -172,8 +172,20 @@ body .folio .memory:has(.explore) {
   [data-far] .person:not([aria-current]) :is(b, small) {
     opacity: 0;
   }
-  [data-far] .person:is(:hover, :focus-visible) :is(b, small) {
+  /* From afar one name at a time is written, and as large as any other words on the screen. */
+  [data-far] .person small {
+    opacity: 0;
+  }
+  [data-far] .person:is([aria-current], :hover, :focus-visible) b {
+    display: block;
+    max-width: none;
+    overflow: visible;
+    white-space: nowrap;
+    font-size: calc(15px / var(--zoom, 1));
     opacity: 1;
+  }
+  [data-far] .spot:has(:hover, :focus-visible) {
+    z-index: 1;
   }
   /* The crown dissolves under the header, so the words there stay clear. */
   &::after {
@@ -412,6 +424,11 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
     [data-sew] path {
       animation: sew 220ms calc(var(--ring) * 48ms) both linear;
     }
+  }
+  /* Back from a story the tools are at hand at once. */
+  .folio .memory .explore[data-near] :is(.era, .controls, .tools) {
+    animation-duration: 300ms;
+    animation-delay: 150ms;
   }
   @keyframes surface {
     from {

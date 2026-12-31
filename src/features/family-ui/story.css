@@ -984,3 +984,16 @@
     }
   }
 }
+/* On a phone save and cancel share one line, as they do on a wide screen. */
+@media (max-width: 480px) {
+  .folio .memory .editor .foot .actions {
+    gap: 8px;
+    > button {
+      flex: 1 1 calc(50% - 4px);
+      justify-content: center;
+      gap: 8px;
+      padding-inline: 8px;
+      white-space: nowrap;
+    }
+  }
+}

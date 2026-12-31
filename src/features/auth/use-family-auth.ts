@@ -34,17 +34,22 @@ async function getMembership(userId: string | undefined, signal: AbortSignal) {
   return data === null ? claimMembership(signal) : membershipSchema.parse(data)
 }
 
+/**
+ * Who was here a page ago. Every page asks anew who is signed in, and the answer is nearly always the same person:
+ * then nothing that has been read is thrown away, and the next page opens at once.
+ */
+let last: Session | null | undefined
+
 export function useFamilyAuth(checkMembership = true) {
   const cache = useQueryClient()
-  const [ready, setReady] = useState(false)
-  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(last !== undefined)
+  const [session, setSession] = useState<Session | null>(last ?? null)
   const [passwordSetup, setPasswordSetup] = useState(false)
   const [failed, setFailed] = useState(false)
   const [invalidPasswordLink, setInvalidPasswordLink] = useState(false)
 
   useEffect(() => {
     try {
-      let previous: string | undefined
       const passwordLink = isPasswordLink()
       const linkFailed = new URLSearchParams(window.location.hash.slice(1)).has('error')
       if (passwordLink && !linkFailed) setPasswordSetup(true)
@@ -52,8 +57,8 @@ export function useFamilyAuth(checkMembership = true) {
       const {
         data: { subscription },
       } = getBrowserClient().auth.onAuthStateChange((event, nextSession) => {
-        if (!nextSession || previous !== nextSession.user.id) cache.clear()
-        previous = nextSession?.user.id
+        if (!nextSession || last?.user.id !== nextSession.user.id) cache.clear()
+        last = nextSession
         setSession(nextSession)
         if (event === 'PASSWORD_RECOVERY') setPasswordSetup(true)
         if (event === 'INITIAL_SESSION' && !nextSession && passwordLink) {
@@ -81,7 +86,8 @@ export function useFamilyAuth(checkMembership = true) {
     queryFn: ({ signal }) => getMembership(userId, signal),
     retry: false,
     refetchOnWindowFocus: true,
-    gcTime: 0,
+    // Access is checked again on every page, but the page does not wait for the same answer.
+    gcTime: 60_000,
   })
 
   return { ready, session: validSession, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership }

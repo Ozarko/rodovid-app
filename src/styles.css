@@ -103,6 +103,8 @@ body,
 html {
   color-scheme: light;
   background: #f4eee2;
+  /* A page that scrolls is as wide as one that does not, so nothing jumps aside between them. */
+  scrollbar-gutter: stable;
 }
 
 body {

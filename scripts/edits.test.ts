@@ -15,7 +15,7 @@ import {
   without,
 } from '../src/features/family-ui/draft.ts'
 import { inTime, yearsAt } from '../src/features/family-ui/homes.ts'
-import { inWords, proposalOf, rowsOf, uploadsOf } from '../src/features/family-ui/proposal.ts'
+import { evidenceOf, inWords, proposalOf, rowsOf, uploadsOf } from '../src/features/family-ui/proposal.ts'
 import { piecesOf, siteOf, webFrom } from '../src/features/family-ui/web.ts'
 import { notesFor } from '../src/features/family-ui/region.ts'
 
@@ -250,4 +250,11 @@ void test('the archive names books for a reader and joins what is said twice', (
   assert.equal(search(groups, 'вигадка')[0]?.books[0]?.entries.length, 2)
   assert.deepEqual(search(groups, 'немає такого'), [])
   assert.equal(count(22, ['запис', 'записи', 'записів']), '22 записи')
+})
+
+void test('a document that speaks for itself is named once', () => {
+  const document = { url: 'https://www.familysearch.org/ark:/61903/3:1:TEST', description: 'Запис про хрещення' }
+  const told = (evidence: string) => evidenceOf(proposalOf('edit', { evidence, document, person: {} }))
+  assert.equal(told('Запис про хрещення'), '')
+  assert.equal(told('Розповіла бабуся'), 'Розповіла бабуся')
 })

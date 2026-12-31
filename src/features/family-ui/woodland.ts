@@ -1,6 +1,6 @@
 import { flight } from './Swallow'
 import { paint } from './still'
-import { destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
+import { afterPaint, destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
 import { crownCords, discard, refit, setup } from './branches'
 import { Flow, type Sight } from './flow'
 import type { Cord } from './yarn'
@@ -33,9 +33,8 @@ class Woodland {
   ) {
     this.host = canvas.parentElement ?? canvas
     this.opening = new Opening(canvas)
-    this.gl = setup(canvas)
+    this.gl = setup(canvas, this.flow.mesh)
     this.pose = flight(svg)
-    this.gl.scene.add(this.flow.mesh)
   }
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   view: View = { path: '/', authorized: false, evidence: false }
@@ -66,8 +65,8 @@ class Woodland {
   opacity = () => veil(this.mode, !!this.gl.renderer && !this.lost)
   draw = (now = performance.now()) => {
     if (!this.w || !this.h) return
-    const goal = target(this.view, { w: this.w, h: this.h, clear: this.clear }, this.home)
     const { way, flow } = this
+    const goal = target(this.view, { w: this.w, h: this.h, clear: this.clear }, this.home)
     const { t, f } = way.progress(now, this.instant())
     this.current = { ...between(way.begin, goal, f), ink: this.current.ink }
     const seen = windowOf(this.current, this.w, this.h)
@@ -201,7 +200,7 @@ class Woodland {
     this.view.anchor?.addEventListener('lens', this.refresh)
     this.canvas.dataset.scene = this.mode
     this.host.style.opacity = this.opacity()
-    this.thread()
+    this.soon(this.thread)
     this.draw()
   }
   /** Between two choices the map lets go of one family and takes the next. The threads just wait. */
@@ -228,9 +227,8 @@ class Woodland {
     else this.send(cords, now, flowing)
   }
   setOff(now: number) {
-    const canopy = this.mode === 'canopy'
-    if (this.way.reshaping && !canopy && !this.flow.moving(now)) this.flow.hold(this.crown)
-    this.way.depart(now, { lens: this.current, eye: this.eye }, canopy)
+    if (this.way.reshaping && this.mode !== 'canopy' && !this.flow.moving(now)) this.flow.hold(this.crown)
+    this.way.depart(now, { lens: this.current, eye: this.eye }, this.mode === 'canopy')
   }
   send(cords: Cord[], now: number, flowing: boolean) {
     const { network } = this.view
@@ -249,6 +247,8 @@ class Woodland {
       this.thread()
     if (this.visible) this.draw()
   }
+  soon = afterPaint(this.settle, () => this.way.standing() && !this.instant())
+  again = () => { this.soon(this.settle) }
   preference = () => {
     this.gl.progress.value = 1
     this.gl.clock.value = 6
@@ -283,7 +283,7 @@ class Woodland {
     listen(this.motion, { change: preference }, stop.signal)
     listen(document, { visibilitychange: sync }, stop.signal)
     listen(window, keepUp(flow.uniforms.scroll, this.draw, refresh), stop.signal)
-    const page = watchPage(this.settle)
+    const page = watchPage(this.again)
     listen(this.canvas, { reframe: this.opening.again(this.reframe) }, stop.signal)
     if (!this.still() && this.mode === 'canopy') this.toggle()
     else this.opening.tell()

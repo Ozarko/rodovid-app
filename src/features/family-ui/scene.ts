@@ -30,11 +30,14 @@ export function destination({ path, authorized, evidence }: View) {
 export function controller() {
   let state: View = { path: '/', authorized: false, evidence: false }
   let publish: ((view: View) => void) | undefined
+  let before = destination(state)
   /** Who is inside, and how many times someone has come in. */
   let owner: string | undefined
   let visit = 0
   function update(change: Partial<View>) {
+    const was = destination(state)
     state = { ...state, ...change }
+    if (destination(state) !== was) before = was
     publish?.(state)
   }
   function leave() {
@@ -48,6 +51,11 @@ export function controller() {
       return () => {
         publish = undefined
       }
+    },
+    /** Whether the family tree grows out of the first one. From any other page it is already near. */
+    growing() {
+      const now = destination(state)
+      return now === 'canopy' || (now === 'tree' && before === 'canopy')
     },
     route(path: string) {
       const route = path.startsWith('/ui/person/') ? '/ui/person/' : path
@@ -105,3 +113,19 @@ export const keepUp = (drawn: { value: number }, draw: () => void, refresh: () =
     if (drawn.value !== level()) draw()
   },
 })
+/** A page that opens in mid-flight already fills its frame. While it does, the work is left for the next one. */
+export function afterPaint(settle: () => void, crowded: () => boolean) {
+  let frame = 0
+  let task: ReturnType<typeof setTimeout> | undefined
+  return (run: () => void) => {
+    if (!crowded()) {
+      run()
+      return
+    }
+    cancelAnimationFrame(frame)
+    clearTimeout(task)
+    frame = requestAnimationFrame(() => {
+      task = setTimeout(settle)
+    })
+  }
+}

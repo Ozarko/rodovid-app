@@ -1,20 +1,31 @@
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { motion, useReducedMotion } from 'motion/react'
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Shell, rise } from '#/design-system/kit'
 import { FamilyGate, SignOut } from '../auth/family-gate'
 import { useGraph } from './data'
+import { focus, heart } from './graph'
 import { useLives } from './lives'
 import { TreeSelection, useMember } from './member'
 import { AddRelative, RelativeRoom } from './RelativeDoor'
+import { sheetOf } from './sheet'
 import { Wood, SceneContext } from './Wood'
 import './atlas.css'
 import './cloth.css'
 
 /** The family is ready before anyone enters, and the swallow leaves the nest first. */
 function Enter({ leave }: { leave: () => void }) {
-  useGraph()
+  const graph = useGraph().data
+  const { person_id } = useMember()
   useLives()
+  useEffect(() => {
+    const first = graph && (focus(graph, person_id) ?? heart(graph))
+    if (!first) return
+    const soon = setTimeout(() => sheetOf(graph, first), 300)
+    return () => {
+      clearTimeout(soon)
+    }
+  }, [graph, person_id])
   const navigate = useNavigate()
   const asked = useRef(false)
   function enter(event: React.MouseEvent) {

@@ -4,6 +4,7 @@ import type { Draft, Read } from './draft'
 import { Field } from './Field'
 import { Ground } from './Ground'
 import { useSend, type Paper, type Parcel, type Sent } from './send'
+import { useUnsaved } from './unsaved'
 import { webFrom } from './web'
 
 export interface Removal {
@@ -40,6 +41,8 @@ function paperFrom(words: Read, file: File | undefined): { wrong: string[]; pape
   if (said.trim() && !url) return { wrong: ['web'] }
   return { wrong: [], ...((file ?? url) && { paper: { file, url, description: words('paper').trim() } }) }
 }
+/** A document speaks for itself, so nobody has to tell the same twice. */
+const groundOf = (told: string, paper: Paper | undefined) => told || (paper?.description ?? '')
 /** The form begins at its first field, and comes back to the one that nobody can read. */
 function useAttention(removing: boolean, wrong: string[]) {
   const form = useRef<HTMLFormElement>(null)
@@ -59,6 +62,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
   const [removing, remove] = useState(false)
   const [file, choose] = useState<File>()
   const form = useAttention(removing, wrong)
+  const write = useUnsaved()
   const submit = (form: HTMLFormElement) => {
     const words = wordsOf(form)
     const evidence = words('evidence').trim()
@@ -74,7 +78,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
     setIdle(undefined)
     if (wrong.length) return
     if (!changes) setIdle(paper ? alone : 'Ви ще нічого не змінили.')
-    else send.mutate({ ...changes(evidence), paper }, { onSuccess: close })
+    else send.mutate({ ...changes(groundOf(evidence, paper)), paper }, { onSuccess: close })
   }
   return (
     <form
@@ -82,6 +86,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
       className="editor"
       aria-label={label}
       noValidate={false}
+      onInput={write}
       onSubmit={(event) => {
         event.preventDefault()
         submit(event.currentTarget)

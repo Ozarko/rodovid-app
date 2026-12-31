@@ -76,15 +76,18 @@ function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
     const cloth = map.selectAll('g[data-cloth]')
     const people = el.querySelector<HTMLElement>('.people')
     let rest = 0
+    let zoom = 1
     // While the camera moves, the people are a finished picture that the graphics card carries.
     const settle = () => {
       people?.removeAttribute('data-moving')
+      people?.style.setProperty('--zoom', String(zoom))
     }
     map.call(
       lens.on('zoom', ({ transform }: { transform: Transform }) => {
         cloth.attr('transform', transform.toString())
         if (people) {
           const { x, y, k } = transform
+          zoom = k
           people.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0) scale(${String(k)})`
           people.dataset.moving = ''
         }

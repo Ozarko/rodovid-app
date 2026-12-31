@@ -4,12 +4,19 @@ import { Field } from './Field'
 import { Picker, useSource } from './Picker'
 
 const hint = 'Хто розповів, який документ або сайт. За цим перевіряють зміну.'
+const told = 'Документу досить. Тут можна додати, хто про це розповів.'
 const unopened = 'Це не схоже на посилання. Скопіюйте адресу сторінки повністю, наприклад https://www.familysearch.org/ark:/…'
 
 interface GroundProps {
   file: File | undefined
   choose: (file: File | undefined) => void
   wrong: string[]
+}
+/** Who told of it. A document speaks for itself, so beside one these words are not asked for. */
+function Teller({ papered }: { papered: boolean }) {
+  return (
+    <Field name="evidence" most={2000} label="Звідки це відомо" hint={papered ? told : hint} long required={!papered} />
+  )
 }
 /** How a fact about someone who has passed away is known. The living are never asked, and their papers are not kept. */
 export function Ground({ file, choose, wrong }: GroundProps) {
@@ -18,7 +25,7 @@ export function Ground({ file, choose, wrong }: GroundProps) {
   const shown = file && src
   return (
     <>
-      <Field key="ground" name="evidence" most={2000} label="Звідки це відомо" hint={hint} long required />
+      <Teller papered={online || !!file} />
       <div className="paper">
         <p>
           Документ <span>рекомендовано</span>

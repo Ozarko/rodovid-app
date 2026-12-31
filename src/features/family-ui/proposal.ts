@@ -76,7 +76,11 @@ export function proposalOf(kind: string, value: unknown): Proposal {
   const note = z.object({ note: z.string() }).safeParse(value)
   return { kind: 'words', changes: { evidence: note.data?.note ?? 'Цю пропозицію не вдалося прочитати.' } }
 }
-export const evidenceOf = ({ changes }: Proposal) => ('evidence' in changes ? changes.evidence : '')
+/** What the author told. When it is only the name of the document, the document stands beside it anyway. */
+export function evidenceOf({ changes }: Proposal) {
+  if (!('evidence' in changes)) return ''
+  return 'document' in changes && changes.document?.description === changes.evidence ? '' : changes.evidence
+}
 
 /** Files that exist only because of this proposal. Nobody needs them once it is refused. */
 export function uploadsOf({ kind, changes }: Proposal) {

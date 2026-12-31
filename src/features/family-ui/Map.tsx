@@ -12,18 +12,18 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { boughs } from './boughs'
 import type { Thread } from './strand'
 import { useCamera } from './camera'
-import { circleOf, hiddenKin } from './circle'
+import { hiddenKin } from './circle'
 import { Controls } from './Controls'
 import { Courier } from './Courier'
 import { Era } from './Era'
 import { Face } from './Face'
 import { useGlide } from './glide'
 import type { Graph, Node } from './graph'
-import { layout, radius, row, type Point } from './layout'
+import { radius, row, type Point } from './layout'
 import { useLife } from './lives'
+import { sheetOf } from './sheet'
 import { SceneContext } from './Wood'
 
 const directions: Record<string, readonly [number, number]> = {
@@ -52,14 +52,8 @@ interface MapProps {
   graph: Graph
   current: Node
   pick: (id: string) => void
-}
-function useCloth(graph: Graph, current: Node) {
-  const circle = useMemo(() => circleOf(graph, current), [graph, current])
-  const cloth = useMemo(() => layout(circle, current), [circle, current])
-  // Read row by row. The order never depends on the choice, so nobody is taken off the tree.
-  const points = useMemo(() => [...cloth.points].sort((a, b) => a.generation - b.generation || a.x - b.x), [cloth])
-  const network = useMemo(() => ({ ...cloth, threads: boughs(cloth) }), [cloth])
-  return { circle, network, points }
+  /** The way from the first screen is long. From a page nobody should wait for the people. */
+  grows: boolean
 }
 /** Arrow keys lead from one person to the next. */
 function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[], show: (point: Point) => void) {
@@ -82,7 +76,7 @@ function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[]
   )
 }
 /** The closest kin come first. The others join while the swallow is landing, so the flight is never held up. */
-function useArrival(points: Point[]) {
+function useArrival(points: Point[], grows: boolean) {
   const [reach, widen] = useState(1)
   const furthest = Math.max(...points.map(({ generation }) => Math.abs(generation)))
   useEffect(() => {
@@ -93,21 +87,26 @@ function useArrival(points: Point[]) {
           widen(reach + 1)
         })
       },
-      reach === 1 ? 2400 : 60,
+      reach === 1 ? (grows ? 2400 : 900) : 60,
     )
     return () => {
       clearTimeout(next)
     }
-  }, [reach, furthest])
+  }, [reach, furthest, grows])
   const here = useMemo(() => points.filter(({ generation }) => Math.abs(generation) <= reach), [points, reach])
-  return { here, opening: reach === 1 }
+  /** Milliseconds until a face surfaces: first the threads arrive, then the people. */
+  const wait = (generation: number) => {
+    if (reach > 1) return 150
+    return grows ? 1700 + Math.abs(generation) * 140 : 350 + Math.abs(generation) * 80
+  }
+  return { here, wait }
 }
-export function MapView({ graph, current, pick }: MapProps) {
-  const { circle, network, points } = useCloth(graph, current)
+export function MapView({ graph, current, pick, grows }: MapProps) {
+  const { circle, network, points } = useMemo(() => sheetOf(graph, current), [graph, current])
   const { field, move, home, show, size } = useCamera(current, points)
   const scene = useContext(SceneContext)
   const life = useLife()
-  const { here, opening } = useArrival(points)
+  const { here, wait } = useArrival(points, grows)
   useGlide(field, points, current.id)
   useLayoutEffect(() => {
     if (field.current) return scene.bind(network, field.current)
@@ -140,7 +139,7 @@ export function MapView({ graph, current, pick }: MapProps) {
                   {...life(point.p.id)}
                   chosen={point.p.id === current.id}
                   more={hiddenKin(graph, circle, point.p.id)}
-                  wait={opening ? 1700 + Math.abs(point.generation) * 140 : 150}
+                  wait={wait(point.generation)}
                   pick={pick}
                   step={step}
                 />
