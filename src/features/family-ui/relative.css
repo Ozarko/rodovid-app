@@ -238,7 +238,8 @@
 /* The other parent of a child. The search takes the whole width. */
 .folio .memory .newcomer [data-parents] {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Two columns only while both actions fit into one line of a column. */
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
   gap: 18px 28px;
   > legend {
     margin-bottom: 10px;
@@ -263,7 +264,10 @@
   .turns {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 20px;
+    gap: 0 14px;
+    > button {
+      gap: 5px;
+    }
   }
 }
 /* What to press stays in sight while the fields move under it. */
@@ -480,7 +484,7 @@
       transform: translateY(calc(54px - 100%));
     }
   }
-  .folio .memory .newcomer :is([data-event], [data-parents]) {
+  .folio .memory .newcomer [data-event] {
     grid-template-columns: 1fr;
   }
 }
