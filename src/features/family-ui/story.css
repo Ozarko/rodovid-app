@@ -964,6 +964,25 @@
       animation-delay: 160ms;
     }
   }
+  /* Out of the tree the portrait comes first, and the words follow it while the frame is still growing. */
+  body[data-passing] .folio .memory .story {
+    .return,
+    .identity > div:last-child,
+    .shot .edit {
+      animation: tell 340ms 300ms cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    .kindred > :not(nav),
+    .kin h2,
+    .kin a > span:last-child,
+    .kin [data-new] .face {
+      animation-duration: 340ms;
+      animation-delay: 370ms;
+    }
+    > section {
+      animation-duration: 340ms;
+      animation-delay: 420ms;
+    }
+  }
   .folio .memory .story[data-leaving] {
     pointer-events: none;
     .identity > div:last-child,

@@ -437,7 +437,15 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
   /* Back from a story the tools are at hand at once. */
   .folio .memory .explore[data-near] :is(.era, .controls, .tools) {
     animation-duration: 300ms;
-    animation-delay: 150ms;
+    animation-delay: 340ms;
+  }
+  /* The paper under the search must not cover the portrait while it flies from the top of its story. */
+  .folio .memory .explore[data-near]::after {
+    animation: surface 200ms 400ms backwards;
+  }
+  /* The swallow comes back when there is somebody to sit with. */
+  .folio .memory .explore[data-near] .courier {
+    animation: surface 400ms 640ms both;
   }
   /* A face comes up from the cloth and does not only grow clearer. */
   .folio .memory .explore .spot {
@@ -448,9 +456,12 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
   .folio .memory .explore[data-near] .spot[data-opens] {
     animation: none;
     b,
-    small,
+    small {
+      animation: surface 300ms 380ms both var(--settle);
+    }
+    /* It is all there before it lands. Without a flight it comes up in its place. */
     .face {
-      animation: surface 400ms 400ms both var(--settle);
+      animation: surface 180ms 280ms both var(--settle);
     }
   }
   .folio .memory .explore .gone * {
@@ -515,14 +526,15 @@ body:has(.wood canvas[data-renderer]:not([data-renderer='static'], [data-lost='t
     position: absolute;
     inset: 0;
     width: 100%;
+    max-width: none;
     height: 100%;
     min-height: 0;
     margin: 0;
     padding: 0;
     background: none;
   }
-  .explore,
-  .story {
+  /* The story itself is narrower, and its copy must not be cut at that width. */
+  > .memory > :is(.explore, .story) {
     position: absolute;
     width: 100%;
     max-width: none;

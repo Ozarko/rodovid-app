@@ -1,10 +1,12 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
 
-import { match } from './graft.ts'
+import { ahead, match, pass } from './graft.ts'
+import { passing as beats } from './pace.ts'
 import { weave } from './sew.ts'
 import { fragmentShader, parting, spread, vertexShader } from './wind.ts'
 import {
   along,
+  backwards,
   fixed,
   isFurled,
   rest,
@@ -32,10 +34,25 @@ const travelled = (t: number, order: number, stagger: number) =>
   ease(clamp((t - Math.max(0, order) * spread * stagger) / (1 - spread * stagger)))
 
 /** What is seen of a thread that is drawn out or in. */
-function parted({ from, to }: Pair, t: number) {
-  if (to.width < 0) return rest(from, 1 - ease(clamp(t / (from.sway ? parting.fall : parting.out))))
-  const begin = to.sway ? parting.bud : parting.in
-  return rest(to, ease(clamp((t - begin) / (1 - begin))))
+function parted({ from, to, order }: Pair, t: number, [out, into, fall, bud]: number[] = []) {
+  const back = order === backwards
+  if (to.width < 0) return rest(from, 1 - ease(clamp(t / ((from.sway ? fall : out) ?? 1))), back)
+  const begin = (to.sway ? bud : into) ?? 0
+  return rest(to, ease(clamp((t - begin) / (1 - begin))), back)
+}
+/** Where the portrait is on the screen while it flies. */
+const flying = () => document.querySelector('.face[data-flying]')?.getBoundingClientRect()
+/** How far a point has come on the straight way from one place to another. */
+function come([x, y]: Spot, [ax, ay]: Spot, [bx, by]: Spot) {
+  const [dx, dy] = [bx - ax, by - ay]
+  const length = dx * dx + dy * dy
+  return length < 1 ? 1 : clamp(((x - ax) * dx + (y - ay) * dy) / length)
+}
+/** The middle of a ring. Its last point is its first one again. */
+function middle({ points }: Cord): Spot {
+  const open = points.slice(1)
+  const mean = (axis: 0 | 1) => open.reduce((sum, point) => sum + point[axis], 0) / open.length
+  return [mean(0), mean(1)]
 }
 const near = (a: Spot | undefined, b: Spot | undefined) =>
   Math.hypot((a?.[0] ?? NaN) - (b?.[0] ?? NaN), (a?.[1] ?? NaN) - (b?.[1] ?? NaN)) < 0.5
@@ -49,6 +66,14 @@ function alike(a: Cord, b: Cord | undefined) {
 const never = 1e4
 const off = [never, never] as const
 export const dark = -1e4
+interface Trip {
+  now: number
+  span: number
+  flowing: boolean
+  shift?: Spot
+  /** Between the tree and a page. */
+  passing?: boolean
+}
 /** One set of cords for every page. It never cuts: each cord flows from where it is to where it is needed. */
 export class Flow {
   readonly uniforms = {
@@ -61,6 +86,9 @@ export class Flow {
     /** Threads that glow on their own: which one, how far the light has climbed, and how strongly. */
     embers: { value: Array.from({ length: 4 }, () => new Vector3(-1, 0, 0)) },
     apart: { value: 0 },
+    beats: { value: new Vector4() },
+    /** How far the ring has come with its portrait. Below zero it keeps the time of the others. */
+    heart: { value: -1 },
     lens: { value: new Vector3(0, 0, 1) },
     /** The view at the end of the flight: threads head straight for their people. */
     aim: { value: new Vector3(0, 0, 1) },
@@ -91,17 +119,46 @@ export class Flow {
     this.mesh.renderOrder = 1
   }
   moving = (now: number) => this.span > 0 && now - this.start <= this.span + 50
+  /** Where a point of a cord is on the screen. */
+  place = ([x, y]: Spot, space: number, eye: Vector3): Spot => {
+    if (space === world) return [(x - eye.x) * eye.z, (y - eye.y) * eye.z]
+    return [x, space === page ? y - this.uniforms.scroll.value : y]
+  }
+  /** The page goes away and its scrolling with it, but its threads stay on the screen where they are. */
+  pin() {
+    if (!this.pairs.some(({ to }) => to.space === page)) return
+    const cords = this.seen().map((cord): Cord => {
+      if (cord.space !== page) return cord
+      return { ...cord, points: cord.points.map((point) => this.place(point, page, this.uniforms.lens.value)), space: fixed }
+    })
+    this.start = -Infinity
+    this.uniforms.morph.value = 1
+    this.sewn(cords.map((to) => ({ from: to, to })))
+  }
+  /** The ring keeps to its portrait, whatever delays the page. */
+  carry() {
+    const { morph, heart, lens, aim } = this.uniforms
+    const ring = this.pairs.find(({ order }) => order === ahead)
+    if (!this.passing || !ring || morph.value >= 1) return
+    const face = flying()
+    heart.value = face
+      ? come(
+          [face.left + face.width / 2, face.top + face.height / 2],
+          this.place(middle(ring.from), ring.from.space, lens.value),
+          this.place(middle(ring.to), ring.to.space, aim.value),
+        )
+      : ease(clamp((morph.value - beats.from) / (beats.till - beats.from)))
+  }
+  passing = false
   /** The cords as they are seen right now, even in the middle of a flight. */
   seen(): Cord[] {
-    const { morph, stagger, lens, aim, scroll } = this.uniforms
+    const { morph, stagger, lens, aim, heart } = this.uniforms
     if (morph.value >= 1) return this.pairs.filter(({ to }) => to.points.length).map(({ to }) => to)
-    const place = ([x, y]: Spot, space: number, eye: Vector3): Spot => {
-      if (space === world) return [(x - eye.x) * eye.z, (y - eye.y) * eye.z]
-      return [x, space === page ? y - scroll.value : y]
-    }
+    const place = this.place
     return this.pairs.map(({ from, to, order }, i) => {
-      const m = travelled(morph.value, order ?? i / Math.max(1, this.pairs.length - 1), stagger.value)
-      if (to.width < 0 || from.width < 0) return parted({ from, to }, morph.value)
+      const own = order === ahead && heart.value >= 0
+      const m = own ? heart.value : travelled(morph.value, order ?? i / Math.max(1, this.pairs.length - 1), stagger.value)
+      if (to.width < 0 || from.width < 0) return parted({ from, to, ...(order !== undefined && { order }) }, morph.value, this.uniforms.beats.value.toArray())
       // World cords that share one view can be mixed as they are.
       const same = from.space === to.space && (from.space !== world || lens.value.equals(aim.value))
       const count = Math.max(2, from.points.length, to.points.length)
@@ -136,24 +193,42 @@ export class Flow {
   }
   /** The ring sets off from the place on the screen where its portrait does, whatever the camera does meanwhile. */
   pinned(cord: Cord): Cord {
+    if (cord.space !== world) return cord
     const { x, y, z } = this.uniforms.lens.value
     const points = cord.points.map(([px, py]): Spot => [(px - x) * z, (py - y) * z])
     return { ...cord, points, width: cord.width * z, space: fixed }
   }
+  /** A ring that has been scrolled away stays there. In the tree a new one is sewn in its place. */
+  passed(before: Cord[], cords: Cord[]) {
+    const { x: w, y: h } = this.uniforms.size.value
+    const gone = (cord: Cord) => {
+      const [x, y] = middle(this.pinned(cord))
+      return x < 0 || y < 0 || x > w || y > h
+    }
+    const known = before.map((cord) => (cord.heart && gone(cord) ? { ...cord, heart: undefined } : cord))
+    return pass(known, cords, (ring) => this.pinned(ring))
+  }
   /** Sends the cords to new places. `shift` keeps world cords in step with people who glide. */
-  to(cords: Cord[], { now, span, flowing, shift }: { now: number; span: number; flowing: boolean; shift?: Spot }) {
+  to(cords: Cord[], { now, span, flowing, shift, passing = false }: Trip) {
     const [dx, dy] = shift ?? [0, 0]
+    /** All threads travel together, one after another. */
+    const flock = flowing && !passing
     const before = this.seen().map((cord) => {
       if (cord.space !== world) return cord
-      if (flowing && cord.heart) return this.pinned(cord)
+      if (flock && cord.heart) return this.pinned(cord)
       return dx || dy ? { ...cord, points: cord.points.map(([x, y]): Spot => [x + dx, y + dy]) } : cord
     })
     this.start = now
     this.span = span
-    this.uniforms.stagger.value = flowing ? 1 : 0
-    this.uniforms.bow.value = flowing ? 0.3 : 0
+    this.passing = passing
+    this.uniforms.stagger.value = Number(flock)
+    this.uniforms.bow.value = Number(flock) * 0.3
+    this.uniforms.heart.value = -1
+    const { out, in: into, fall, bud } = passing ? beats : parting
+    this.uniforms.beats.value.set(out, into, fall, bud)
     this.uniforms.morph.value = span ? 0 : 1
-    this.sewn(span ? match(before, cords, flowing) : cords.map((to) => ({ from: to, to })))
+    if (!span) this.sewn(cords.map((to) => ({ from: to, to })))
+    else this.sewn(passing ? this.passed(before, cords) : match(before, cords, flowing))
   }
   sewn(pairs: Pair[]) {
     this.pairs = pairs
@@ -197,6 +272,7 @@ export class Flow {
     this.uniforms.aim.value.set(aim.left, aim.top, aim.scale)
     size.value.set(sight.w, sight.h)
     scroll.value = sight.scroll
+    this.carry()
   }
   settle() {
     const last = new Map<string, Cord>()

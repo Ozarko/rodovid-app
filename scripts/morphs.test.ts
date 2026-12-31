@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ahead, match } from '../src/features/family-ui/graft.ts'
+import { ahead, match, pass } from '../src/features/family-ui/graft.ts'
 import { flightTime } from '../src/features/family-ui/pace.ts'
-import { drawnOut, fixed, page, rest, world, type Cord, type Spot } from '../src/features/family-ui/yarn.ts'
+import { backwards, drawnOut, fixed, page, rest, world, type Cord, type Spot } from '../src/features/family-ui/yarn.ts'
 
 const ring = (key: string, start: number, more: Partial<Cord> = {}): Cord => ({
   key,
@@ -46,4 +46,39 @@ void test('a longer way takes more time, but never makes anyone wait', () => {
   assert.equal(flightTime(0, 0), 800)
   assert.ok(flightTime(330, 0) > flightTime(100, 0))
   assert.equal(flightTime(9000, 9000), 1300)
+})
+
+void test('between the tree and a story only the ring of the portrait travels', () => {
+  const line = (key: string, a: Spot, b: Spot, more: Partial<Cord> = {}): Cord => ({ ...ring(key, 0, more), points: [a, b] })
+  const before = [
+    ring('one@0', 0, { heart: true }),
+    line('from', [100, 0], [500, 0]),
+    line('towards', [500, 0], [100, 0]),
+    line('rail', [0, 0], [50, 0], { space: fixed }),
+  ]
+  const after = [
+    ring('ring|0', Math.PI, { heart: true, space: page }),
+    line('trunk', [-150, 0], [-150, 900], { space: page }),
+    line('rail', [10, 0], [60, 0], { space: fixed }),
+  ]
+  const pairs = pass(before, after, (cord) => ({ ...cord, space: fixed }))
+  const travels = pairs.filter(({ from, to }) => from.width > 0 && to.width > 0)
+  assert.deepEqual(travels.map(({ to }) => to.key).sort(), ['rail', 'ring|0'])
+  assert.equal(pairs.find(({ to }) => to.key === 'ring|0')?.order, ahead)
+  // Every thread is drawn in towards the portrait, whichever way it was sewn.
+  assert.equal(pairs.find(({ from }) => from.key === 'from')?.order, undefined)
+  assert.equal(pairs.find(({ from }) => from.key === 'towards')?.order, backwards)
+  assert.ok(pairs.some(({ from, to }) => to.key === 'trunk' && from.width < 0))
+})
+
+void test('a page without a portrait is left and entered without a ring in the air', () => {
+  const pairs = pass([ring('one@0', 0, { heart: true })], [ring('trunk', 0, { space: page })], (cord) => cord)
+  assert.equal(pairs.length, 2)
+  assert.ok(pairs.every(({ from, to }) => from.width < 0 || to.width < 0))
+})
+
+void test('a thread that holds by its end keeps its end', () => {
+  const line = ring('a', 0)
+  assert.deepEqual(rest(line, 0.5, true).points.at(-1), line.points.at(-1))
+  assert.equal(rest(line, 0.5, true).points.length, 21)
 })

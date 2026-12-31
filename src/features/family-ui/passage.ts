@@ -1,3 +1,4 @@
+import { passing } from './pace'
 import { between, type Eye, type Lens } from './lens'
 
 /** The way from one page to the next: when it began, where from, and how far along it is. */
@@ -10,6 +11,8 @@ export class Passage {
   leaving: number | undefined
   /** The first tree is turning into something else, or something is turning into it. */
   reshaping = false
+  /** Between the tree and a page the threads do not travel, so the view does not either. */
+  passing = false
   constructor(home: Lens) {
     this.begin = home
     this.before = home
@@ -21,7 +24,9 @@ export class Passage {
     this.start = now
     this.leaving = now
     this.reshaping = was === 'canopy' || is === 'canopy'
+    this.passing = !this.reshaping
     this.span = was === 'canopy' ? 2100 : 1100
+    if (this.passing) this.span = is === 'tree' ? passing.back : passing.into
   }
   /** The first tree makes room for the words under it, or takes it back. Nothing else changes. */
   glide(now: number, from: { lens: Lens; eye: Eye }) {
@@ -31,6 +36,7 @@ export class Passage {
     this.start = now
     this.span = 1100
     this.reshaping = false
+    this.passing = false
   }
   /** The first tree stands until its family is known. Other pages show what they have sooner. */
   waits = (now: number, ready: boolean) =>
@@ -40,17 +46,25 @@ export class Passage {
     this.leaving = undefined
     this.begin = this.reshaping && !canopy ? { ...from.lens, ink: 0 } : from.lens
     this.before = from.eye
-    this.start = now
+    // What was spent on drawing the new page counts, so the threads set off as if they had never waited.
+    this.start = this.passing ? Math.max(this.start, now - 120) : now
   }
   pending = () => this.leaving !== undefined
   standing = () => this.pending() && this.reshaping
   progress(now: number, instant: boolean) {
-    if (this.standing()) return { t: 0, f: 0 }
+    if (this.pending()) return { t: 0, f: 0 }
     const t = instant ? 1 : Math.min(1, Math.max(0, (now - this.start) / this.span))
     return { t, f: t * t * t * (t * (6 * t - 15) + 10) }
   }
   /** While one tree turns into the other the view almost stands, and only the threads move. */
-  lens = (goal: Lens, f: number) => between(this.begin, goal, this.reshaping && f < 1 ? f * 0.1 : f)
+  lens = (goal: Lens, f: number) => {
+    if (this.passing) return f < 1 ? this.begin : goal
+    return between(this.begin, goal, this.reshaping && f < 1 ? f * 0.1 : f)
+  }
+  /** The first tree is behind one of the two pages only. It never slides over the words, it comes up in its place. */
+  private lone = (goal: Lens) => this.passing && Math.min(this.begin.ink, goal.ink) < 0.01
+  eye = (goal: Lens, far: Eye, f: number) =>
+    this.lone(goal) ? (f < 0.5 ? this.before : far) : between(this.before, far, f)
   /** The nest comes last and goes first. The swallow itself is handed over to the family. */
   nest(f: number, canopy: boolean) {
     if (!canopy) return 1 - f * 5
@@ -60,6 +74,7 @@ export class Passage {
   ink(goal: Lens, f: number, landing: boolean) {
     if (this.standing()) return 1
     if (landing) return Math.max(0, this.begin.ink * (1 - f * 2.5))
+    if (this.lone(goal)) return Math.max(0, this.begin.ink * (1 - f * 3), goal.ink * (f * 2 - 1))
     return this.begin.ink + (goal.ink - this.begin.ink) * Math.min(1, f * 1.8)
   }
 }

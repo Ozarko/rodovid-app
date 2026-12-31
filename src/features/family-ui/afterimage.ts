@@ -1,13 +1,16 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { hero, together } from './pace'
+import { passing, together } from './pace'
 
 const story = '/ui/person/'
 /** Whose portrait goes on to the next page. It is not left behind. */
 const subject = (path: string) => (path.startsWith(story) ? decodeURIComponent(path.slice(story.length)) : '')
 /** The name and the rest of the page fade out faster than the next ones come up. */
 const fading = { duration: 180, easing: 'cubic-bezier(0.3, 0, 1, 1)' }
+
+/** Milliseconds that a new page usually takes to be drawn. The threads are already on their way by then. */
+const drawing = 70
 
 const visible = ({ top, bottom, left, right }: DOMRect) =>
   bottom > 64 && right > 0 && top < window.innerHeight && left < window.innerWidth
@@ -42,11 +45,28 @@ function chapters(page: HTMLElement) {
   })
   return shell(page, { left: 0, top: 0 }, parts)
 }
+/** A page may be left before it is all there. Its copy keeps every element as it is seen at this moment. */
+function still<T>(page: HTMLElement, copy: () => T) {
+  const moving = page.getAnimations({ subtree: true }).flatMap(({ effect }) => {
+    const own = effect instanceof KeyframeEffect && !effect.pseudoElement
+    return own && effect.target instanceof HTMLElement ? [effect.target] : []
+  })
+  const poses = [...new Set(moving)].map((el) => {
+    const { opacity, translate, scale } = getComputedStyle(el)
+    const { style } = el
+    return { el, now: { opacity, translate, scale }, own: { opacity: style.opacity, translate: style.translate, scale: style.scale } }
+  })
+  for (const { el, now } of poses) Object.assign(el.style, now)
+  const image = copy()
+  for (const { el, own } of poses) Object.assign(el.style, own)
+  return image
+}
 /** Copies what is in sight before the page changes. */
 function take(next: string, now: string) {
   const page = document.querySelector<HTMLElement>('main > .explore, main > .story')
-  const copy = page && (page.matches('.story') ? chapters(page) : tree(page))
+  const copy = page && still(page, () => (page.matches('.story') ? chapters(page) : tree(page)))
   if (!copy) return
+  for (const face of copy.querySelectorAll<HTMLElement>('[data-flying]')) delete face.dataset.flying
   const layer = document.createElement('div')
   layer.className = 'folio afterimage'
   layer.inert = true
@@ -59,15 +79,22 @@ function take(next: string, now: string) {
   const portrait = page.matches('.story') ? '.identity .face' : `[data-person="${CSS.escape(subject(own))}"] .face`
   return { layer, portrait: subject(own) && copy.querySelector<HTMLElement>(portrait), person: subject(own) }
 }
-/** The portrait of a story flies back to its place in the tree. Its size there depends on the camera. */
-function comeBack(portrait: HTMLElement, person: string) {
+/** The same portrait on the new page, once it stands in its place. */
+function landing(person: string, path: string) {
+  if (path !== '/ui/tree') return document.querySelector<HTMLElement>('main .identity .face')
+  const face = document.querySelector<HTMLElement>(`main [data-person="${CSS.escape(person)}"][aria-current] .face`)
+  // The tree may come a moment later than its address, and the camera takes its place one frame after that.
+  return face?.closest<HTMLElement>('.people')?.style.transform ? face : null
+}
+/** The portrait flies to its place on the next page, and the ring of thread keeps to it. */
+function fly(portrait: HTMLElement, person: string, path: string) {
   const from = portrait.getBoundingClientRect()
+  const [whole, began] = [path === '/ui/tree' ? passing.back : passing.into, performance.now()]
   let tries = 0
   let next = 0
   const go = () => {
-    const face = document.querySelector<HTMLElement>(`main [data-person="${CSS.escape(person)}"][aria-current] .face`)
-    // The tree may come a moment later than its address, and the camera takes its place one frame after that.
-    if (!face?.closest<HTMLElement>('.people')?.style.transform) {
+    const face = landing(person, path)
+    if (!face) {
       if (tries++ < 10) next = requestAnimationFrame(go)
       return
     }
@@ -76,15 +103,25 @@ function comeBack(portrait: HTMLElement, person: string) {
     const dx = (from.left + from.width / 2 - to.left - to.width / 2) / zoom
     const dy = (from.top + from.height / 2 - to.top - to.height / 2) / zoom
     portrait.style.visibility = 'hidden'
-    face.animate(
+    face.dataset.flying = ''
+    const flight = face.animate(
       [
-        { opacity: 1, translate: `${String(dx)}px ${String(dy)}px`, scale: from.width / to.width },
-        { opacity: 1, translate: '0px 0px', scale: 1 },
+        // The outline is not seen. It keeps the flight in step with the page: on its own the browser runs a frame ahead of the ring.
+        { outlineOffset: '0px', opacity: 1, translate: `${String(dx)}px ${String(dy)}px`, scale: from.width / to.width },
+        { outlineOffset: '1px', opacity: 1, translate: '0px 0px', scale: 1 },
       ],
-      { duration: hero * 1000, easing: `cubic-bezier(${together.join(', ')})` },
+      {
+        delay: Math.max(0, whole * passing.from - drawing - (performance.now() - began)),
+        duration: whole * (passing.till - passing.from),
+        easing: `cubic-bezier(${together.join(', ')})`,
+        fill: 'backwards',
+      },
     )
+    flight.onfinish = flight.oncancel = () => {
+      delete face.dataset.flying
+    }
   }
-  next = requestAnimationFrame(go)
+  go()
   return () => {
     cancelAnimationFrame(next)
   }
@@ -107,17 +144,19 @@ export function useAfterimage(path: string) {
   useLayoutEffect(() => {
     const image = kept.current
     kept.current = undefined
+    // The words of the new page wait for the portrait, but only when there is one on its way.
+    document.body.toggleAttribute('data-passing', !!image)
     if (!image) return
     const { layer, portrait, person } = image
-    // Into a story the portrait is carried by the page itself.
-    if (portrait && path.startsWith(story)) portrait.style.visibility = 'hidden'
     document.body.append(layer)
-    const stay = portrait && path === '/ui/tree' ? comeBack(portrait, person) : undefined
+    const stay = portrait ? fly(portrait, person, path) : undefined
     const end = () => {
-      stay?.()
       layer.remove()
     }
     layer.animate([{ opacity: 1 }, { opacity: 0 }], { ...fading, fill: 'forwards' }).onfinish = end
-    return end
+    return () => {
+      stay?.()
+      end()
+    }
   }, [path])
 }

@@ -1,4 +1,4 @@
-import { along, drawnOut, furled, spot, world, type Cord, type Pair, type Spot } from './yarn.ts'
+import { along, backwards, drawnOut, furled, spot, world, type Cord, type Pair, type Spot } from './yarn.ts'
 
 const nothing: Cord = { key: '', points: [[0, 0]], color: '#000', width: 0, space: world }
 const pick = (cords: Cord[], i: number, count: number) => cords[Math.floor((i * cords.length) / count)] ?? nothing
@@ -23,9 +23,9 @@ function mate(before: Cord[], after: Cord[]): Pair[] {
 export const ahead = -1
 /** Where on its circle a ring begins. */
 function begins({ points }: Cord) {
-  const mean = (axis: 0 | 1) => points.reduce((sum, point) => sum + point[axis], 0) / points.length
   const [x, y] = points[0] ?? [0, 0]
-  return Math.atan2(y - mean(1), x - mean(0))
+  const middle = (axis: 0 | 1) => points.reduce((sum, point) => sum + point[axis], 0) / points.length
+  return Math.atan2(y - middle(1), x - middle(0))
 }
 /** Turns a ring until it begins on the same side as the other one, or it would crumple halfway. */
 function turned(ring: Cord, like: Cord): Cord {
@@ -134,6 +134,40 @@ function graft(before: Cord[], after: Cord[], mains: Pair[]): Pair[] {
 function alone({ forks }: Shoot): Ride {
   const at = [...forks.values()][0]?.points[0] ?? [0, 0]
   return { from: at, to: at, order: 0 }
+}
+const mean = (cords: Cord[], axis: 0 | 1) => {
+  const spots = cords.flatMap(({ points }) => points)
+  return spots.reduce((sum, point) => sum + point[axis], 0) / spots.length
+}
+/** The end that is nearer to the portrait holds the thread. A twig always holds on to its bough. */
+function holds(cord: Cord, hearts: Cord[]) {
+  if (!hearts.length || cord.perch) return {}
+  const [x, y] = [mean(hearts, 0), mean(hearts, 1)]
+  const far = ([a, b]: Spot = [0, 0]) => Math.hypot(a - x, b - y)
+  return far(cord.points.at(-1)) < far(cord.points[0]) ? { order: backwards } : {}
+}
+const underMenu = ({ key }: Cord) => /^(rail|open)/.test(key)
+/** Between the tree and a page nothing crosses the words: only the ring travels, everything else is drawn in and out. */
+export function pass(before: Cord[], after: Cord[], pinned: (ring: Cord) => Cord): Pair[] {
+  const old = new Map(before.filter(underMenu).map((cord) => [cord.key, cord]))
+  const stay = after.flatMap((to) => {
+    const from = old.get(to.key)
+    return from ? [{ from, to }] : []
+  })
+  const kept = new Set(stay.map(({ to }) => to.key))
+  const [loose, fresh] = [before, after].map((cords) => cords.filter(({ key }) => !kept.has(key))) as [Cord[], Cord[]]
+  const [here, there] = [loose, fresh].map((cords) => cords.filter((cord) => cord.heart)) as [Cord[], Cord[]]
+  const both = here.length > 0 && there.length > 0
+  const own = (cord: Cord) => both && cord.heart
+  const ring = both
+    ? mate(here, there).map(({ from, to }) => ({ from: turned(pinned(from), to), to, order: ahead }))
+    : []
+  return [
+    ...loose.filter((cord) => !own(cord)).map((from) => ({ from, to: drawnOut(from), ...holds(from, here) })),
+    ...fresh.filter((cord) => !own(cord)).map((to) => ({ from: drawnOut(to), to, ...holds(to, there) })),
+    ...ring,
+    ...stay,
+  ]
 }
 /** Finds for every cord where it comes from and where it goes, so none appears or vanishes on its own. */
 export function match(before: Cord[], after: Cord[], flowing: boolean): Pair[] {

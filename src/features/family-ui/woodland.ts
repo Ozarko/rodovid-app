@@ -75,7 +75,7 @@ class Woodland {
     flow.uniforms.clock.value = this.gl.clock.value
     this.beam.draw(now)
     if (!this.instant()) this.embers.draw(this.gl.clock.value, { ...lens, ...seen })
-    flow.draw(this.instant() ? Infinity : now, lens, windowOf(goal, this.w, this.h))
+    flow.draw(this.instant() ? Infinity : now, lens, way.pending() ? lens : windowOf(goal, this.w, this.h))
     this.current.ink = way.ink(goal, f, this.mode === 'canopy' && flow.mesh.visible)
     this.gl.material.uniforms.density = { value: this.current.ink }
     this.arrange(f, lens, goal)
@@ -86,7 +86,7 @@ class Woodland {
   /** Places everything that lives between two pages: the forest, the threads and the nest. */
   arrange(f: number, { w, h }: Sight, goal: Lens) {
     const away = this.takeoff.seconds((this.drawn = performance.now()))
-    this.eye = between(this.way.before, this.mode === 'tree' ? far(goal, this.home) : goal, f)
+    this.eye = this.way.eye(goal, this.mode === 'tree' ? far(goal, this.home) : goal, f)
     recede(this.gl.mesh, this.eye, this.current)
     this.gl.mesh.visible = this.current.ink > 0.002
     const canopy = this.mode === 'canopy'
@@ -175,10 +175,10 @@ class Woodland {
     const reset = this.view.authorized && !next.authorized
     if (this.mode !== previous) {
       this.way.open(performance.now(), { lens: this.current, eye: this.eye }, { was: previous, is: this.mode })
-      if (this.mode === 'canopy') this.takeoff.land()
-      else {
-        if (previous === 'canopy') this.takeoff.leave(this.way.start)
-        else this.takeoff.land()
+      this.flow.pin()
+      if (previous === 'canopy') this.takeoff.leave(this.way.start)
+      else this.takeoff.land()
+      if (this.mode !== 'canopy') {
         this.gl.progress.value = 1
         this.gl.clock.value = Math.max(6, this.gl.clock.value)
         this.finished(this.still() ? null : true)
@@ -233,7 +233,7 @@ class Woodland {
   send(cords: Cord[], now: number, flowing: boolean) {
     const { shift, time } = moveOf(this.view.network, this.beam.network)
     const span = this.instant() ? 0 : flowing ? this.way.span : time
-    this.flow.to(cords, { now, flowing, span, shift })
+    this.flow.to(cords, { now: flowing ? this.way.start : now, flowing, passing: flowing && this.way.passing, span, shift })
     this.beam.follow(this.view.network, now + span)
   }
   /** The page changed under the threads: data arrived, a font loaded, the window was resized. */

@@ -9,7 +9,9 @@ export const vertexShader = `
   attribute vec4 lead,cord;
   attribute vec4 armsA,armsB,seeds;
   attribute float glow,run;
-  uniform float morph,stagger,scroll,bow,pulse,apart;
+  uniform float morph,stagger,scroll,bow,pulse,apart,heart;
+  // When old threads are gone and new ones begin, first for boughs and then for leaves.
+  uniform vec4 beats;
   uniform vec3 lens,aim;
   uniform vec2 size;
   uniform vec3 embers[4];
@@ -34,9 +36,14 @@ export const vertexShader = `
     // A thread that is drawn out stays where it lies and grows shorter from its far end.
     bool drawn=cord.y<0.||cord.z<0.;
     bool leafy=seeds.x!=0.||seeds.z!=0.;
-    float gone=leafy ? ${String(parting.fall)} : ${String(parting.out)},here=leafy ? ${String(parting.bud)} : ${String(parting.in)};
+    float gone=leafy ? beats.z : beats.x,here=leafy ? beats.w : beats.y;
     if(drawn) t=cord.z<0. ? min(1.,t/gone) : max(0.,(t-here)/(1.-here));
     float m=t<.5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)/2.;
+    // The ring goes exactly with its portrait.
+    if(cord.w<0.&&heart>=0.) m=heart;
+    // A drawn thread keeps to the view it belongs to and never travels with the camera.
+    float s=drawn ? (cord.z<0. ? 0. : 1.) : m;
+    float reach=cord.w>1.5 ? 1.-run : run;
     // A shoot without a counterpart rides on its bough while it shrinks into it, or grows out of it.
     bool coming=seeds.x<0.,going=seeds.z<0.;
     vec2 a=place(source,lens,coming ? vec2(0.) : sway(armsA,seeds.xy));
@@ -44,7 +51,7 @@ export const vertexShader = `
     vec2 shoot=vec2(0.);
     // Leaves without a counterpart thin out on the way, so they never clump.
     float left=(cord.z<0. ? 1.-m : m)*1.15;
-    float full=drawn ? 1.-smoothstep(left-.15,left,run) : cord.z<=0. ? pow(1.-m,4.) : cord.y<=0. ? pow(m,4.) : 1.;
+    float full=drawn ? 1.-smoothstep(left-.15,left,reach) : cord.z<=0. ? pow(1.-m,4.) : cord.y<=0. ? pow(m,4.) : 1.;
     if(going){
       vec2 root=place(vec3(armsB.xy,source.z),lens,vec2(0.));
       full=pow(1.-m,3.);
@@ -60,8 +67,8 @@ export const vertexShader = `
     vec2 way=mix(lead.xy,lead.zw,m);
     way=length(way)>.001 ? normalize(way) : vec2(1.,0.);
     vec2 travel=b-a;
-    vec2 p=mix(a,b,m)+shoot+vec2(-travel.y,travel.x)*bow*sin(3.14159*m)*(cord.w<0. ? 0. : cord.w-.5);
-    float core=(.5+.35*light)*mix(thick(abs(cord.y),source.z,lens.z),thick(abs(cord.z),goal.z,aim.z),going ? 0. : coming ? 1. : m)*sqrt(full);
+    vec2 p=mix(a,b,s)+shoot+vec2(-travel.y,travel.x)*bow*sin(3.14159*s)*(cord.w<0. ? 0. : cord.w-.5);
+    float core=(.5+.35*light)*mix(thick(abs(cord.y),source.z,lens.z),thick(abs(cord.z),goal.z,aim.z),going ? 0. : coming ? 1. : s)*sqrt(full);
     // The ribbon widens around a lit thread to leave room for its halo.
     float wide=core+light*8.*sqrt(full);
     p+=vec2(way.y,-way.x)*cord.x*wide;

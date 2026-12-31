@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { motion, useReducedMotion } from 'motion/react'
 import {
   memo,
   useCallback,
@@ -222,7 +221,9 @@ const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, 
         <small>
           {years && <span>{years}</span>} <u>Відкрити історію</u>
         </small>
-        <Likeness id={id} photo={photo} />
+        <span className="likeness">
+          <Face id={id} photo={photo} chosen />
+        </span>
       </Link>
     )
   return (
@@ -241,20 +242,6 @@ const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, 
     </button>
   )
 })
-/** The portrait that opens into the person's story. The moving camera must not disturb it. */
-function Likeness({ id, photo }: { id: string; photo: string | undefined }) {
-  const still = useReducedMotion()
-  return (
-    <motion.span
-      className="likeness"
-      {...(still ? {} : { layoutId: 'portrait-' + id, layoutDependency: id })}
-      // On the way back the face itself flies, because the map around it may be small.
-      transition={{ duration: 0 }}
-    >
-      <Face id={id} photo={photo} chosen />
-    </motion.span>
-  )
-}
 /** Shown only when the browser cannot draw the living branches. */
 function PlainThreads({ threads }: { threads: Thread[] }) {
   // One path per dye: a path per thread would make every choice slow.

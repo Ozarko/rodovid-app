@@ -52,9 +52,14 @@ export const spot = (a: Spot, b: Spot, t: number): Spot => [number(a[0], b[0], t
 export const still: Arm = [0, 0, 0, 0]
 /** The cord lies where it lay, but none of it is left: it was drawn out like a thread, or is not drawn in yet. */
 export const drawnOut = (cord: Cord): Cord => ({ ...cord, width: -cord.width })
+/** The order of a drawn thread whose last point is the one that holds. */
+export const backwards = 2
 /** The part of a cord that is still there while it is drawn out. */
-export function rest(cord: Cord, part: number): Cord {
-  const cut = <T>(list: T[]) => list.slice(0, Math.max(2, Math.ceil(list.length * part)))
+export function rest(cord: Cord, part: number, back = false): Cord {
+  const cut = <T>(list: T[]) => {
+    const count = Math.max(2, Math.ceil(list.length * part))
+    return back ? list.slice(-count) : list.slice(0, count)
+  }
   const { points, shade, sway } = cord
   return {
     ...cord,
