@@ -287,7 +287,6 @@ begin
     perform private.tell_event(v_event.id, v_title, v_region);
     v_told := v_event.id;
   end loop;
-
   for v_item in select value from jsonb_array_elements(coalesce(p_changes -> 'addresses', '[]')) loop
     if v_item ->> 'id' is null then
       insert into public.person_addresses(person_id, address, from_date, to_date) values (
