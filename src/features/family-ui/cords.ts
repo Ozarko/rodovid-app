@@ -1,4 +1,5 @@
 import { kinCords, unit } from './branches'
+import { flightTime } from './pace'
 import type { Cord } from './yarn'
 import { pageCords, railCords } from './limbs'
 import type { destination, Network, View } from './scene'
@@ -16,10 +17,10 @@ export function cordsFor(
   return { cords: [...limbs, ...frame], ready: limbs.length > 0 }
 }
 /** Where the newly chosen person stood on the previous cloth. The new cloth has them at its centre. */
-export function shiftOf(next: Network | undefined, old: Network | undefined) {
+export function moveOf(next: Network | undefined, old: Network | undefined) {
   const id = next?.points[0]?.p.id
-  const from = old?.points.find(({ p }) => p.id === id)
-  return [-(from?.x ?? 0) * unit, -(from?.y ?? 0) * unit] as const
+  const { x = 0, y = 0 } = old?.points.find(({ p }) => p.id === id) ?? {}
+  return { shift: [-x * unit, -y * unit] as const, time: flightTime(x, y) }
 }
 /** Whether both cloths are woven around the same person. */
 export const sameHeart = (a: Network | undefined, b: Network | undefined) => a?.points[0]?.p.id === b?.points[0]?.p.id

@@ -2,16 +2,15 @@ import { Link } from '@tanstack/react-router'
 import { motion, useReducedMotion } from 'motion/react'
 import {
   memo,
-  startTransition,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { surfaced, useArrival } from './arrival'
 import type { Thread } from './strand'
 import { useCamera, type Stand } from './camera'
 import { hiddenKin } from './circle'
@@ -76,39 +75,13 @@ function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[]
     [field],
   )
 }
-/** The closest kin come first. The others join while the swallow is landing, so the flight is never held up. */
-function useArrival(points: Point[], grows: boolean) {
-  const [reach, widen] = useState(1)
-  const furthest = Math.max(...points.map(({ generation }) => Math.abs(generation)))
-  useEffect(() => {
-    if (reach >= furthest) return
-    const next = setTimeout(
-      () => {
-        startTransition(() => {
-          widen(reach + 1)
-        })
-      },
-      reach === 1 ? (grows ? 2400 : 900) : 60,
-    )
-    return () => {
-      clearTimeout(next)
-    }
-  }, [reach, furthest, grows])
-  const here = useMemo(() => points.filter(({ generation }) => Math.abs(generation) <= reach), [points, reach])
-  /** Milliseconds until a face surfaces: first the threads arrive, then the people. */
-  const wait = (generation: number) => {
-    if (reach > 1) return 150
-    return grows ? 1700 + Math.abs(generation) * 140 : 350 + Math.abs(generation) * 80
-  }
-  return { here, wait }
-}
 export function MapView({ graph, current, pick, grows, stand }: MapProps) {
   const { circle, network, points } = useMemo(() => sheetOf(graph, current), [graph, current])
   const { field, move, home, show, size } = useCamera(current, points, stand)
   const scene = useContext(SceneContext)
   const life = useLife()
   const { here, wait } = useArrival(points, grows)
-  useGlide(field, points, current.id)
+  useGlide(field, points, here, current.id)
   useLayoutEffect(() => {
     if (field.current) return scene.bind(network, field.current)
   }, [scene, network, field])
@@ -145,6 +118,7 @@ export function MapView({ graph, current, pick, grows, stand }: MapProps) {
                   step={step}
                 />
               ))}
+              <div className="gone" aria-hidden inert />
             </div>
             <Sheet size={size} sky>
               <Courier points={points} id={current.id} />
@@ -201,11 +175,14 @@ function letters(name: string, chosen: boolean) {
 function Person({ point, chosen, wait, ...rest }: PersonProps) {
   // A face surfaces once. Later choices must not replay it.
   const [delay] = useState(wait)
+  const [opens] = useState(chosen)
   const r = radius
   const wide = chosen ? 320 : 164
   return (
     <div
       className="spot"
+      data-opens={opens || undefined}
+      onAnimationEnd={surfaced}
       style={{
         left: point.x - wide / 2,
         top: point.y - r - caption,
@@ -271,7 +248,8 @@ function Likeness({ id, photo }: { id: string; photo: string | undefined }) {
     <motion.span
       className="likeness"
       {...(still ? {} : { layoutId: 'portrait-' + id, layoutDependency: id })}
-      transition={{ duration: 0.9, ease: [0.3, 0, 0, 1] }}
+      // On the way back the face itself flies, because the map around it may be small.
+      transition={{ duration: 0 }}
     >
       <Face id={id} photo={photo} chosen />
     </motion.span>

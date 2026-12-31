@@ -181,7 +181,7 @@ body .folio .memory:has(.explore) {
     max-width: none;
     overflow: visible;
     white-space: nowrap;
-    font-size: calc(15px / var(--zoom, 1));
+    font-size: max(var(--letters), calc(15px / var(--zoom, 1)));
     opacity: 1;
   }
   [data-far] .spot:has(:hover, :focus-visible) {
@@ -428,16 +428,39 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
   .folio .memory .explore {
     .spot,
     :is(.era, .controls, .tools) {
-      animation: surface 700ms 1100ms both linear;
+      animation: surface 600ms 1100ms both var(--settle);
     }
-    [data-sew] path {
-      animation: sew 220ms calc(var(--ring) * 48ms) both linear;
+    &:not([data-near]) [data-opens] [data-sew] path {
+      animation: sew 220ms calc(var(--ring) * 48ms) both ease-out;
     }
   }
   /* Back from a story the tools are at hand at once. */
   .folio .memory .explore[data-near] :is(.era, .controls, .tools) {
     animation-duration: 300ms;
     animation-delay: 150ms;
+  }
+  /* A face comes up from the cloth and does not only grow clearer. */
+  .folio .memory .explore .spot {
+    animation-name: emerge;
+    transform-origin: 50% calc(100% - 52px);
+  }
+  /* The portrait comes back by itself, so only the words around it have to come up. */
+  .folio .memory .explore[data-near] .spot[data-opens] {
+    animation: none;
+    b,
+    small,
+    .face {
+      animation: surface 400ms 400ms both var(--settle);
+    }
+  }
+  .folio .memory .explore .gone * {
+    animation: none;
+  }
+  @keyframes emerge {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
   }
   @keyframes surface {
     from {
@@ -473,5 +496,47 @@ body:has(.wood canvas[data-renderer]:not([data-renderer='static'], [data-lost='t
     .active-thread {
       visibility: hidden;
     }
+  }
+}
+
+/* What is left of the last page while it fades. It lies over the new one and answers to nothing. */
+.folio.afterimage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+  background: none;
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  > .memory {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  .explore,
+  .story {
+    position: absolute;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    clip-path: inset(64px 0 0);
+  }
+  .explore::after {
+    content: none;
+  }
+  .story > * {
+    position: absolute;
+    box-sizing: border-box;
+    margin: 0;
   }
 }

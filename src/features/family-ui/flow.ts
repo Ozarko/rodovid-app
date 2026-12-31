@@ -2,11 +2,12 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vect
 
 import { match } from './graft.ts'
 import { weave } from './sew.ts'
-import { fragmentShader, spread, vertexShader } from './wind.ts'
+import { fragmentShader, parting, spread, vertexShader } from './wind.ts'
 import {
   along,
   fixed,
   isFurled,
+  rest,
   number,
   page,
   spot,
@@ -28,8 +29,14 @@ export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 /** How far one cord has travelled. Cords leave one after another when the flight is staggered. */
 const travelled = (t: number, order: number, stagger: number) =>
-  ease(clamp((t - order * spread * stagger) / (1 - spread * stagger)))
+  ease(clamp((t - Math.max(0, order) * spread * stagger) / (1 - spread * stagger)))
 
+/** What is seen of a thread that is drawn out or in. */
+function parted({ from, to }: Pair, t: number) {
+  if (to.width < 0) return rest(from, 1 - ease(clamp(t / (from.sway ? parting.fall : parting.out))))
+  const begin = to.sway ? parting.bud : parting.in
+  return rest(to, ease(clamp((t - begin) / (1 - begin))))
+}
 const near = (a: Spot | undefined, b: Spot | undefined) =>
   Math.hypot((a?.[0] ?? NaN) - (b?.[0] ?? NaN), (a?.[1] ?? NaN) - (b?.[1] ?? NaN)) < 0.5
 /** Whether two cords look the same, so there is nothing to redraw. */
@@ -94,6 +101,7 @@ export class Flow {
     }
     return this.pairs.map(({ from, to, order }, i) => {
       const m = travelled(morph.value, order ?? i / Math.max(1, this.pairs.length - 1), stagger.value)
+      if (to.width < 0 || from.width < 0) return parted({ from, to }, morph.value)
       // World cords that share one view can be mixed as they are.
       const same = from.space === to.space && (from.space !== world || lens.value.equals(aim.value))
       const count = Math.max(2, from.points.length, to.points.length)
@@ -126,14 +134,20 @@ export class Flow {
     this.uniforms.morph.value = 1
     this.mesh.visible = false
   }
+  /** The ring sets off from the place on the screen where its portrait does, whatever the camera does meanwhile. */
+  pinned(cord: Cord): Cord {
+    const { x, y, z } = this.uniforms.lens.value
+    const points = cord.points.map(([px, py]): Spot => [(px - x) * z, (py - y) * z])
+    return { ...cord, points, width: cord.width * z, space: fixed }
+  }
   /** Sends the cords to new places. `shift` keeps world cords in step with people who glide. */
   to(cords: Cord[], { now, span, flowing, shift }: { now: number; span: number; flowing: boolean; shift?: Spot }) {
     const [dx, dy] = shift ?? [0, 0]
-    const before = this.seen().map((cord) =>
-      cord.space === world && (dx || dy)
-        ? { ...cord, points: cord.points.map(([x, y]): Spot => [x + dx, y + dy]) }
-        : cord,
-    )
+    const before = this.seen().map((cord) => {
+      if (cord.space !== world) return cord
+      if (flowing && cord.heart) return this.pinned(cord)
+      return dx || dy ? { ...cord, points: cord.points.map(([x, y]): Spot => [x + dx, y + dy]) } : cord
+    })
     this.start = now
     this.span = span
     this.uniforms.stagger.value = flowing ? 1 : 0

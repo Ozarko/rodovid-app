@@ -38,7 +38,7 @@ function ring(face: Element | null, down: number, colors: string[]): Cord[] {
     const a = (i / 48) * Math.PI * 2 + Math.PI
     return [box.left + box.width / 2 + r * Math.cos(a), box.top + down + box.height / 2 + r * Math.sin(a)]
   })
-  return cord(circle, { key: 'ring', space: page, colors })
+  return cord(circle, { key: 'ring', space: page, colors }).map((thread) => ({ ...thread, heart: true }))
 }
 /** Where the menu ends, or the top of the window when there is none. */
 export const menuEdge = () => document.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0

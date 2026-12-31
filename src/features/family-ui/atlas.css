@@ -397,7 +397,7 @@ body:has(.folio .memory),
   initial-value: 1;
 }
 @media (min-width:781px) and (prefers-reduced-motion: no-preference) {
-  .wood[data-cover="false"] { animation: unveil 900ms linear }
+  .wood[data-cover="false"] { animation: unveil 900ms cubic-bezier(0.4, 0, 0.2, 1) }
 }
 @keyframes unveil {
   from, to {
@@ -455,7 +455,7 @@ body:has(.folio .memory),
 .folio .memory:is(:focus, :focus-visible) { outline:none }
 body:has(.wood canvas[data-scene="canopy"]) .folio .memory:not(.cover) { min-height:100svh }
 /* Only the sign-in needs paper behind it. It dissolves, so the tree never blinks on the way in. */
-.folio .memory:not(.cover) { transition: background-color 700ms linear }
+.folio .memory:not(.cover) { transition: background-color 600ms cubic-bezier(0.4, 0, 0.2, 1) }
 .folio .memory:not(.cover):has(.login) {
  background-color: color-mix(in srgb, var(--paper) 93%, transparent);
 }
@@ -499,7 +499,7 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
     animation: appear 300ms 1200ms both;
   }
   .folio .memory .rail {
-    animation: appear 600ms both;
+    animation: appear 500ms both cubic-bezier(0.2, 0, 0, 1);
   }
   @keyframes appear {
     from {

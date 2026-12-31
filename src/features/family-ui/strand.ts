@@ -13,6 +13,8 @@ export interface Thread {
   root?: boolean
   /** Where a twig sits, so that it can travel with its bough. */
   perch?: Perch
+  /** The ring around the chosen person. */
+  heart?: boolean
   /** Threads that touch the chosen person. */
   lit: boolean
 }

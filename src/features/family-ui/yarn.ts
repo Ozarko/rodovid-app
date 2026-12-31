@@ -28,6 +28,8 @@ export interface Cord {
   perch?: Perch | undefined
   /** This end is only a point on a bough. The other end shrinks into its own place on the bough, given here. */
   bud?: Spot | undefined
+  /** The ring around the portrait that opens a story. It stays with the portrait on the way. */
+  heart?: boolean | undefined
 }
 export interface Pair {
   from: Cord
@@ -48,7 +50,21 @@ export function step<T>(list: readonly T[], i: number, count: number, mix: (a: T
 export const number = (a: number, b: number, t: number) => a + (b - a) * t
 export const spot = (a: Spot, b: Spot, t: number): Spot => [number(a[0], b[0], t), number(a[1], b[1], t)]
 export const still: Arm = [0, 0, 0, 0]
-export const isFurled = ({ points }: Cord) => points.every(([x, y]) => x === points[0]?.[0] && y === points[0][1])
+/** The cord lies where it lay, but none of it is left: it was drawn out like a thread, or is not drawn in yet. */
+export const drawnOut = (cord: Cord): Cord => ({ ...cord, width: -cord.width })
+/** The part of a cord that is still there while it is drawn out. */
+export function rest(cord: Cord, part: number): Cord {
+  const cut = <T>(list: T[]) => list.slice(0, Math.max(2, Math.ceil(list.length * part)))
+  const { points, shade, sway } = cord
+  return {
+    ...cord,
+    points: cut(points),
+    ...(shade && { shade: cut(shade) }),
+    ...(sway && { sway: { ...sway, arms: cut(sway.arms) } }),
+  }
+}
+export const isFurled = ({ points, width }: Cord) =>
+  width < 0 || points.every(([x, y]) => x === points[0]?.[0] && y === points[0][1])
 /** The whole cord drawn into one point. */
 export const furled = (cord: Cord, at: Spot = cord.points[0] ?? [0, 0], sway = cord.sway): Cord => ({
   ...cord,

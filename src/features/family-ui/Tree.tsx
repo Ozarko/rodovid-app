@@ -8,6 +8,8 @@ import type { Graph, Node } from './graph'
 import { MapView } from './Map'
 import { Face } from './Face'
 import { useLife } from './lives'
+import { useForesight } from './record'
+import { hero, together } from './pace'
 import { usePlace } from './Return'
 import { SceneContext } from './Wood'
 import './cloth.css'
@@ -29,6 +31,7 @@ function Explorer({ graph, initial }: { graph: Graph; initial: string | null }) 
   const { chosen: id, pick: set, standAt } = usePlace(selection, grows)
   // Without a linked profile the tree still opens, on its best connected person.
   const current = focus(graph, id) ?? heart(graph)
+  useForesight(current)
   return (
     <div className="explore" data-near={!grows || undefined}>
       <h1>Родинне дерево</h1>
@@ -129,7 +132,7 @@ export function Portrait({ person }: { person: Node }) {
     <motion.span
       aria-hidden
       {...(still ? {} : { layoutId: 'portrait-' + person.id })}
-      transition={{ duration: 0.9, ease: [0.3, 0, 0, 1] }}
+      transition={{ duration: hero, ease: together }}
     >
       <Face id={person.id} photo={useLife()(person.id).photo} />
     </motion.span>

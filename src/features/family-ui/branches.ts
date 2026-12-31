@@ -124,8 +124,9 @@ const scaled = ({ arms, seeds }: Sway): Sway => ({
 })
 /** Family threads on the shared layer. */
 export function kinCords(network: Network): Cord[] {
-  return (network.threads ?? boughs(network)).map(({ key, points, color, width, sway, root, perch }) => ({
+  return (network.threads ?? boughs(network)).map(({ key, points, color, width, sway, root, perch, heart }) => ({
     key,
+    heart,
     root,
     perch,
     points: points.map(([x, y]) => [origin[0] + x * unit, origin[1] + y * unit] as const),

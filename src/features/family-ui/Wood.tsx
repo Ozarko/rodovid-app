@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { useLocation } from '@tanstack/react-router'
+import { useAfterimage } from './afterimage'
 import { Swallow } from './Swallow'
 import { controller } from './scene'
 import './atlas.css'
@@ -36,6 +37,7 @@ export function World({ children }: { children: ReactNode }) {
     if (host.current) host.current.dataset.cover = String(path === '/')
     scene.route(path)
   }, [scene, path])
+  useAfterimage(path)
   useEffect(() => {
     let closed = false,
       stop: (() => void) | undefined

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Face } from './Face'
 import type { Graph, Node } from './graph'
 import { useLife } from './lives'
+import { hero, together } from './pace'
 import { AddRelative } from './RelativeDoor'
 import { siblings, useStroll } from './stroll'
 import { Waiting } from './Waiting'
@@ -66,7 +67,7 @@ function Faces({ graph, ids, page, walk: { met, stays, stroll } }: FacesProps) {
               <motion.span
                 className="moving"
                 {...(still ? {} : { layoutId: 'portrait-' + id, layoutDependency: page })}
-                transition={{ duration: 0.9, ease: [0.3, 0, 0, 1] }}
+                transition={{ duration: hero, ease: together }}
               >
                 <Face id={id} photo={photo} past={past} />
               </motion.span>

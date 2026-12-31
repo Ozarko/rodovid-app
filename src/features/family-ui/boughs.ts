@@ -234,6 +234,7 @@ class Grove {
         color,
         width: 0.8 + random() * 0.6,
         lit,
+        heart: point === this.chosen,
       })
     }
   }

@@ -2,6 +2,8 @@ import { air } from './sway.ts'
 
 /** How long the last cord of a staggered flight waits, as a part of the flight. */
 export const spread = 0.35
+/** On one cloth the old threads are out of the way by the time the new ones are seen. Leaves fall first and grow last. */
+export const parting = { out: 0.55, in: 0.3, fall: 0.3, bud: 0.55 }
 export const vertexShader = `
   attribute vec3 source,goal,dyeA,dyeB;
   attribute vec4 lead,cord;
@@ -28,7 +30,12 @@ export const vertexShader = `
       float off=(run-embers[i].y)/.24;
       light=max(light,embers[i].z*exp(-off*off));
     }
-    float t=clamp((morph-cord.w*${String(spread)}*stagger)/(1.-${String(spread)}*stagger),0.,1.);
+    float t=clamp((morph-max(cord.w,0.)*${String(spread)}*stagger)/(1.-${String(spread)}*stagger),0.,1.);
+    // A thread that is drawn out stays where it lies and grows shorter from its far end.
+    bool drawn=cord.y<0.||cord.z<0.;
+    bool leafy=seeds.x!=0.||seeds.z!=0.;
+    float gone=leafy ? ${String(parting.fall)} : ${String(parting.out)},here=leafy ? ${String(parting.bud)} : ${String(parting.in)};
+    if(drawn) t=cord.z<0. ? min(1.,t/gone) : max(0.,(t-here)/(1.-here));
     float m=t<.5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)/2.;
     // A shoot without a counterpart rides on its bough while it shrinks into it, or grows out of it.
     bool coming=seeds.x<0.,going=seeds.z<0.;
@@ -36,7 +43,8 @@ export const vertexShader = `
     vec2 b=place(goal,aim,going ? vec2(0.) : sway(armsB,seeds.zw));
     vec2 shoot=vec2(0.);
     // Leaves without a counterpart thin out on the way, so they never clump.
-    float full=cord.z<=0. ? pow(1.-m,4.) : cord.y<=0. ? pow(m,4.) : 1.;
+    float left=(cord.z<0. ? 1.-m : m)*1.15;
+    float full=drawn ? 1.-smoothstep(left-.15,left,run) : cord.z<=0. ? pow(1.-m,4.) : cord.y<=0. ? pow(m,4.) : 1.;
     if(going){
       vec2 root=place(vec3(armsB.xy,source.z),lens,vec2(0.));
       full=pow(1.-m,3.);
@@ -52,8 +60,8 @@ export const vertexShader = `
     vec2 way=mix(lead.xy,lead.zw,m);
     way=length(way)>.001 ? normalize(way) : vec2(1.,0.);
     vec2 travel=b-a;
-    vec2 p=mix(a,b,m)+shoot+vec2(-travel.y,travel.x)*bow*sin(3.14159*m)*(cord.w-.5);
-    float core=(.5+.35*light)*mix(thick(cord.y,source.z,lens.z),thick(cord.z,goal.z,aim.z),going ? 0. : coming ? 1. : m)*sqrt(full);
+    vec2 p=mix(a,b,m)+shoot+vec2(-travel.y,travel.x)*bow*sin(3.14159*m)*(cord.w<0. ? 0. : cord.w-.5);
+    float core=(.5+.35*light)*mix(thick(abs(cord.y),source.z,lens.z),thick(abs(cord.z),goal.z,aim.z),going ? 0. : coming ? 1. : m)*sqrt(full);
     // The ribbon widens around a lit thread to leave room for its halo.
     float wide=core+light*8.*sqrt(full);
     p+=vec2(way.y,-way.x)*cord.x*wide;

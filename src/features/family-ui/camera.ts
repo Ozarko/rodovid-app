@@ -3,6 +3,7 @@ import { useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState
 import { useReducedMotion } from 'motion/react'
 import type { Node } from './graph'
 import type { Point } from './layout'
+import { flightTime } from './pace'
 import { useTravel } from './travel'
 
 type Transform = typeof zoomIdentity
@@ -10,9 +11,6 @@ type Transform = typeof zoomIdentity
 export const legible = 0.5
 const reading = 0.86
 
-export function flightTime(dx: number, dy: number) {
-  return 1000 + Math.min(700, Math.hypot(dx, dy) * 0.5)
-}
 function useSize(field: React.RefObject<HTMLDivElement | null>) {
   const [size, resize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -59,6 +57,10 @@ function portrait({ w, h }: { w: number; h: number }, zoom = 0): Frame {
   return { k, x: 0, y: lift / k }
 }
 type Go = (target: Transform, duration: number) => void
+/** The one name that is read from afar keeps its size all the way, not only when the camera has stopped. */
+function magnify(people: HTMLElement, k: number) {
+  if (k < legible) people.querySelector<HTMLElement>('[aria-current]')?.style.setProperty('--zoom', String(k))
+}
 
 /** The field is a point in the middle of the screen, so everything is measured from there. */
 function extent(this: HTMLDivElement): [[number, number], [number, number]] {
@@ -103,6 +105,7 @@ function useLens(field: React.RefObject<HTMLDivElement | null>, leave: (camera: 
           zoom = k
           people.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0) scale(${String(k)})`
           people.dataset.moving = ''
+          magnify(people, k)
         }
         window.clearTimeout(rest)
         rest = window.setTimeout(settle, 160)
@@ -176,7 +179,7 @@ export function useCamera(current: Node, points: Point[], { start, leave }: Stan
     if (field.current) go(place({ k: Math.max(reading, zoomTransform(field.current).k), x, y }), 520)
   }
   function home() {
-    go(place(all), 1100)
+    go(place(all), 900)
   }
   return { field, move, home, show, size }
 }

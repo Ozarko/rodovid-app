@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { founded } from './chapters'
 import type { Graph, Node } from './graph'
 import { useMember } from './member'
@@ -17,6 +17,21 @@ export function useRecord(person: Node) {
   const families = useMemo(() => founded(person), [person])
   const { data, isError } = useQuery(recordOf(userId, person.id, families))
   return { data, isError, families }
+}
+/** Reads the story of whoever stands chosen, so its page opens whole and no thread has to move over the words. */
+export function useForesight(person: Node | undefined) {
+  const { userId } = useMember()
+  const cache = useQueryClient()
+  useEffect(() => {
+    if (!person) return
+    const soon = setTimeout(() => {
+      // If this fails, the page itself asks again and tells about it.
+      cache.query(recordOf(userId, person.id, founded(person))).catch(() => undefined)
+    }, 700)
+    return () => {
+      clearTimeout(soon)
+    }
+  }, [cache, userId, person])
 }
 /** The other founder of a family. */
 export function partnerIn(graph: Graph, person: Node, family: string | null) {

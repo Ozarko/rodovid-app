@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { circleOf, hiddenKin, roomy } from '../src/features/family-ui/circle.ts'
 import { match } from '../src/features/family-ui/graft.ts'
-import { world, type Cord } from '../src/features/family-ui/yarn.ts'
+import { isFurled, world, type Cord } from '../src/features/family-ui/yarn.ts'
 import { graphOf, heart, kinHint, type Graph } from '../src/features/family-ui/graph.ts'
 import { livesOf, photoOf, yearOf, yearsOf } from '../src/features/family-ui/life.ts'
 import { beside, layout, radius, row } from '../src/features/family-ui/layout.ts'
@@ -215,13 +215,12 @@ void test('no thread appears or vanishes on its own between two pages', () => {
     assert.deepEqual(new Set(pairs.map(({ from }) => from.key)), new Set(before.map(({ key }) => key)))
     assert.deepEqual(new Set(pairs.map(({ to }) => to.key)), new Set(after.map(({ key }) => key)))
   }
-  // Within one cloth a thread follows its own people, and a new one grows from its end.
+  // Within one cloth a thread follows its own people. The others are drawn in and out where they lie.
   const pairs = match([cord('a', 0), cord('b', 1)], [cord('b', 7), cord('c', 8)], false)
   assert.deepEqual(pairs.map(({ from, to }) => from.key + to.key).sort(), ['aa', 'bb', 'cc'])
-  assert.deepEqual(pairs.find(({ to }) => to.key === 'c')?.from.points, [
-    [8, 0],
-    [8, 0],
-  ])
+  const fresh = pairs.find(({ to }) => to.key === 'c')
+  assert.deepEqual(fresh?.from.points, fresh?.to.points)
+  assert.ok(fresh && isFurled(fresh.from) && !isFurled(fresh.to))
 })
 
 void test('twigs of the first tree travel on their boughs into the family', () => {

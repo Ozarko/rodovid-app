@@ -1,4 +1,4 @@
-import { along, furled, spot, world, type Cord, type Pair, type Spot } from './yarn.ts'
+import { along, drawnOut, furled, spot, world, type Cord, type Pair, type Spot } from './yarn.ts'
 
 const nothing: Cord = { key: '', points: [[0, 0]], color: '#000', width: 0, space: world }
 const pick = (cords: Cord[], i: number, count: number) => cords[Math.floor((i * cords.length) / count)] ?? nothing
@@ -17,6 +17,24 @@ function mate(before: Cord[], after: Cord[]): Pair[] {
     to: pick(b, i, count),
     order: Math.abs((2 * i) / Math.max(1, count - 1) - 1),
   }))
+}
+
+/** The order of a ring that goes with its portrait: it leaves first and takes the straight way. */
+export const ahead = -1
+/** Where on its circle a ring begins. */
+function begins({ points }: Cord) {
+  const mean = (axis: 0 | 1) => points.reduce((sum, point) => sum + point[axis], 0) / points.length
+  const [x, y] = points[0] ?? [0, 0]
+  return Math.atan2(y - mean(1), x - mean(0))
+}
+/** Turns a ring until it begins on the same side as the other one, or it would crumple halfway. */
+function turned(ring: Cord, like: Cord): Cord {
+  const open = ring.points.slice(0, -1)
+  const by = Math.round(((begins(like) - begins(ring)) / (Math.PI * 2)) * open.length)
+  const first = ((by % open.length) + open.length) % open.length
+  if (!first) return ring
+  const points = [...open.slice(first), ...open.slice(0, first)]
+  return { ...ring, points: [...points, ...points.slice(0, 1)] }
 }
 
 type End = 'from' | 'to'
@@ -128,15 +146,24 @@ export function match(before: Cord[], after: Cord[], flowing: boolean): Pair[] {
   const loose = before.filter(({ key }) => !kept.has(key))
   const fresh = after.filter(({ key }) => !kept.has(key))
   if (!flowing || !loose.length || !fresh.length) {
-    const leaving = loose.map((from) => ({ from, to: furled(from) }))
-    return [...leaving, ...fresh.map((to) => ({ from: furled(to), to })), ...stay]
+    // On one cloth the camera carries the eye, so a thread is drawn out where it lies and never crumples.
+    const leaving = loose.map((from) => ({ from, to: drawnOut(from) }))
+    return [...leaving, ...fresh.map((to) => ({ from: drawnOut(to), to })), ...stay]
   }
   // Roots stay roots where both trees have them, and the lines under the menu draw themselves.
   const rooted = loose.some(({ root }) => root) && fresh.some(({ root }) => root)
-  const part = ({ key, root }: Cord) => (/^(rail|open)\|/.test(key) ? 'line' : rooted && root ? 'root' : 'bough')
+  const crowned = loose.some(({ heart }) => heart) && fresh.some(({ heart }) => heart)
+  const part = ({ key, root, heart }: Cord) => {
+    if (crowned && heart) return 'heart'
+    return /^(rail|open)\|/.test(key) ? 'line' : rooted && root ? 'root' : 'bough'
+  }
   const mains = (['root', 'bough', 'line'] as const).flatMap((group) => {
     const own = (cord: Cord) => !cord.perch && part(cord) === group
     return mate(loose.filter(own), fresh.filter(own))
   })
-  return [...graft(loose, fresh, mains), ...mains, ...stay]
+  const own = (cord: Cord) => part(cord) === 'heart'
+  const ring = crowned
+    ? mate(loose.filter(own), fresh.filter(own)).map(({ from, to }) => ({ from: turned(from, to), to, order: ahead }))
+    : []
+  return [...ring, ...graft(loose, fresh, mains), ...mains, ...stay]
 }

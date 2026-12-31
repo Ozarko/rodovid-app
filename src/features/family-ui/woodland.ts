@@ -4,7 +4,7 @@ import { afterPaint, destination, keepUp, level, listen, watchPage, type View, t
 import { crownCords, discard, refit, setup } from './branches'
 import { Flow, type Sight } from './flow'
 import type { Cord } from './yarn'
-import { cordsFor, sameHeart, shiftOf } from './cords'
+import { cordsFor, moveOf, sameHeart } from './cords'
 import { menuEdge, textEdge } from './limbs'
 import { between, target, type Eye, type Lens } from './lens'
 import { far, look, nestIn, recede, seat, veil, windowOf } from './depth'
@@ -231,10 +231,10 @@ class Woodland {
     this.way.depart(now, { lens: this.current, eye: this.eye }, this.mode === 'canopy')
   }
   send(cords: Cord[], now: number, flowing: boolean) {
-    const { network } = this.view
-    const span = flowing ? this.way.span : 800
-    this.flow.to(cords, { now, flowing, span: this.instant() ? 0 : span, shift: shiftOf(network, this.beam.network) })
-    this.beam.follow(network, now + span)
+    const { shift, time } = moveOf(this.view.network, this.beam.network)
+    const span = this.instant() ? 0 : flowing ? this.way.span : time
+    this.flow.to(cords, { now, flowing, span, shift })
+    this.beam.follow(this.view.network, now + span)
   }
   /** The page changed under the threads: data arrived, a font loaded, the window was resized. */
   settle = () => {

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { flightTime } from './camera'
+import { flightTime } from './pace'
 import { Keeper } from './keeper'
 import type { Point } from './layout'
 import { drawn } from './stance'
