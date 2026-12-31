@@ -40,6 +40,8 @@ function ring(face: Element | null, down: number, colors: string[]): Cord[] {
   })
   return cord(circle, { key: 'ring', space: page, colors })
 }
+/** Where the menu ends, or the top of the window when there is none. */
+export const menuEdge = () => document.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0
 /** Right edge of the headings and their column. */
 export function textEdge() {
   const frame = document.querySelector('main [data-frame]')
@@ -53,7 +55,7 @@ function headings(root: ParentNode) {
 /** Where the trunk starts: at the portrait, or at the thread under the menu. */
 function rootOf(root: ParentNode, x: number): Spot[] {
   const face = root.querySelector('main .identity .face')?.getBoundingClientRect()
-  if (!face?.width) return [[x, (root.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0) + 1]]
+  if (!face?.width) return [[x, menuEdge() + 1]]
   const top = face.top + scrollY + face.height / 2
   const turn = Array.from({ length: 9 }, (_, i): Spot => {
     const a = (i / 8) * (Math.PI / 2)

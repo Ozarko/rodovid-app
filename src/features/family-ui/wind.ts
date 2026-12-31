@@ -12,6 +12,7 @@ export const vertexShader = `
   uniform vec2 size;
   uniform vec3 embers[4];
   varying vec3 dye,rim;
+  varying vec2 fall;
   ${air}
   vec2 place(vec3 p,vec3 eye,vec2 free){
     return p.z<.5 ? (p.xy+free-eye.xy)*eye.z : p.xy-vec2(0.,p.z>1.5 ? scroll : 0.);
@@ -58,11 +59,17 @@ export const vertexShader = `
     p+=vec2(way.y,-way.x)*cord.x*wide;
     rim=vec3(cord.x*wide,core,light);
     dye=mix(mix(dyeA,dyeB,m),vec3(.96,.34,.06),light);
+    // How low the point lies, and whether it belongs to the tree and not to the page.
+    fall=vec2(p.y,max(source.z,goal.z));
     gl_Position=vec4(p/size*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
   }`
 export const fragmentShader = `
+  uniform float eaves;
   varying vec3 dye,rim;
+  varying vec2 fall;
   void main(){
+    // The tree ends at the thread under the menu.
+    if(fall.y<.5&&fall.x<eaves) discard;
     float off=abs(rim.x)-rim.y;
     float thread=1.-smoothstep(-.4,.6,off);
     float halo=.42*rim.z*pow(clamp(1.-off/(8.*rim.z+.001),0.,1.),2.);

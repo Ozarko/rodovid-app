@@ -159,6 +159,8 @@ export class Flow {
     /** The view at the end of the flight: threads head straight for their people. */
     aim: { value: new Vector3(0, 0, 1) },
     size: { value: new Vector2(1, 1) },
+    /** Where the menu ends. Branches are not drawn above it. */
+    eaves: { value: 0 },
   }
   readonly mesh = new Mesh(
     new BufferGeometry(),

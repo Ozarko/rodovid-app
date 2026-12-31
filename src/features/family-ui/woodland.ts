@@ -5,7 +5,7 @@ import { crownCords, discard, refit, setup } from './branches'
 import { Flow, type Sight } from './flow'
 import type { Cord } from './yarn'
 import { cordsFor, sameHeart, shiftOf } from './cords'
-import { textEdge } from './limbs'
+import { menuEdge, textEdge } from './limbs'
 import { between, target, type Eye, type Lens } from './lens'
 import { far, look, nestIn, recede, seat, veil, windowOf } from './depth'
 import { Beam, Embers } from './light'
@@ -214,6 +214,7 @@ class Woodland {
     if (!this.w || this.idle()) return
     const now = performance.now()
     this.clear = textEdge()
+    this.flow.uniforms.eaves.value = menuEdge()
     const { cords, ready } = cordsFor(this.mode, this.view, { crown: this.crown, width: this.w })
     const { way, flow } = this
     if (way.waits(now, ready)) return
@@ -234,8 +235,7 @@ class Woodland {
   send(cords: Cord[], now: number, flowing: boolean) {
     const { network } = this.view
     const span = flowing ? this.way.span : 800
-    const shift = shiftOf(network, this.beam.network)
-    this.flow.to(cords, { now, flowing, shift, span: this.instant() ? 0 : span })
+    this.flow.to(cords, { now, flowing, span: this.instant() ? 0 : span, shift: shiftOf(network, this.beam.network) })
     this.beam.follow(network, now + span)
   }
   /** The page changed under the threads: data arrived, a font loaded, the window was resized. */
