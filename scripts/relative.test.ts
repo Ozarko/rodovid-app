@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { relativeFrom } from '../src/features/family-ui/draft.ts'
 import { graphOf } from '../src/features/family-ui/graph.ts'
-import { alike, tiesOf } from '../src/features/family-ui/houses.ts'
+import { alike, birthOf, likelyParent, otherParents, tiesOf } from '../src/features/family-ui/houses.ts'
 
 type Row = [family: string, person: string, role: string]
 const treeOf = (names: Record<string, string>, rows: Row[]) =>
@@ -73,13 +73,50 @@ void test('someone without any ties can be given everyone but siblings', () => {
   assert.deepEqual(labels, ['Батько', 'Мати', 'Чоловік', 'Дружина', 'Син', 'Донька'])
   for (const label of labels) assert.equal(into(label)?.length, 1, label)
 })
-void test('a child may join each family of the person, or a new one', () => {
-  const { into } = offered('petro', [['later', 'petro', 'husband']])
-  assert.deepEqual(
-    into('Син')?.map(({ id }) => id),
-    ['new', 'later', undefined],
-  )
-  assert.equal(into('Син')?.[0]?.label, 'Вигадка Петро і Казка Марія')
+const sexes: Record<string, string> = { ivan: 'M', olha: 'F', petro: 'M', maria: 'F', lev: 'M' }
+/** The same tree with the sex written down for everyone but Nadia. */
+function kin(more: Row[] = [], base = rows) {
+  const graph = treeOf(names, [...base, ...more])
+  for (const [id, sex] of Object.entries(sexes)) Object.assign(graph.get(id) ?? {}, { sex })
+  const one = (id: string) => {
+    const node = graph.get(id)
+    assert.ok(node)
+    return node
+  }
+  return { graph, one }
+}
+void test('the other parent has the other place, and someone of unknown sex may be anyone', () => {
+  const { graph, one } = kin()
+  const ids = (id: string) => otherParents(graph, one(id)).map((node) => node.id)
+  assert.deepEqual(ids('petro'), ['maria', 'nadia'])
+  assert.deepEqual(ids('maria'), ['ivan', 'petro', 'nadia'])
+  const { graph: later, one: of } = kin([['far', 'nadia', 'wife']])
+  assert.ok(!otherParents(later, of('maria')).some(({ id }) => id === 'nadia'))
+})
+void test('the only partner is chosen in advance, and one of two is not', () => {
+  const { graph, one } = kin()
+  assert.equal(likelyParent(graph, one('petro'))?.id, 'maria')
+  assert.equal(likelyParent(graph, one('lev')), undefined)
+  const twice = kin([
+    ['later', 'petro', 'husband'],
+    ['later', 'nadia', 'wife'],
+  ])
+  assert.equal(likelyParent(twice.graph, twice.one('petro')), undefined)
+})
+void test('a child joins the family of both parents, or brings them together', () => {
+  const { graph, one } = kin()
+  assert.deepEqual(birthOf(one('petro'), one('maria'), graph), { family_id: 'new' })
+  assert.deepEqual(birthOf(one('petro'), one('nadia'), graph), { partner_id: 'nadia' })
+  assert.deepEqual(birthOf(one('petro'), undefined, graph), { family_id: undefined })
+})
+void test('without the other parent a child joins the only family of one parent', () => {
+  const lone = kin([['later', 'petro', 'husband']])
+  assert.deepEqual(birthOf(lone.one('petro'), undefined, lone.graph), { family_id: 'later' })
+  const two = kin([
+    ['later', 'petro', 'husband'],
+    ['last', 'petro', 'husband'],
+  ])
+  assert.deepEqual(birthOf(two.one('petro'), undefined, two.graph), { family_id: undefined })
 })
 void test('a partner is offered only the families where the place is free', () => {
   const single: Row[] = [

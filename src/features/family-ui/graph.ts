@@ -1,6 +1,8 @@
 export interface Person {
   id: string
   display_name: string
+  /** M or F, if anybody wrote it down. */
+  sex?: string | null
 }
 interface Member {
   family_id: string

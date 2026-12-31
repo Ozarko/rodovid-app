@@ -53,6 +53,40 @@ function marriages(own: House[], person: Node, at: Place) {
     { id: undefined, label: 'Без спільних дітей у дереві' },
   ]
 }
+/** The place of a person in a family: by the sex, or by the families they founded when nobody wrote it down. */
+export function placeOf({ sex, founded }: Node): Place | undefined {
+  if (sex === 'M') return 'husband'
+  if (sex === 'F') return 'wife'
+  const places = new Set(founded.values())
+  return places.size === 1 ? [...places][0] : undefined
+}
+/** Who may be the other parent of a child. Someone without a known place may be anyone. */
+export function otherParents(graph: Graph, person: Node) {
+  const at = across[placeOf(person) ?? 'husband']
+  return [...graph.values()].filter(
+    (one) =>
+      one !== person &&
+      (placeOf(one) ?? at) === at &&
+      !person.parents.has(one.id) &&
+      !person.children.has(one.id),
+  )
+}
+/** The only partner is the likely other parent. Of several nobody is chosen in advance. */
+export function likelyParent(graph: Graph, person: Node) {
+  const [one, more] = otherParents(graph, person).filter(({ id }) => person.partners.has(id))
+  return more ? undefined : one
+}
+/** The family a child of these two joins. Without a common one the archive makes a new family. */
+export function birthOf(person: Node, other: Node | undefined, graph: Graph) {
+  const { own } = housesOf(graph, person)
+  if (other) {
+    const shared = own.find(({ id }) => other.founded.has(id))
+    return shared ? { family_id: shared.id } : { partner_id: other.id }
+  }
+  // Children whose other parent is unknown already stand in one family. Of several nobody can tell which.
+  const [one, more] = own.filter(({ husband, wife }) => !husband || !wife)
+  return { family_id: more ? undefined : one?.id }
+}
 /** Everyone who can still be added next to a person. A father who is known is not offered again. */
 export function tiesOf(graph: Graph, person: Node): Tie[] {
   const { own, born } = housesOf(graph, person)
@@ -66,13 +100,8 @@ export function tiesOf(graph: Graph, person: Node): Tie[] {
             label: names([house[across[at]]]) || 'Ще не записано',
           }))
       : [{ id: undefined, label: 'Ще не записано' }]
-  const child = [
-    ...own.map((house) => ({ id: house.id, label: parents(house) })),
-    {
-      id: undefined,
-      label: `${person.display_name}, а другий з батьків не записаний`,
-    },
-  ]
+  // The form asks for both parents of a child by name, and `birthOf` finds their family.
+  const child = [{ id: undefined, label: person.display_name }]
   const sibling = born.map((house) => ({
     id: house.id,
     label: parents(house),

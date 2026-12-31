@@ -760,7 +760,7 @@
   .fine + .actions {
     margin-top: 16px;
   }
-  .actions + .fine {
+  :is(.actions, .foot) + .fine {
     margin-top: 14px;
   }
   .ask {

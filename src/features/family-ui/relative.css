@@ -235,6 +235,64 @@
     }
   }
 }
+/* The other parent of a child. The search takes the whole width. */
+.folio .memory .newcomer [data-parents] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+  > legend {
+    margin-bottom: 10px;
+  }
+  > div {
+    min-width: 0;
+    > span {
+      display: block;
+      font-size: 15px;
+      color: var(--quiet);
+    }
+    > strong {
+      display: block;
+      font-size: 17px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    &:has(.search) {
+      grid-column: 1 / -1;
+    }
+  }
+  .turns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+}
+/* What to press stays in sight while the fields move under it. */
+.folio .memory .newcomer .editor .foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: 8px;
+  padding: 10px 0 14px;
+  background: var(--paper);
+  /* The paper also covers the edge of the sheet below, and the fields fade out above. */
+  box-shadow:
+    0 40px 0 var(--paper),
+    0 -10px 10px var(--paper);
+  + .fine {
+    position: relative;
+    z-index: 1;
+  }
+  .actions {
+    margin-top: 0;
+  }
+  > p {
+    margin-top: 10px;
+  }
+}
+/* A field in focus never hides behind the buttons. */
+.folio .memory dialog.newcomer > .sheet {
+  scroll-padding-bottom: 110px;
+}
 /* A field is only a line to write on, as in the story of a person. */
 .folio .memory .newcomer .field {
   display: block;
@@ -422,7 +480,7 @@
       transform: translateY(calc(54px - 100%));
     }
   }
-  .folio .memory .newcomer [data-event] {
+  .folio .memory .newcomer :is([data-event], [data-parents]) {
     grid-template-columns: 1fr;
   }
 }

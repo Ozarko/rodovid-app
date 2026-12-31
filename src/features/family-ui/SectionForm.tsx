@@ -79,10 +79,13 @@ export function SectionForm({ label, children, read, close, proven, removal }: S
           {proven && <Ground file={file} choose={choose} />}
         </>
       )}
-      <Buttons {...{ removing, remove, removal, close }} busy={send.isPending} />
-      {idle && <p role="status">{file ? alone : 'Ви ще нічого не змінили.'}</p>}
-      {send.isPending && <p role="status">Надсилаю…</p>}
-      {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
+      <div className="foot">
+        <Buttons {...{ removing, remove, removal, close }} busy={send.isPending} />
+        {idle && <p role="status">{file ? alone : 'Ви ще нічого не змінили.'}</p>}
+        {send.isPending && <p role="status">Надсилаю…</p>}
+        {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
+      </div>
+      <p className="fine">Основний запис лишиться, доки адміністратор не схвалить. Поруч буде видно, що запропоновано.</p>
     </form>
   )
 }
@@ -95,35 +98,32 @@ interface ButtonsProps {
 }
 function Buttons({ removing, remove, removal, close, busy }: ButtonsProps) {
   return (
-    <>
-      <div className="actions">
-        <Act sign={removing ? 'remove' : 'save'} type="submit" disabled={busy}>
-          {removing ? 'Так, видалити' : 'Зберегти'}
-        </Act>
+    <div className="actions">
+      <Act sign={removing ? 'remove' : 'save'} type="submit" disabled={busy}>
+        {removing ? 'Так, видалити' : 'Зберегти'}
+      </Act>
+      <Act
+        sign="cancel"
+        disabled={busy}
+        onClick={() => {
+          if (removing) remove(false)
+          else close()
+        }}
+      >
+        {removing ? 'Ні, лишити' : 'Скасувати'}
+      </Act>
+      {removal && !removing && (
         <Act
-          sign="cancel"
+          sign="remove"
+          className="danger"
           disabled={busy}
           onClick={() => {
-            if (removing) remove(false)
-            else close()
+            remove(true)
           }}
         >
-          {removing ? 'Ні, лишити' : 'Скасувати'}
+          {removal.word}
         </Act>
-        {removal && !removing && (
-          <Act
-            sign="remove"
-            className="danger"
-            disabled={busy}
-            onClick={() => {
-              remove(true)
-            }}
-          >
-            {removal.word}
-          </Act>
-        )}
-      </div>
-      <p className="fine">Основний запис лишиться, доки адміністратор не схвалить. Поруч буде видно, що запропоновано.</p>
-    </>
+      )}
+    </div>
   )
 }

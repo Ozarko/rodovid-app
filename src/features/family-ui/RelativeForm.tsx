@@ -4,18 +4,18 @@ import { Choice } from './Choice'
 import { relativeFrom, tellsOfPast, type Draft, type Read } from './draft'
 import { Field } from './Field'
 import { kinHint, type Graph, type Node } from './graph'
-import { alike, type Tie } from './houses'
+import { alike, birthOf, likelyParent, type Tie } from './houses'
 import { useLife } from './lives'
 import { unread } from './page'
+import { RelativeParents } from './RelativeParents'
 import { SectionForm, wordsOf } from './SectionForm'
 import type { Parcel, Sent } from './send'
 
 /** What has to be asked when the new person may join more than one family. */
-const asks: Record<Tie['link'], string> = {
+const asks = {
   father: 'Хто другий з батьків?',
   mother: 'Хто другий з батьків?',
   spouse: 'Чи є спільні діти?',
-  child: 'Хто батьки дитини?',
   sibling: 'Хто спільні батьки?',
 }
 interface RelativeFormProps {
@@ -26,11 +26,15 @@ interface RelativeFormProps {
 }
 export function RelativeForm({ graph, person, tie, close }: RelativeFormProps) {
   const [family, join] = useState<string>()
+  const [chosen, choose] = useState<{ by: string; id: string | undefined }>()
   const [passed, pass] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   // The key belongs to this person and this tie, so an old answer never passes for a new one.
   const options = tie.into.map((one) => ({ ...one, key: [person.id, tie.link, one.id].join(' ') }))
   const into = options.length > 1 ? options.find(({ key }) => key === family) : options[0]
+  // An answer about the children of one person is not an answer about another's.
+  const other = chosen?.by === person.id ? graph.get(chosen.id ?? '') : likelyParent(graph, person)
+  const joined = tie.link === 'child' ? birthOf(person, other, graph) : into && { family_id: into.id }
   // On a phone the form stands under the small tree, so the page moves down to it.
   useEffect(() => {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -38,8 +42,8 @@ export function RelativeForm({ graph, person, tie, close }: RelativeFormProps) {
       panel.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
   }, [tie.label])
   const read = (words: Read): Draft<(evidence: string) => Parcel> => {
-    if (!into) return { wrong: ['tie'] }
-    const { wrong, changes } = relativeFrom({ link: tie.link, sex: tie.sex, family_id: into.id }, words)
+    if (!joined) return { wrong: ['tie'] }
+    const { wrong, changes } = relativeFrom({ link: tie.link, sex: tie.sex, ...joined }, words)
     if (!changes) return { wrong }
     const parcel = (evidence: string) => ({
       letter: () => ({ kind: 'relative' as const, person: person.id, changes: { evidence, ...changes } }),
@@ -52,7 +56,14 @@ export function RelativeForm({ graph, person, tie, close }: RelativeFormProps) {
       <SectionForm label="Новий родич" read={read} close={close} proven={passed}>
         {(wrong) => (
           <>
-            {options.length > 1 && (
+            {tie.link === 'child' ? (
+              <RelativeParents
+                {...{ graph, person, other }}
+                pick={(id) => {
+                  choose({ by: person.id, id })
+                }}
+              />
+            ) : options.length > 1 && (
               <Choice name="family" legend={asks[tie.link]} options={options} value={into?.key} pick={join} />
             )}
             <About graph={graph} wrong={wrong} pass={pass} />

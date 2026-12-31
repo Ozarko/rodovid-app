@@ -31,6 +31,7 @@ For integration introduce an authorized route loader and inject its validated fa
 ## Editing
 
 - Each section of a person page opens its own form: save, cancel, delete, always words with an icon. `Act`, `SectionForm`, `Field` and `EditButton` are the only building blocks.
+- A new child has two fields, father and mother (`RelativeParents`). The person it is added to stands in one, the other may stay empty and offers only people who can take that place. In the relative dialog save and cancel stay pinned to the bottom.
 - Every change is a proposal in `family_change_requests` (`edit`, `relative`, `photo`, `portrait`, `removal`). The record stays as it is until an administrator approves, even when the administrator is the one who proposes. The proposal stands beside the record and can be approved there. `proposal.ts` owns the shapes; `Waiting` shows what waits and who proposed it.
 - Photographs are added one at a time and need a description, a date and at least one event. A picture without an event can only be a portrait.
 - Regional history is written only by the AI. No form asks for it; `Meanwhile` shows it below an event, parted by a stitched row and signed as the AI's text.

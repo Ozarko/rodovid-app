@@ -89,7 +89,7 @@ export const movedOut = ({ id, ...was }: Address): Pick<Changes<'edit'>, 'addres
   addresses: [{ id, was, remove: true }],
 })
 
-type Tie = Pick<Changes<'relative'>, 'link' | 'sex' | 'family_id'>
+type Tie = Pick<Changes<'relative'>, 'link' | 'sex' | 'family_id' | 'partner_id'>
 /** Whether a new relative has passed away. The archive asks the same before it takes the proposal. */
 export const tellsOfPast = (events: Changes<'relative'>['events'] = []) =>
   events.some(

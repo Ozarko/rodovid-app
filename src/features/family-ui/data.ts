@@ -13,7 +13,7 @@ export function useGraph() {
     queryFn: async ({ signal }) => {
       const db = getBrowserClient()
       const [people, links, hidden] = await Promise.all([
-        pages((a, b) => db.from('people').select('id,display_name').order('id').range(a, b).abortSignal(signal)),
+        pages((a, b) => db.from('people').select('id,display_name,sex').order('id').range(a, b).abortSignal(signal)),
         pages((a, b) =>
           db
             .from('family_members')

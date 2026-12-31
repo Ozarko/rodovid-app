@@ -32,6 +32,8 @@ const shapes = {
   }),
   relative: z.object({
     ...{ evidence, document, name: z.string(), sex: text, family_id: text },
+    /** The other parent of a child, when the two have no family yet. */
+    partner_id: text,
     link: z.enum(['father', 'mother', 'spouse', 'child', 'sibling']),
     events: z.array(z.object({ kind: z.string(), date_text: text, place: text })).default([]),
   }),
@@ -151,10 +153,12 @@ function editRows({ person, events, addresses }: z.output<Shapes['edit']>): Row[
     })),
   ]
 }
-function relativeRows({ link, sex, name, events, family_id }: z.output<Shapes['relative']>, { family }: Names): Row[] {
+function relativeRows(changes: z.output<Shapes['relative']>, { family, person }: Names): Row[] {
+  const { link, sex, name, events, family_id, partner_id } = changes
   return [
     { what: `Нова людина, ${linkInWords(link, sex).toLowerCase()}`, was: '', to: name },
     ...(family_id ? [{ what: 'Сім’я', was: '', to: family(family_id) }] : []),
+    ...(partner_id ? [{ what: 'Другий з батьків', was: '', to: person(partner_id) }] : []),
     ...events.flatMap(({ kind, date_text, place }) => {
       const to = [inWords(date_text), place].filter(Boolean).join(', ')
       return to ? { what: kinds[kind] ?? kind, was: '', to } : []

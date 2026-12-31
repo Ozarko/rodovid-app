@@ -169,6 +169,13 @@ void test('a proposal says field by field what it changes', () => {
     { what: 'Адреса (нова)', was: '', to: 'Вигадка, з 1950' },
   ])
 })
+void test('the administrator sees who the other parent of a child is', () => {
+  const child = { evidence: '', link: 'child', sex: 'F', name: 'Нова Людина', partner_id: 'b' }
+  assert.deepEqual(rowsOf(proposalOf('relative', child), names), [
+    { what: 'Нова людина, донька', was: '', to: 'Нова Людина' },
+    { what: 'Другий з батьків', was: '', to: 'Людина b' },
+  ])
+})
 void test('a proposal of an unknown shape is still shown', () => {
   assert.deepEqual(proposalOf('photo', { strange: 1 }), { kind: 'words', changes: { evidence: 'Цю пропозицію не вдалося прочитати.' } })
   assert.deepEqual(proposalOf('correction', { note: 'слово' }), { kind: 'words', changes: { evidence: 'слово' } })
