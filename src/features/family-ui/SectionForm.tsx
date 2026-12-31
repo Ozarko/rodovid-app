@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
 import { Ground } from './Ground'
 import { useSend, type Paper, type Parcel, type Sent } from './send'
-import { useUnsaved } from './unsaved'
+import { forsake, useEscape, useUnsaved, write } from './unsaved'
 import { webFrom } from './web'
 
 export interface Removal {
@@ -54,6 +54,15 @@ function useAttention(removing: boolean, wrong: string[]) {
   }, [wrong])
   return form
 }
+/** One step back: from the question about removal to the fields, and from the fields to the page. */
+function useRetreat(form: RefObject<HTMLFormElement | null>, { removing, remove, close, busy }: Omit<ButtonsProps, 'removal'>) {
+  useUnsaved(form)
+  useEscape(form, () => {
+    if (busy) return
+    if (removing) remove(false)
+    else if (forsake(form.current)) close()
+  })
+}
 /** One section of a page, open for editing: fields, and then save, cancel or remove. */
 export function SectionForm({ label, children, read, bare, close, proven, removal }: SectionFormProps) {
   const send = useSend()
@@ -62,7 +71,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
   const [removing, remove] = useState(false)
   const [file, choose] = useState<File>()
   const form = useAttention(removing, wrong)
-  const write = useUnsaved()
+  useRetreat(form, { removing, remove, close, busy: send.isPending })
   const submit = (form: HTMLFormElement) => {
     const words = wordsOf(form)
     const evidence = words('evidence').trim()

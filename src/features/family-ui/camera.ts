@@ -31,6 +31,8 @@ function useSize(field: React.RefObject<HTMLDivElement | null>) {
 }
 /** The navigation and the search lie over the top of the tree. */
 const header = (w: number) => (w < 700 ? 124 : 104)
+/** The buttons lie over the bottom of it. */
+const floor = 76
 interface Frame {
   k: number
   x: number
@@ -42,14 +44,20 @@ function whole(points: Point[], { w, h }: { w: number; h: number }): Frame {
   const ys = points.map(({ y }) => y)
   const [left, right] = [Math.min(...xs) - 110, Math.max(...xs) + 110]
   const [top, bottom] = [Math.min(...ys) - 180, Math.max(...ys) + 270]
-  const lid = header(w)
-  const free = h - lid
+  // From afar a name keeps its size, so the topmost one needs its own room under the header.
+  const lid = header(w) + 32
+  const free = h - lid - floor
   const k = Math.min(1.1, w / (right - left), free / (bottom - top))
-  return { k, x: (left + right) / 2, y: (top + bottom) / 2 - lid / 2 / k }
+  return { k, x: (left + right) / 2, y: (top + bottom) / 2 - (lid - floor) / 2 / k }
 }
 const place = ({ k, x, y }: Frame) => zoomIdentity.scale(k).translate(-x, -y)
-/** The chosen person stands a little below the middle: the branch grows upwards. */
-const portrait = (k: number, h: number): Frame => ({ k, x: 0, y: (-h * 0.07) / k })
+/** The chosen person stands a little below the middle: the branch grows upwards. On a phone the buttons need that room. */
+function portrait({ w, h }: { w: number; h: number }, zoom = 0): Frame {
+  // On a low screen the name above the face still stays clear of the header.
+  const [least, lift] = w < 700 ? [0.8, Math.min(h * 0.03, h / 2 - 302)] : [1, -h * 0.07]
+  const k = Math.max(least, zoom)
+  return { k, x: 0, y: lift / k }
+}
 type Go = (target: Transform, duration: number) => void
 
 function useLens(field: React.RefObject<HTMLDivElement | null>): Go {
@@ -127,15 +135,14 @@ export function useCamera(current: Node, points: Point[]) {
     const from = before && before.id !== current.id && before.points.find(({ p }) => p.id === current.id)
     if (!from) {
       // A small family fits whole. A large one opens on its chosen person.
-      go(all.k >= reading ? place(all) : place(portrait(size.w < 700 ? 0.8 : 1, size.h)), 0)
+      go(all.k >= reading ? place(all) : place(portrait(size)), 0)
       return
     }
     // The family is measured from the chosen person, so re-anchor it without moving a leaf.
     const camera = zoomTransform(el)
     const [x, y] = camera.apply([from.x, from.y])
     go(zoomIdentity.translate(x, y).scale(camera.k), 0)
-    const k = Math.min(1.25, Math.max(size.w < 700 ? 0.8 : 1, camera.k))
-    go(place(portrait(k, size.h)), flightTime(from.x, from.y))
+    go(place(portrait(size, Math.min(1.25, camera.k))), flightTime(from.x, from.y))
   }, [field, current, points, size, all, go])
 
   function move(factor: number) {

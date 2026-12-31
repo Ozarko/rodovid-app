@@ -299,6 +299,8 @@ body .folio .memory:has(.explore) {
     inset: 52px 0 auto;
     max-height: 56dvh;
     overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b9ab98 transparent;
     background: var(--paper);
     p {
       margin: 0;
@@ -387,7 +389,7 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
   .folio .memory .explore {
     .tools {
       top: 60px;
-      right: 132px;
+      right: 16px;
       left: 16px;
     }
     .lookup {
@@ -404,13 +406,20 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
         font-size: 15px;
       }
     }
+    /* The thumb reaches the bottom, and the search has the whole line above. */
     .controls {
-      top: 60px;
       right: 8px;
-      bottom: auto;
-      select,
-      button[aria-label] {
-        display: none;
+      bottom: 10px;
+      max-width: calc(100% - 16px);
+      select {
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 0 6px 0 12px;
+        text-overflow: ellipsis;
+      }
+      button {
+        flex: none;
+        padding: 0 10px;
       }
     }
   }

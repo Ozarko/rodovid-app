@@ -11,6 +11,7 @@ import { RelativeForm } from './RelativeForm'
 import type { Sent } from './send'
 import { Sprig } from './Sprig'
 import { Hem } from './Hem'
+import { forsake } from './unsaved'
 import './relative.css'
 
 interface RelativeProps {
@@ -22,6 +23,9 @@ export function Relative({ person, close }: RelativeProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const busy = useIsMutating() > 0
+  const retreat = () => {
+    if (!busy && forsake(dialog.current)) dialog.current?.close()
+  }
   // The dialog opens before the form inside looks for its first field.
   useLayoutEffect(() => {
     dialog.current?.showModal()
@@ -33,7 +37,8 @@ export function Relative({ person, close }: RelativeProps) {
       className="newcomer"
       aria-labelledby="newcomer-title"
       onCancel={(event) => {
-        if (busy) event.preventDefault()
+        event.preventDefault()
+        retreat()
       }}
       onClose={close}
     >
@@ -44,7 +49,7 @@ export function Relative({ person, close }: RelativeProps) {
         aria-label="Закрити"
         title="Закрити"
         disabled={busy}
-        onClick={() => dialog.current?.close()}
+        onClick={retreat}
       />
       <div className="sheet">
         <h2 ref={title} id="newcomer-title" tabIndex={-1}>
