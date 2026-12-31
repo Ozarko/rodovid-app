@@ -6,16 +6,16 @@ import { useMember } from './member'
 import { propose, withdraw } from './pictures'
 import { proposalOf, uploadsOf, type Changes, type Kind, type Proposal } from './proposal'
 
-export type Sent = 'saved' | 'sent'
+export type Sent = 'sent'
 export type Letter = { [K in Kind]: { kind: K; person: string; changes: Changes<K> } }[Kind]
 export interface Parcel {
   files?: File[]
   /** Files get their places in the archive first, and the proposal names them. */
   letter: (paths: string[]) => Letter
 }
-/** An administrator's own proposal is approved at once, but it still leaves a trace in the same table. */
+/** Whoever changes something only proposes it, an administrator too: the record stays until somebody approves. */
 export function useSend() {
-  const { userId, role } = useMember()
+  const { userId } = useMember()
   const cache = useQueryClient()
   return useMutation({
     mutationFn: async ({ files = [], letter }: Parcel): Promise<Sent> => {
@@ -29,9 +29,7 @@ export function useSend() {
         await withdraw(paths)
         throw new Error('Submission failed')
       }
-      if (role !== 'admin') return 'sent'
-      const review = await db.rpc('review_family_change_request', { p_request_id: data, p_decision: 'approved' })
-      return review.error ? 'sent' : 'saved'
+      return 'sent'
     },
     onSuccess: () => cache.invalidateQueries(),
   })

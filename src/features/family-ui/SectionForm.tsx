@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
-import { useMember } from './member'
 import { useSend, type Parcel, type Sent } from './send'
 
 export interface Removal {
@@ -92,7 +91,6 @@ interface ButtonsProps {
   busy: boolean
 }
 function Buttons({ removing, remove, removal, close, busy }: ButtonsProps) {
-  const own = useMember().role === 'admin'
   return (
     <>
       <div className="actions">
@@ -122,7 +120,7 @@ function Buttons({ removing, remove, removal, close, busy }: ButtonsProps) {
           </Act>
         )}
       </div>
-      {!own && <p className="fine">Спершу зміну перевірить адміністратор. До того вона матиме позначку «очікує».</p>}
+      <p className="fine">Основний запис лишиться, доки адміністратор не схвалить. Поруч буде видно, що запропоновано.</p>
     </>
   )
 }

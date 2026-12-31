@@ -1,0 +1,62 @@
+/* The world outside: across the whole width, below the event, parted from it by one stitched row. */
+.folio .memory .passage .meanwhile {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px 34px;
+  margin-top: 44px;
+  > svg {
+    grid-column: 1 / -1;
+    width: 100%;
+    /* Only whole crosses. */
+    width: round(down, 100%, 27px);
+    color: var(--copper);
+    opacity: 0.55;
+  }
+  h4 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--copper);
+  }
+  p {
+    max-width: 58ch;
+    margin: 0;
+    font-family: 'Fixel Display', var(--display);
+    font-size: 21px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--quiet);
+    text-wrap: pretty;
+    white-space: pre-line;
+  }
+  small {
+    display: block;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--quiet);
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 1000px) {
+  .folio .memory .passage .meanwhile {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory .passage .meanwhile {
+    display: block;
+    margin-top: 34px;
+    h4 {
+      margin: 12px 0 6px;
+    }
+    p {
+      font-size: 19px;
+    }
+  }
+}

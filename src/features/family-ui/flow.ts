@@ -182,7 +182,7 @@ export class Flow {
     this.mesh.visible = false
     this.mesh.renderOrder = 1
   }
-  moving = (now: number) => now - this.start <= this.span + 50
+  moving = (now: number) => this.span > 0 && now - this.start <= this.span + 50
   /** The cords as they are seen right now, even in the middle of a flight. */
   seen(): Cord[] {
     const { morph, stagger, lens, aim, scroll } = this.uniforms
@@ -210,11 +210,13 @@ export class Flow {
       }
     })
   }
-  /** Whether the cords already lead to these places. */
-  leadsTo(cords: Cord[]) {
+  /** The page moved its parts and the same cords go with them at once, or they would trail behind the words. */
+  follow(cords: Cord[], now: number) {
     const wanted = new Map(cords.map((cord) => [cord.key, cord]))
     const last = new Map(this.pairs.filter(({ to }) => !isFurled(to)).map(({ to }) => [to.key, to]))
-    return last.size === wanted.size && [...last.values()].every((cord) => alike(cord, wanted.get(cord.key)))
+    if (last.size !== wanted.size || ![...last.keys()].every((key) => wanted.has(key))) return false
+    if (![...last.values()].every((cord) => alike(cord, wanted.get(cord.key)))) this.to(cords, { now, span: 0, flowing: false })
+    return true
   }
   /** Remembers cords that something else draws, so that the next flight can start from them. */
   hold(cords: Cord[]) {

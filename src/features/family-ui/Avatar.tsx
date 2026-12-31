@@ -40,7 +40,7 @@ export function PortraitEditor({ person, photos, current, close }: PortraitEdito
         if (work.busy) event.preventDefault()
       }}
       onClose={({ currentTarget: { returnValue: sent } }) => {
-        close(sent === 'saved' || sent === 'sent' ? sent : undefined)
+        close(sent === 'sent' ? sent : undefined)
       }}
     >
       <p>{person.display_name}</p>

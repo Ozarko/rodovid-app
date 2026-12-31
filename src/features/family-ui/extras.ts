@@ -34,7 +34,7 @@ export interface Extras {
   /** Pictures the family sees, by the place of their file. */
   photos: Map<string, Photo>
   portraits: Map<string, string>
-  /** The name of an event that is of no other kind, and what the family tells of the region at that time. */
+  /** The name of an event that is of no other kind, and what the AI tells of the region at that time. */
   details: Map<string, { title: string | null; region: string | null }>
 }
 const absent = new Set(['PGRST202', 'PGRST205', '42P01', '42883'])

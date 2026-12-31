@@ -32,8 +32,11 @@ For integration introduce an authorized route loader and inject its validated fa
 ## Editing
 
 - Each section of a person page opens its own form: save, cancel, delete, always words with an icon. `Act`, `SectionForm`, `Field` and `EditButton` are the only building blocks.
-- Every change is a proposal in `family_change_requests` (`edit`, `relative`, `photo`, `portrait`, `removal`). The tree changes only when an administrator approves it. `proposal.ts` owns the shapes; `Waiting` shows what waits and who proposed it.
+- Every change is a proposal in `family_change_requests` (`edit`, `relative`, `photo`, `portrait`, `removal`). The record stays as it is until an administrator approves, even when the administrator is the one who proposes. The proposal stands beside the record and can be approved there. `proposal.ts` owns the shapes; `Waiting` shows what waits and who proposed it.
 - Photographs are added one at a time and need a description, a date and at least one event. A picture without an event can only be a portrait.
+- Regional history is written only by the AI. No form asks for it; `Meanwhile` shows it below an event, parted by a stitched row and signed as the AI's text.
+- An opened section grows to its height (`useSection`), and the page threads follow in the same frame (`Flow.follow`).
+- Every portrait in the tree has one size (`radius` in `layout.ts`).
 - Deleting hides a record (`hidden_records`); an administrator can bring it back.
 
 ## Graph and motion

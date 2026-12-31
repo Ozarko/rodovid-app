@@ -245,9 +245,9 @@ class Woodland {
     this.late = false
     if (this.way.pending()) this.thread()
     else if (this.flow.moving(performance.now())) this.late = true
-    else if (!this.flow.leadsTo(cordsFor(this.mode, this.view, { crown: this.crown, width: this.w }).cords))
+    else if (!this.flow.follow(cordsFor(this.mode, this.view, { crown: this.crown, width: this.w }).cords, performance.now()))
       this.thread()
-    this.refresh()
+    if (this.visible) this.draw()
   }
   preference = () => {
     this.gl.progress.value = 1

@@ -113,8 +113,8 @@ void test('a bough carries threads of both parents to the child', () => {
       const [start, end] = [points[0], points.at(-1)]
       assert.ok(start && end)
       // It leaves the portrait of the parent, arrives at the child and stands still in the air.
-      assert.ok(Math.hypot(start[0] - parent.x, start[1] - parent.y) < radius(parent) + 12)
-      assert.ok(Math.hypot(end[0], end[1]) < radius({ x: 0, y: 0 }) + 12)
+      assert.ok(Math.hypot(start[0] - parent.x, start[1] - parent.y) < radius + 12)
+      assert.ok(Math.hypot(end[0], end[1]) < radius + 12)
       assert.equal(sway, undefined)
     }
   }
@@ -145,7 +145,7 @@ void test('twigs never grow across a face or a name', () => {
   assert.ok(twigs.length > 20)
   for (const twig of twigs) {
     const end = twig.points.at(-1)
-    assert.ok(end && points.every((point) => Math.hypot(point.x - end[0], point.y - end[1]) > radius(point)))
+    assert.ok(end && points.every((point) => Math.hypot(point.x - end[0], point.y - end[1]) > radius))
   }
 })
 

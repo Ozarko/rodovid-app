@@ -1,4 +1,5 @@
 import type { Motion } from './perching.ts'
+import { radius } from './layout.ts'
 import { clamp, home, rest, resting, smooth, type Seat, type Side, type Stance } from './stance.ts'
 
 type Spot = readonly [number, number]
@@ -57,7 +58,8 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
   const { at, length } = measured(line)
   const step = 9 / Math.max(9, length)
   const airborne = from.lift > 0.05
-  const crouch = airborne ? 0 : 120
+  const crouch = airborne ? 0 : Math.min(220, time * 0.1)
+  const landing = Math.min(520, time * 0.2)
   const ease = (t: number) => (airborne ? 0.6 * t * (1 - t) ** 2 : 0) + smooth(t)
   const way = (ms: number) => ease(clamp((ms - crouch) / (time - crouch)))
   const side = facing(at, from.turn < 0 ? -1 : 1, seat.side)
@@ -76,8 +78,8 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
     const open = (airborne ? 1 : smooth((ms - crouch * 0.6) / 110)) * smooth((time - ms) / 190)
     const climb = clamp((Math.atan2(py - ny, Math.abs(nx - px) + 4) * 90) / Math.PI, -24, 26)
     const power = clamp(0.62 + climb / 40, 0.28, 1)
-    const brake = bump((ms - time + 330) / 330)
-    const beat = Math.cos((ms / 1000) * 2 * Math.PI * 5.6)
+    const brake = bump((ms - time + landing) / landing)
+    const beat = Math.cos((ms / 1000) * 2 * Math.PI * 5)
     return {
       ...calm,
       x,
@@ -92,7 +94,7 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
   }
   return { time, seat, flying: true, at: pose }
 }
-/* Ways from the right side. From the left one they are mirrored. All of them stay below the words. */
+/* Ways from the right side, drawn around a portrait of 66. From the left one they are mirrored. All of them stay below the words. */
 const ways = {
   /** Over the picture to the other side, where it turns in the air and lands facing the person. */
   cross: { time: 1750, over: true, by: [[24, -36], [-24, -27], [-70, -26], [-97, -36], [-86, -51]] },
@@ -102,12 +104,13 @@ const ways = {
   loop: { time: 3300, over: false, by: [[24, -34], [-32, -24], [-86, -16], [-112, 16], [-98, 60], [-50, 90], [4, 96], [60, 84], [102, 46], [112, 0], [86, -44]] },
 } satisfies Record<string, { time: number; over: boolean; by: Spot[] }>
 
+const around = radius / 66
 export function swoop(name: keyof typeof ways, from: Seat): Motion {
   const { time, over, by } = ways[name]
   const start = rest(from)
   const seat: Seat = { side: over ? (from.side === 1 ? -1 : 1) : from.side, angle: home.angle }
   const end = rest(seat)
-  const line = curve([[start.x, start.y], ...by.map(([x, y]): Spot => [x * from.side, y]), [end.x, end.y]])
+  const line = curve([[start.x, start.y], ...by.map(([x, y]): Spot => [x * from.side * around, y * around]), [end.x, end.y]])
   return wing(start, seat, line, time)
 }
 /** From wherever it is to a seat. It always comes in from the side, not over the name. */
@@ -125,11 +128,17 @@ export function passage(from: Stance, seat: Seat, time?: number): Motion {
     const u = 1 - t
     return u ** 3 * p + 3 * u * u * t * (a?.[axis] ?? 0) + 3 * u * t * t * (b?.[axis] ?? 0) + t ** 3 * s
   }
-  const line = Array.from({ length: 65 }, (_, i): Spot => [at(0, i / 64, [from.x, end.x]), at(1, i / 64, [from.y, end.y])])
-  return wing(from, seat, line, time ?? 420 + far * 2)
+  // Swallows fly in waves: a few strokes carry them up, then they glide down on open wings.
+  const [waves, height] = [Math.max(1, Math.round(far / 240)), Math.min(15, far * 0.045)]
+  const line = Array.from({ length: 129 }, (_, i): Spot => {
+    const t = i / 128
+    const wave = height * Math.sin(2 * Math.PI * waves * t) * bump(t)
+    return [at(0, t, [from.x, end.x]), at(1, t, [from.y, end.y]) - wave]
+  })
+  return wing(from, seat, line, time ?? 640 + far * 2.6)
 }
 /** It comes from the first screen already in the air, keeps its speed and swoops down to the portrait. */
-export function arrival(from: Stance, time = 1900): Motion {
+export function arrival(from: Stance, time = 2500): Motion {
   const end = rest(home)
   const back = end.x - from.x > 160
   const ways = { x: [from.x, from.x - 70, end.x + 130, end.x], y: [from.y, from.y - 60, end.y - 150, end.y] }

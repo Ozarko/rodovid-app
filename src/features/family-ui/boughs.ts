@@ -21,7 +21,7 @@ function limb(from: Spot, to: Spot, lean: number) {
 }
 /** Room that belongs to a face and a name, where no twig may grow. */
 function taken(points: Point[]) {
-  const rooms = points.map((point) => ({ ...point, r: radius(point), wide: point.generation || point.x ? 84 : 150 }))
+  const rooms = points.map((point) => ({ ...point, r: radius, wide: point.generation || point.x ? 84 : 150 }))
   return ([x, y]: Spot) =>
     rooms.some((room) => {
       const dx = Math.abs(x - room.x)
@@ -74,19 +74,18 @@ class Grove {
     const lean = (random() - 0.5) * 70
     const lit = this.lit(child, ...parents)
     // Partners share one fork, and it opens above both of their names.
-    const above = (parent: Point) => parent.y - radius(parent) - (parent === this.chosen ? 134 : 56)
+    const above = (parent: Point) => parent.y - radius - (parent === this.chosen ? 134 : 56)
     const fork = Math.min(...parents.map(above))
     parents.forEach((parent, side) => {
       const way = Math.sign((joint ? middle : child.x) - parent.x) || (random() < 0.5 ? -1 : 1)
       const stem = joint ? middle : parent.x + (way * beside) / 2
-      const r = radius(parent)
-      const foot = child.y + radius(child)
+      const foot = child.y + radius
       const neck = joint ? fork : above(parent)
       for (let i = 0; i < this.strands(child); i++) {
-        const start: Spot = [parent.x + way * r * 0.96, parent.y + (random() - 0.5) * r * 0.7]
+        const start: Spot = [parent.x + way * radius * 0.96, parent.y + (random() - 0.5) * radius * 0.7]
         const end: Spot = [child.x + (random() - 0.5) * 16, foot]
         const path = [
-          ...bezier([start, [stem - way * 14, start[1]], [stem, parent.y - r * 0.4], [stem, neck]], 12),
+          ...bezier([start, [stem - way * 14, start[1]], [stem, parent.y - radius * 0.4], [stem, neck]], 12),
           ...limb([stem, neck], end, lean).slice(1),
         ]
         const amplitude = 4 + Math.min(9, brood * 1.7) + random() * 3
@@ -183,8 +182,8 @@ class Grove {
     const [left, right] = a.x < b.x ? [a, b] : [b, a]
     const random = chance(left.p.id + right.p.id)
     for (let i = 0; i < this.strands(a) + 1; i++) {
-      const from: Spot = [left.x + radius(left) * 0.96, left.y + (random() - 0.5) * 22]
-      const to: Spot = [right.x - radius(right) * 0.96, right.y + (random() - 0.5) * 22]
+      const from: Spot = [left.x + radius * 0.96, left.y + (random() - 0.5) * 22]
+      const to: Spot = [right.x - radius * 0.96, right.y + (random() - 0.5) * 22]
       const sag = 14 + random() * 16
       const path = bezier([from, [from[0] + 24, from[1] + sag], [to[0] - 24, to[1] + sag], to], 16)
       this.threads.push({
@@ -203,7 +202,7 @@ class Grove {
       const side = i % 2 ? 1 : -1
       const reach = (140 + random() * 620) * grown
       const fall = (150 + random() * 190) * grown
-      const start: Spot = [point.x + side * random() * 14, point.y + radius(point)]
+      const start: Spot = [point.x + side * random() * 14, point.y + radius]
       const end: Spot = [start[0] + side * reach, start[1] + fall]
       const path = bezier([start, [start[0], start[1] + fall * 0.8], [start[0] + side * reach * 0.3, end[1]], end], 26)
       this.threads.push({
@@ -219,13 +218,12 @@ class Grove {
   /** Threads wound around a portrait, as around a nest. */
   nest(point: Point) {
     const random = chance(point.p.id + 'nest')
-    const r = radius(point)
     const count = point === this.chosen ? 5 : 2
     for (let i = 0; i < count; i++) {
-      const [phase, tilt, wide] = [random() * 6.3, random() * 6.3, 1.5 + random() * 2.5]
+      const [phase, tilt, wide] = [random() * 6.3, random() * 6.3, 1 + random()]
       const points = Array.from({ length: 41 }, (_, step): Spot => {
         const a = tilt + (step / 40) * Math.PI * 2
-        const far = r + 3 + wide * (1 + Math.sin(a * 2 + phase))
+        const far = radius + 3 + wide * (1 + Math.sin(a * 2 + phase))
         return [point.x + Math.cos(a) * far, point.y + Math.sin(a) * far]
       })
       const color = dye(i % 2 === 0, random)
@@ -242,10 +240,9 @@ class Grove {
   /** Fresh shoots beside a person whose own branch is still growing. */
   bud(point: Point) {
     const random = chance(point.p.id + 'bud')
-    const r = radius(point)
     for (const side of [-1, 1])
       for (const lift of [0.25, 0.75]) {
-        const at: Spot = [point.x + side * r * Math.cos(lift), point.y - r * Math.sin(lift)]
+        const at: Spot = [point.x + side * radius * Math.cos(lift), point.y - radius * Math.sin(lift)]
         const key = `${point.p.id}^${String(side)}${String(lift)}`
         const angle = side * (1.5 - lift + (random() - 0.5) * 0.5)
         const length = 24 + random() * 16

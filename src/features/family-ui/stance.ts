@@ -27,8 +27,7 @@ export interface Seat {
   side: Side
   angle: number
 }
-const centre = radius({ x: 0, y: 0 })
-const [right, above] = [centre * 0.86, centre * 0.62 + 12]
+const [right, above] = [radius * 0.86, radius * 0.62 + 12]
 const ring = Math.hypot(right, above)
 export const home: Seat = { side: 1, angle: Math.atan2(above, right) }
 /** The swallow is as small beside its people as it was in the nest. */
@@ -81,7 +80,7 @@ export function beak(stance: Stance): Spot {
   return placed(stance, [neck[0] - stance.crane + x, neck[1] + y])
 }
 /** Middle of the threads that are wound around the portrait. */
-const wound = centre + 5
+const wound = radius + 5
 const span = 0.42
 /** The one thread it plays with lies on the others, until the beak lifts it. */
 export function strand(stance: Stance, seat: Seat) {

@@ -109,10 +109,10 @@
     font-weight: 600;
   }
 }
-/* Year, event, and what went on around. The eye runs down the years. */
+/* Year and event. The eye runs down the years. */
 .folio .memory .passage {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 230px;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 0 34px;
   align-items: start;
   .when {
@@ -130,9 +130,6 @@
       color: var(--quiet);
     }
   }
-  &:not(:has(aside)) > div {
-    grid-column: 2 / -1;
-  }
   h3 {
     margin: 5px 0 8px;
     font-size: 26px;
@@ -141,23 +138,6 @@
   .with {
     margin-bottom: 4px;
     font-weight: 600;
-  }
-  aside {
-    padding-top: 9px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--quiet);
-    h4 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--forest);
-    }
-    a {
-      display: inline-block;
-      padding: 8px 0;
-      color: inherit;
-    }
   }
 }
 .folio .memory .proofs {
@@ -759,6 +739,9 @@
   .fine + .actions {
     margin-top: 16px;
   }
+  .actions + .fine {
+    margin-top: 14px;
+  }
   .ask {
     margin-bottom: 18px;
     font-size: 19px;
@@ -824,11 +807,6 @@
     .when {
       font-size: 36px;
     }
-    aside {
-      grid-column: 2;
-      max-width: 46ch;
-      padding-top: 26px;
-    }
   }
 }
 @media (max-width: 700px) {
@@ -872,6 +850,25 @@
     grid-template-columns: repeat(2, 1fr);
     &[data-count='3'] {
       grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}
+/* The proposal itself appears beside the record, so this is only for those who listen. */
+.folio .memory .edit [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* The fields come up while their part of the page grows. */
+@media (prefers-reduced-motion: no-preference) {
+  .folio .memory .editor {
+    animation: open-up 420ms ease-out;
+  }
+  @keyframes open-up {
+    from {
+      opacity: 0;
     }
   }
 }

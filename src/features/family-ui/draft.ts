@@ -63,7 +63,8 @@ export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>,
     ...time,
     place: place.trim() === flat(was.place) ? was.place : blank(place),
     notes: kept(was.notes, read('notes')),
-    region: kept(was.region, read('region')),
+    // Only the AI tells of the region. A relative's form carries it along untouched.
+    region: was.region,
   }
   if (event.kind === 'EVEN' && !title) wrong.unshift('title')
   const { id, kind, family_id } = event

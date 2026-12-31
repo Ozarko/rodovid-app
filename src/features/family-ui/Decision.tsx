@@ -4,7 +4,7 @@ import { getBrowserClient } from '../auth/browser-client'
 import { Act } from './Act'
 import type { Request } from './ledger'
 import { withdraw } from './pictures'
-import { proposalOf, uploadsOf } from './proposal'
+import { proposalOf, uploadsOf, type Proposal } from './proposal'
 
 interface Verdict {
   approve: boolean
@@ -18,12 +18,12 @@ const reasons: Record<string, string> = {
   // An event or a family that no longer belongs to this person.
   '42501': spent,
 }
-function reason({ cause }: Error, approve: boolean | undefined) {
+export function reason({ cause }: Error, approve: boolean | undefined) {
   const { code } = (cause ?? {}) as { code?: string }
   const known = approve ? reasons[code ?? ''] : undefined
   return known ?? 'Не вдалося зберегти рішення. Спробуйте ще раз.'
 }
-function useDecision({ id, kind, proposed_changes }: Request, done: (what: string) => void) {
+export function useDecision({ id, proposal }: { id: string; proposal: Proposal }, done: (what: string) => void) {
   const cache = useQueryClient()
   return useMutation({
     mutationFn: async ({ approve, note }: Verdict) => {
@@ -37,19 +37,20 @@ function useDecision({ id, kind, proposed_changes }: Request, done: (what: strin
     onSuccess: async (_, { approve }) => {
       done(approve ? 'Схвалено.' : 'Відхилено.')
       // Pictures nobody approved do not take up room.
-      if (!approve) await withdraw(uploadsOf(proposalOf(kind, proposed_changes)))
+      if (!approve) await withdraw(uploadsOf(proposal))
     },
     onSettled: () => cache.invalidateQueries(),
   })
 }
 export function Decision({ request, done }: { request: Request; done: (what: string) => void }) {
   const [note, set] = useState('')
-  const decision = useDecision(request, done)
+  const proposal = proposalOf(request.kind, request.proposed_changes)
+  const decision = useDecision({ id: request.id, proposal }, done)
   const decide = (approve: boolean) => () => {
     decision.mutate({ approve, note: note.trim() })
   }
   // The database cannot carry out plain words, so approving them would always fail.
-  const words = proposalOf(request.kind, request.proposed_changes).kind === 'words'
+  const words = proposal.kind === 'words'
   return (
     <>
       {words && (

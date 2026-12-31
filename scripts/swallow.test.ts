@@ -13,6 +13,7 @@ import {
   type Motion,
 } from '../src/features/family-ui/perching.ts'
 import { home, placed, rest, strand, type Seat, type Side, type Stance } from '../src/features/family-ui/stance.ts'
+import { radius } from '../src/features/family-ui/layout.ts'
 import { arrival, passage, swoop } from '../src/features/family-ui/swoop.ts'
 
 const sides: Side[] = [1, -1]
@@ -41,13 +42,15 @@ const steady = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21
 
 void test('the swallow sits where it always sat', () => {
   const { x, y, turn } = rest(home)
-  assert.ok(Math.abs(x - 56.76) < 0.01 && Math.abs(y + 52.92) < 0.01)
+  const above = Math.hypot(x, y) - radius
+  assert.ok(above > 4 && above < 14, `${String(above)} away from the portrait`)
   assert.equal(turn, 1)
   assert.equal(rest({ ...home, side: -1 }).x, -x)
 })
 void test('every movement ends in complete rest', () => {
   for (const [name, , motion] of idle) assert.deepEqual(motion.at(motion.time), rest(motion.seat), name)
-  assert.deepEqual(arrival({ ...rest(home), x: 500, y: -300 }).at(1900), rest(home))
+  const landing = arrival({ ...rest(home), x: 500, y: -300 })
+  assert.deepEqual(landing.at(landing.time), rest(home))
 })
 void test('nothing jumps between two frames', () => {
   for (const [name, , motion] of idle) {
@@ -65,7 +68,7 @@ void test('it stays below the name, the years and the link', () => {
   for (const [name, { side, angle }, motion] of idle)
     for (const now of moments(motion))
       for (const [x, y] of outline(now))
-        assert.ok(y > -82 || Math.abs(x) > 160, `${name} from ${String(side)}/${String(angle)} reaches ${String(y)}`)
+        assert.ok(y > -radius - 16 || Math.abs(x) > 160, `${name} from ${String(side)}/${String(angle)} reaches ${String(y)}`)
 })
 void test('a flight starts exactly where the bird is', () => {
   const air = { ...rest(home), x: -31, y: 77, lift: 0.6, turn: -0.4 }
@@ -76,6 +79,16 @@ void test('a flight starts exactly where the bird is', () => {
   for (const name of flights) {
     const { x, y } = swoop(name, home).at(0)
     assert.ok(Math.hypot(x - rest(home).x, y - rest(home).y) < 0.01)
+  }
+})
+void test('a flight to another person is calm: no frame skips a large part of the way', () => {
+  for (const [dx, dy] of [[190, 0], [-190, 0], [110, 330], [-300, -330], [1500, 660]] as const) {
+    const air = { ...rest(home), x: dx, y: dy }
+    const motion = passage(air, home, 2000)
+    const all = moments(motion)
+    const steps = all.slice(1).map((now, i) => Math.hypot(now.x - (all[i]?.x ?? 0), now.y - (all[i]?.y ?? 0)))
+    assert.ok(Math.max(...steps) < Math.hypot(dx, dy) * 0.045 + 3, `${String(dx)}/${String(dy)}: ${String(Math.max(...steps))}`)
+    assert.deepEqual(motion.at(motion.time), rest(home))
   }
 })
 void test('it changes sides only when it flies across', () => {

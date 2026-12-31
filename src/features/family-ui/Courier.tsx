@@ -38,6 +38,8 @@ interface Family {
   points: Point[]
   id: string
 }
+/** The camera is there first, and the swallow follows without haste. */
+const unhurried = 1.75
 /** How far everything moved on the drawing when the tree was measured anew from the chosen person. */
 function shift(before: Family, now: Family) {
   const origin = before.points.find(({ p }) => p.id === now.id)
@@ -69,7 +71,7 @@ export function Courier({ points, id }: Family) {
     const sleep = swallow.wake()
     if (landed.current) {
       const by = shift(seen.current, fresh.current)
-      if (by && seen.current.id !== id) swallow.follow(by.x, by.y, flightTime(by.x, by.y) * 0.86)
+      if (by && seen.current.id !== id) swallow.follow(by.x, by.y, flightTime(by.x, by.y) * unhurried)
       else swallow.settle()
       return sleep
     }

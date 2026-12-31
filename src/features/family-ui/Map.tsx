@@ -201,7 +201,7 @@ function letters(name: string, chosen: boolean) {
 function Person({ point, chosen, wait, ...rest }: PersonProps) {
   // A face surfaces once. Later choices must not replay it.
   const [delay] = useState(wait)
-  const r = radius(point)
+  const r = radius
   const wide = chosen ? 320 : 164
   return (
     <div

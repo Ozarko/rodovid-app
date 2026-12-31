@@ -1,4 +1,4 @@
-import { select } from 'd3'
+import { timer, type Timer } from 'd3'
 import { acts, asleep, choose, dozing, isGreat, pause, perform, range, respite, walk } from './perching.ts'
 import type { Idea, Motion } from './perching.ts'
 import { clamp, drawn, home, mix, neck, rest, smooth, strand, type Seat, type Stance } from './stance.ts'
@@ -7,6 +7,8 @@ import { arrival, passage, swoop } from './swoop.ts'
 
 const near = 105
 const n = (value: number) => value.toFixed(2)
+/** A busy page may hold a frame back. The bird then flies on from where it was seen, it never skips ahead. */
+const frame = 40
 /** Keeps a turning part from getting thinner than this. */
 const least = (wide: number, thin: number) => (wide < 0 ? Math.min(wide, -thin) : Math.max(wide, thin))
 
@@ -48,6 +50,7 @@ export class Keeper {
   private drowsy = false
   private last: Idea | undefined
   private timer = 0
+  private clock: Timer | undefined
   private flown = 0
   private moved = 0
   private heard = 0
@@ -81,7 +84,7 @@ export class Keeper {
   }
   arrive(from?: Pick<Stance, 'x' | 'y' | 'size' | 'tilt'>) {
     const air = { ...rest(home), lift: 0.8, ...(from ?? { x: 620, y: -420 }) }
-    this.travel(from ? arrival(air) : passage(air, home, 1700), air)
+    this.travel(from ? arrival(air) : passage(air, home, 2600), air)
   }
   /** Someone else is chosen: the tree is measured from them now, and the bird flies on from where it is. */
   follow(dx: number, dy: number, time: number) {
@@ -111,7 +114,7 @@ export class Keeper {
   }
   private halt() {
     window.clearTimeout(this.timer)
-    select(this.bird).interrupt()
+    this.clock?.stop()
   }
   /** The first moments lead over from the present pose, so nothing ever snaps. */
   private run(motion: Motion, phase: Phase, done = this.wait) {
@@ -121,19 +124,19 @@ export class Keeper {
     const { time, seat, flying, at } = motion
     const from = this.now
     if (flying || phase === 'away') this.seat = seat
-    select(this.bird)
-      .transition()
-      .duration(time)
-      .ease((t) => t)
-      .tween('swallow', () => (t: number) => {
-        const next = at(t * time)
-        const eased = mix(from, next, smooth((t * time) / Math.min(220, time)))
-        this.put(flying ? { ...eased, x: next.x, y: next.y, size: next.size } : eased)
-      })
-      .on('end', () => {
-        this.seat = seat
-        done()
-      })
+    let [gone, before] = [0, performance.now()]
+    this.clock = timer(() => {
+      const now = performance.now()
+      gone = Math.min(time, gone + Math.min(frame, now - before))
+      before = now
+      const next = at(gone)
+      const eased = mix(from, next, smooth(gone / Math.min(220, time)))
+      this.put(flying ? { ...eased, x: next.x, y: next.y, size: next.size } : eased)
+      if (gone < time) return
+      this.clock?.stop()
+      this.seat = seat
+      done()
+    })
   }
   private later(what: () => void, ms: number) {
     window.clearTimeout(this.timer)

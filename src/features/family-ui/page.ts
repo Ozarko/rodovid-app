@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Graph, Node } from './graph'
 import type { useRecord } from './record'
 import type { Sent } from './send'
@@ -18,29 +18,46 @@ export function usePage() {
   if (!page) throw new Error('Story required')
   return page
 }
+const parts = '.passage > div, .identity > div, [data-divide]'
+/** The part grows or shrinks to its new height, and everything below it moves along. */
+function unfold(part: HTMLElement, before: number) {
+  const after = part.offsetHeight
+  if (before === after || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  part.animate(
+    [before, after].map((height) => ({ height: `${String(height)}px`, overflowY: 'clip' })),
+    { duration: 420, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+  )
+}
 /** One part of a page that opens for editing. When it closes, the keyboard returns to its button. */
 export function useSection() {
   const [open, set] = useState(false)
   const [sent, tell] = useState<Sent>()
   const button = useRef<HTMLButtonElement>(null)
   const was = useRef(false)
+  const part = useRef<HTMLElement>(null)
+  const tall = useRef(0)
   useEffect(() => {
     if (was.current && !open) button.current?.focus({ preventScroll: true })
     was.current = open
   }, [open])
+  useLayoutEffect(() => {
+    if (tall.current && part.current) unfold(part.current, tall.current)
+  }, [open])
   return {
     ...{ open, sent, button },
-    edit: () => {
+    edit: (event?: { currentTarget: Element }) => {
+      part.current = event?.currentTarget.closest<HTMLElement>(parts) ?? null
+      tall.current = part.current?.offsetHeight ?? 0
       tell(undefined)
       set(true)
     },
     close: (outcome?: Sent) => {
+      tall.current = part.current?.offsetHeight ?? 0
       tell(outcome)
       set(false)
     },
   }
 }
 export const outcomes: Record<Sent, string> = {
-  saved: 'Збережено.',
-  sent: 'Надіслано. Зміну побачать усі, щойно адміністратор її перевірить.',
+  sent: 'Запропоновано. Основний запис зміниться, коли адміністратор це схвалить.',
 }

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { RefObject } from 'react'
 import { Act } from './Act'
+import { reason, useDecision } from './Decision'
 import { useNames } from './known'
 import { useMember } from './member'
 import { outcomes } from './page'
@@ -27,7 +28,7 @@ function Item({ one }: { one: Pending }) {
   return (
     <li>
       <p>
-        <strong>Очікує перевірки.</strong> Запропоновано: {one.mine ? 'вами' : (one.author ?? 'хтось із родини')}
+        <strong>Запропонована зміна.</strong> {one.mine ? 'Від вас' : `Від: ${one.author ?? 'хтось із родини'}`}, чекає схвалення
       </p>
       <dl>
         {rowsOf(one.proposal, names).map(({ what, was, to }) => (
@@ -43,6 +44,7 @@ function Item({ one }: { one: Pending }) {
       </dl>
       {evidence && <p className="fine">Звідки відомо: {evidence}</p>}
       <div className="actions">
+        {own && <Verdict one={one} />}
         {one.mine && (
           <Act
             sign="cancel"
@@ -55,14 +57,32 @@ function Item({ one }: { one: Pending }) {
             Відкликати
           </Act>
         )}
-        {own && <Link to="/ui/admin">Перевірити</Link>}
       </div>
       {back.isError && <p role="alert">Не вдалося відкликати. Можливо, зміну вже перевірили.</p>}
     </li>
   )
 }
+/** An administrator decides on the spot. To refuse someone with an answer there is the page of proposals. */
+function Verdict({ one }: { one: Pending }) {
+  const decision = useDecision(one, () => undefined)
+  return (
+    <>
+      <Act
+        sign="save"
+        disabled={decision.isPending}
+        onClick={() => {
+          decision.mutate({ approve: true, note: '' })
+        }}
+      >
+        Схвалити
+      </Act>
+      {!one.mine && <Link to="/ui/admin">Відхилити з відповіддю</Link>}
+      {decision.isError && <p role="alert">{reason(decision.error, true)}</p>}
+    </>
+  )
+}
 interface EditProps {
-  section: { open: boolean; sent: Sent | undefined; button: RefObject<HTMLButtonElement | null>; edit: () => void }
+  section: { open: boolean; sent: Sent | undefined; button: RefObject<HTMLButtonElement | null>; edit: (event: { currentTarget: Element }) => void }
   children: string
   /** Which part of the page the button belongs to, for those who only hear it. */
   what: string

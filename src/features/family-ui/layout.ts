@@ -7,8 +7,8 @@ export const row = 330
 export const beside = 190
 const apart = 220
 const aside = 150
-/** Radius of a portrait. The chosen person stands in the centre and is larger. */
-export const radius = ({ x, y }: Pick<Point, 'x' | 'y'>) => (x || y ? 44 : 66)
+/** Radius of a portrait. It is one for everybody: the chosen person is told apart by the name and the place. */
+export const radius = 52
 const sweeps = 14
 
 type Generations = Map<string, number>

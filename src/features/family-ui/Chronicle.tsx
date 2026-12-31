@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Act } from './Act'
-import { Addresses } from './Addresses'
 import { chronicle, founded, kinds } from './chapters'
 import { Gallery } from './Gallery'
 import type { Graph, Node } from './graph'
@@ -52,9 +51,9 @@ function More() {
             <Act
               key={one.label}
               sign="add"
-              onClick={() => {
+              onClick={(event) => {
                 choose(one)
-                section.edit()
+                section.edit(event)
               }}
             >
               {one.label}
@@ -91,7 +90,6 @@ export function Chronicle() {
         />
       ))}
       <More />
-      <Addresses />
       {undated.length > 0 && (
         <section className="wide" data-divide>
           <h2>Світлини без дати</h2>

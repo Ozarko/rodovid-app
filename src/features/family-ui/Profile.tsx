@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useMemo } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { PortraitEditor } from './Avatar'
 import { chronicle, standing } from './chapters'
+import { Addresses } from './Addresses'
 import { Chronicle } from './Chronicle'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
@@ -129,6 +130,7 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
         <Kin graph={graph} person={person} />
         {isError && <p role="alert">Не вдалося прочитати сторінку. Оновіть її або спробуйте пізніше.</p>}
         {!isError && !page && <p role="status">Завантаження…</p>}
+        {page && <Addresses />}
         {page && <Chronicle />}
       </PageContext>
     </article>

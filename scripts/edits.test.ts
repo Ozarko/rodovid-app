@@ -105,7 +105,7 @@ void test('an event keeps the exact words of the record until someone changes th
   assert.deepEqual(eventFrom(birth, words(shown)), { wrong: [] })
   const was = { date_text: 'ABT 1890', place: 'Україна\nВигадка', notes: null, region: null }
   assert.deepEqual(eventFrom(birth, words({ ...shown, date: '3 лютого 1891', region: 'Повінь' })).changes, {
-    events: [{ id: 'b', kind: 'BIRT', was, to: { ...was, date_text: '3 FEB 1891', region: 'Повінь' } }],
+    events: [{ id: 'b', kind: 'BIRT', was, to: { ...was, date_text: '3 FEB 1891' } }],
   })
   assert.deepEqual(eventFrom(birth, words({ ...shown, date: 'колись' })).wrong, ['date'])
   assert.deepEqual(without(birth).events, [{ id: 'b', kind: 'BIRT', was, remove: true }])
