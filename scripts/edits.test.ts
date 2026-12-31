@@ -52,6 +52,16 @@ void test('places read as places', () => {
   assert.equal(placeInWords('Україна\nс.Вигадка, Район'), 'с. Вигадка, Район')
   assert.equal(placeInWords('Україна'), 'Україна')
 })
+void test('a baptism without a date follows the birth', () => {
+  const lived = [
+    event('c', 'CHR', null, 'Вигадка'),
+    event('m', 'MARR', '1925'),
+    event('b', 'BIRT', '2 FEB 1901'),
+    event('d', 'DEAT', null, 'Вигадка'),
+  ]
+  const { chapters } = chronicle(lived, [], () => false)
+  assert.deepEqual(chapters.map(({ key }) => key), ['b', 'c', 'm', 'd'])
+})
 void test('a life is told in order, with photographs in their time', () => {
   const { chapters, undated, papers } = chronicle(
     [

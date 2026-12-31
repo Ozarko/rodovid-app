@@ -54,11 +54,19 @@ const first = -1
 const last = 1e9
 /** Without a date a birth still comes first, and a burial last. */
 const natural: Record<string, number> = { BIRT: first, CHR: 0, DEAT: last, BURI: last + 1 }
-
-const orderOf = ({ date_text, kind }: Happening) => dayOf(date_text) ?? natural[kind] ?? last - 1
+/** Tells where an event stands among the others. Without a date a baptism follows the birth. */
+function ordering(events: Happening[]) {
+  const born = dayOf(events.find(({ kind, date_text }) => kind === 'BIRT' && date_text)?.date_text ?? null)
+  return ({ date_text, kind }: Happening) =>
+    dayOf(date_text) ?? (kind === 'CHR' && born ? born + 0.5 : (natural[kind] ?? last - 1))
+}
 /** Events that say something, as they followed one another. */
-export const inOrder = (events: Happening[]) =>
-  events.filter((one) => one.date_text ?? one.place ?? one.notes ?? one.title ?? one.region).sort((a, b) => orderOf(a) - orderOf(b))
+export function inOrder(events: Happening[]) {
+  const orderOf = ordering(events)
+  return events
+    .filter((one) => one.date_text ?? one.place ?? one.notes ?? one.title ?? one.region)
+    .sort((a, b) => orderOf(a) - orderOf(b))
+}
 
 const shot = /(?:IMG|PXL)_((?:19|20)\d\d)(\d\d)(\d\d)/
 /** Phones and cameras put the day into the name of a picture. People write it in words. */
@@ -106,6 +114,7 @@ function albums(files: Photo[], known: Set<string>) {
 /** A life in order: events, and between them the photographs taken at that time. */
 export function chronicle(events: Happening[], files: Photo[], proven: (id: string) => boolean) {
   const { dated, scans, undated, papers } = albums(files, new Set(events.map(({ id }) => id)))
+  const orderOf = ordering(events)
   const told = events
     // An empty record says nothing to a reader.
     .filter((event) => event.date_text ?? event.place ?? event.notes ?? event.title ?? event.region ?? (scans.has(event.id) || proven(event.id)))
