@@ -161,10 +161,10 @@ export function dozing(seat: Seat, ms: number): Stance {
 export const asleep = (hour: number) => hour >= 22 || hour < 6
 
 const small = ['tug', 'peck', 'mend', 'lean', 'walk', 'preen', 'flutter', 'glance', 'tail', 'stretch'] as const
-const great = ['cross', 'under', 'loop'] as const
+const great = ['cross', 'under', 'loop', 'visit'] as const
 const nightly = ['ruffle', 'peep'] as const
 export type Idea = (typeof small)[number] | (typeof great)[number] | (typeof nightly)[number]
-const often: Partial<Record<Idea, number>> = { tug: 3, lean: 3, peck: 2, walk: 2, mend: 2, cross: 6, under: 3, loop: 3 }
+const often: Partial<Record<Idea, number>> = { tug: 3, lean: 3, peck: 2, walk: 2, mend: 2, cross: 6, under: 3, loop: 3, visit: 8 }
 export const isGreat = (idea: Idea) => (great as readonly Idea[]).includes(idea)
 
 interface Mood {
@@ -172,11 +172,13 @@ interface Mood {
   night: boolean
   /** Long enough since the last flight. */
   rested: boolean
+  /** The nest with its young is in sight. */
+  nest?: boolean
 }
 /** What it does next. Never the same thing twice in a row. */
-export function choose({ last, night, rested }: Mood, random: () => number): Idea {
+export function choose({ last, night, rested, nest = false }: Mood, random: () => number): Idea {
   const all: readonly Idea[] = night ? nightly : rested ? [...small, ...great] : small
-  const ideas = all.filter((idea) => idea !== last)
+  const ideas = all.filter((idea) => idea !== last && (nest || idea !== 'visit'))
   const weight = (idea: Idea) => often[idea] ?? 1
   let left = random() * ideas.reduce((sum, idea) => sum + weight(idea), 0)
   return ideas.find((idea) => (left -= weight(idea)) < 0) ?? ideas[0] ?? 'glance'

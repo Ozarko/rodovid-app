@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
+import { Bird } from './Bird'
 import { flightTime } from './pace'
 import { remember, takeOver, whenPlaced } from './handover'
 import { Keeper } from './keeper'
 import { radius, type Point } from './layout'
 import { home, type Seat } from './stance'
-import { Bird } from './Swallow'
 
 interface Family {
   points: Point[]

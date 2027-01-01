@@ -1,4 +1,4 @@
-import type { Motion } from './perching.ts'
+import { reading, type Motion } from './perching.ts'
 import { radius } from './layout.ts'
 import { clamp, home, rest, resting, smooth, type Seat, type Side, type Stance } from './stance.ts'
 
@@ -54,7 +54,7 @@ function facing(at: (u: number) => Spot, first: number, last: Side) {
   return (t: number, u: number) => (t <= 0 ? first : t > 0.92 ? last : (ways[Math.floor(clamp(u) * count)] ?? last))
 }
 /** It crouches, beats its wings while climbing, glides while sinking, and brakes before it lands. */
-function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
+function wing(from: Stance, calm: Stance, line: Spot[], time: number) {
   const { at, length } = measured(line)
   const step = 9 / Math.max(9, length)
   const airborne = from.lift > 0.05
@@ -62,15 +62,14 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
   const landing = Math.min(520, time * 0.2)
   const ease = (t: number) => (airborne ? 0.6 * t * (1 - t) ** 2 : 0) + smooth(t)
   const way = (ms: number) => ease(clamp((ms - crouch) / (time - crouch)))
-  const side = facing(at, from.turn < 0 ? -1 : 1, seat.side)
+  const side = facing(at, from.turn < 0 ? -1 : 1, calm.turn < 0 ? -1 : 1)
   const half = Math.min(100, time * 0.07)
   const turn = (ms: number) => {
     let sum = 0
     for (let i = -8; i <= 8; i++) sum += side((ms - crouch - half + (i * half) / 8) / time, way(ms + (i * half) / 8))
     return sum / 17
   }
-  const calm = rest(seat)
-  const pose = (ms: number): Stance => {
+  return (ms: number): Stance => {
     if (ms >= time) return calm
     const u = way(ms)
     const [x, y] = at(u)
@@ -92,8 +91,13 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
       flick: 9 * brake,
     }
   }
-  return { time, seat, flying: true, at: pose }
 }
+const fly = (from: Stance, seat: Seat, line: Spot[], time: number): Motion => ({
+  time,
+  seat,
+  flying: true,
+  at: wing(from, rest(seat), line, time),
+})
 /* Ways from the right side, drawn around a portrait of 66. From the left one they are mirrored. All of them stay below the words. */
 const ways = {
   /** Over the picture to the other side, where it turns in the air and lands facing the person. */
@@ -111,7 +115,7 @@ export function swoop(name: keyof typeof ways, from: Seat): Motion {
   const seat: Seat = { ...from, side: over ? (from.side === 1 ? -1 : 1) : from.side, angle: home.angle }
   const end = rest(seat)
   const line = curve([[start.x, start.y], ...by.map(([x, y]): Spot => [x * from.side * around, y * around]), [end.x, end.y]])
-  return wing(start, seat, line, time)
+  return fly(start, seat, line, time)
 }
 /** It follows its person to another page: low over the portrait, and it turns in the air to face them. */
 export function joining(from: Stance, seat: Seat, time = 720): Motion {
@@ -121,7 +125,7 @@ export function joining(from: Stance, seat: Seat, time = 720): Motion {
   // Out of the height it comes down beside the name, not through it.
   const aside: Spot[] = from.y < -radius ? [[115, -30]] : []
   const last = [...aside, ...ways.cross.by.slice(2)].map(([x, y]): Spot => [-x * seat.side * around, y * around])
-  return wing(from, seat, curve([[from.x, from.y], ...last, [end.x, end.y]]), time)
+  return fly(from, seat, curve([[from.x, from.y], ...last, [end.x, end.y]]), time)
 }
 /** From wherever it is to a seat. It always comes in from the side, not over the name. */
 export function passage(from: Stance, seat: Seat, time?: number): Motion {
@@ -145,7 +149,44 @@ export function passage(from: Stance, seat: Seat, time?: number): Motion {
     const wave = height * Math.sin(2 * Math.PI * waves * t) * bump(t)
     return [at(0, t, [from.x, end.x]), at(1, t, [from.y, end.y]) - wave]
   })
-  return wing(from, seat, line, time ?? 640 + far * 2.6)
+  return fly(from, seat, line, time ?? 640 + far * 2.6)
+}
+/** With the young: it bends down to them, looks around and bends down once more. */
+const care = {
+  nod: [[0, 0], [380, -34], [560, -10], [900, -38], [1100, -6], [1500, 12], [2200, 12], [2480, -36], [2700, -6], [3300, 0]],
+  tilt: [[0, 0], [380, -12], [1100, -9], [1500, 0], [2200, 0], [2480, -13], [2800, 0]],
+  flick: [[0, 0], [380, 6], [1100, 4], [1500, 0], [2200, 0], [2480, 7], [2900, 0]],
+} as const
+const stay = 3300
+export type Perch = Pick<Stance, 'x' | 'y' | 'size'>
+/** Over to the nest in the menu, a moment with the young, and back to its place. */
+export function visit(seat: Seat, { x, y, size }: Perch): Motion {
+  const start = rest(seat)
+  const there: Stance = { ...rest(home), x, y, size }
+  const far = Math.hypot(x - start.x, y - start.y)
+  const time = clamp(900 + far * 2, 1500, 3400)
+  const wide = (size / resting) * 60
+  const line = curve([
+    [start.x, start.y],
+    [start.x + (x - start.x) * 0.12 + seat.side * Math.min(40, far * 0.1), start.y + (y - start.y) * 0.2],
+    [start.x + (x - start.x) * 0.6, start.y + (y - start.y) * 0.55],
+    [x + wide * 1.6, y + wide * 0.5],
+    [x, y],
+  ])
+  const out = wing(start, there, line, time)
+  const back = passage(there, seat, time)
+  const caring = (ms: number): Stance => ({
+    ...there,
+    nod: reading(care.nod, ms),
+    tilt: reading(care.tilt, ms),
+    flick: reading(care.flick, ms),
+  })
+  const at = (ms: number) => {
+    if (ms < time) return out(ms)
+    if (ms < time + stay) return caring(ms - time)
+    return ms < 2 * time + stay ? back.at(ms - time - stay) : start
+  }
+  return { time: 2 * time + stay, seat, flying: true, at }
 }
 /** It comes from the first screen already in the air, keeps its speed and swoops down to the portrait. */
 export function arrival(from: Stance, time = 2500): Motion {

@@ -14,7 +14,7 @@ import {
 } from '../src/features/family-ui/perching.ts'
 import { home, placed, rest, strand, type Seat, type Side, type Stance } from '../src/features/family-ui/stance.ts'
 import { radius } from '../src/features/family-ui/layout.ts'
-import { arrival, joining, passage, swoop } from '../src/features/family-ui/swoop.ts'
+import { arrival, joining, passage, swoop, visit } from '../src/features/family-ui/swoop.ts'
 
 const sides: Side[] = [1, -1]
 const flights = ['cross', 'under', 'loop'] as const
@@ -144,4 +144,29 @@ void test('it follows its person to another page and sits down smaller beside a 
     const { x, y } = down.at(ms)
     assert.ok(Math.abs(x) > 2 * radius || y > -radius - 12, `${String(x)} ${String(y)}`)
   }
+})
+void test('it visits the nest in the menu, stays with the young and comes back to its place', () => {
+  for (const seat of seats)
+    for (const perch of [{ x: -640, y: -380, size: 0.5 }, { x: -130, y: -420, size: 0.3 }, { x: 90, y: -900, size: 0.9 }]) {
+      const motion = visit(seat, perch)
+      assert.deepEqual(motion.at(motion.time), rest(seat))
+      assert.ok(Math.hypot(motion.at(0).x - rest(seat).x, motion.at(0).y - rest(seat).y) < 0.5)
+      const all = moments(motion)
+      const there = all.filter(({ x, y }) => x === perch.x && y === perch.y)
+      assert.ok(there.length > 150, 'it stays for some seconds')
+      assert.ok(there.every(({ size, turn }) => size === perch.size && turn === 1), 'it faces the young')
+      const far = Math.hypot(perch.x - rest(seat).x, perch.y - rest(seat).y)
+      all.slice(1).forEach((now, i) => {
+        const before = all[i] ?? now
+        assert.ok(Math.hypot(now.x - before.x, now.y - before.y) < Math.max(14, far * 0.045), 'no jump on the way')
+      })
+    }
+})
+void test('it thinks of the nest only when it sees it, by day and after a rest', () => {
+  const random = steady(11)
+  const ideas = (mood: Parameters<typeof choose>[0]) => new Set(Array.from({ length: 800 }, () => choose(mood, random)))
+  assert.ok(ideas({ night: false, rested: true, nest: true }).has('visit'))
+  assert.ok(!ideas({ night: false, rested: true }).has('visit'))
+  assert.ok(!ideas({ night: false, rested: false, nest: true }).has('visit'))
+  assert.ok(!ideas({ night: true, rested: true, nest: true }).has('visit'))
 })

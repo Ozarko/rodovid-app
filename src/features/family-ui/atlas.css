@@ -495,6 +495,7 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
 }
 
 /* The bird is handed over to the family without a second copy. */
+.wood svg[data-nested='true'] [data-home],
 .wood svg[data-away='true'] [data-bird] {
   visibility: hidden;
 }
@@ -513,6 +514,34 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   }
 }
 
+/* What flies over the menu lies above it and answers to nothing. */
+.folio .memory .aloft {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  > g {
+    display: none;
+  }
+}
+/* The young stretch towards whoever brings them something. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-fed='true'] [data-chick] {
+    animation: beg 340ms infinite alternate ease-in-out;
+  }
+  [data-fed='true'] g:nth-of-type(odd) > [data-chick] {
+    animation-delay: -190ms;
+  }
+  @keyframes beg {
+    to {
+      transform: translateY(-5px);
+    }
+  }
+}
+
 /* Authenticated rail and tree */
 .folio .memory:has(.rail) {
   padding-top: 64px;
@@ -524,8 +553,8 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   .rail {
     position:fixed; inset:0 0 auto; height:64px; z-index:5;
     padding:0 2vw; border-bottom:1px solid var(--rule);
-    .brand {gap:10px; font-size:23px; font-weight:600; letter-spacing:-.04em}
-    svg {display:block;margin:0;width:52px; color:var(--copper)}
+    .brand {gap:20px; font-size:23px; font-weight:600; letter-spacing:-.04em}
+    svg {display:block;margin:0;width:84px}
     a:hover, a:has(.active-thread) {color:var(--copper)}
     button {margin:0; min-height:44px; border:none; padding:0 6px}
   }
@@ -536,7 +565,8 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   .folio .memory:has(.rail) {
     padding-top:52px; padding-bottom:80px;
     .rail {height:52px; padding:0 12px; justify-content:space-between;gap:6px}
-    .brand svg {width:36px}
+    .brand {gap:14px}
+    .brand svg {width:68px}
     .brand span {font-size:18px}
     .utilities {border:none; padding:0;gap:8px;font-size:14px}
     .destinations {
