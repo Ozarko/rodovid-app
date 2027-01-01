@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Act } from './Act'
-import { chronicle } from './chapters'
+import { chronicle, type Chapter } from './chapters'
 import { Gallery } from './Gallery'
 import { NewEvent } from './NewEvent'
 import { usePage, useSection, type Page } from './page'
@@ -8,6 +8,8 @@ import { Passage, Proofs } from './Moment'
 import { openAt } from './readings'
 import { partnerIn } from './record'
 import { notesFor } from './region'
+import { sharedIn, type Shared } from './shared'
+import { Together } from './Together'
 import { Outcome, Waiting } from './Waiting'
 
 /** One button above the events. It opens a sheet at once, and the page behind stays as it was. */
@@ -35,34 +37,52 @@ function More() {
     </section>
   )
 }
-function useStory({ record }: Page) {
+type Step = { chapter: Chapter } | { shared: Shared[] }
+/** One's own events, and between them whatever the family lived through together. What follows one another stands together. */
+function along(chapters: Chapter[], shared: Shared[]) {
+  const all = [...chapters.map((chapter) => ({ chapter, order: chapter.order })), ...shared.map((one) => ({ one, order: one.order }))]
+  const steps: Step[] = []
+  for (const next of all.sort((a, b) => a.order - b.order)) {
+    const last = steps.at(-1)
+    if ('chapter' in next) steps.push({ chapter: next.chapter })
+    else if (last && 'shared' in last) last.shared.push(next.one)
+    else steps.push({ shared: [next.one] })
+  }
+  return steps
+}
+function useStory({ graph, person, record }: Page) {
   return useMemo(() => {
-    const { events, files, refs } = record
+    const { events, files, refs, theirs, passed } = record
     const places = new Map(events.map(({ id, place }) => [id, place]))
     const told = chronicle(events, files, (id) => refs.some((row) => row.event_id === id))
-    return { ...told, note: notesFor(told.chapters.map(({ key, year }) => ({ key, year, place: places.get(key) })), record.stories), open: openAt(told.chapters.map(({ key }) => key), refs) }
-  }, [record])
+    const steps = along(told.chapters, sharedIn({ graph, person, own: events, theirs, passed }))
+    return { ...told, steps, note: notesFor(told.chapters.map(({ key, year }) => ({ key, year, place: places.get(key) })), record.stories), open: openAt(told.chapters.map(({ key }) => key), refs) }
+  }, [graph, person, record])
 }
 export function Chronicle() {
   const page = usePage()
-  const { chapters, undated, papers, note, open } = useStory(page)
+  const { steps, undated, papers, note, open } = useStory(page)
   const { graph, person, record } = page
   const name = person.display_name
   const loose = record.refs.filter((row) => !row.event_id)
   return (
     <>
       <More />
-      {chapters.map((chapter, i) => (
-        <Passage
-          key={chapter.key}
-          first={i === 0}
-          chapter={chapter}
-          partner={partnerIn(graph, person, chapter.family)}
-          proofs={record.refs.filter((row) => row.event_id === chapter.key)}
-          note={note.get(chapter.key)}
-          open={open}
-        />
-      ))}
+      {steps.map((step, i) =>
+        'chapter' in step ? (
+          <Passage
+            key={step.chapter.key}
+            first={i === 0}
+            chapter={step.chapter}
+            partner={partnerIn(graph, person, step.chapter.family)}
+            proofs={record.refs.filter((row) => row.event_id === step.chapter.key)}
+            note={note.get(step.chapter.key)}
+            open={open}
+          />
+        ) : (
+          <Together key={step.shared[0]?.key} first={i === 0} shared={step.shared} />
+        ),
+      )}
       {undated.length > 0 && (
         <section className="wide" data-divide>
           <h2>Світлини без дати</h2>

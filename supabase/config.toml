@@ -5,3 +5,15 @@ verify_jwt = true
 
 [functions.family-join]
 verify_jwt = false
+
+# One day, as the letters say and as the invitation itself lasts.
+[auth.email]
+otp_expiry = 86400
+
+[auth.email.template.invite]
+subject = "Вас чекають у родинному дереві"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Новий пароль до «Родоводу»"
+content_path = "./supabase/templates/recovery.html"

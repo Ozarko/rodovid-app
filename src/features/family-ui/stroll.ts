@@ -2,15 +2,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useReducedMotion } from 'motion/react'
 import { useRef, useState, type MouseEvent } from 'react'
-import { founded } from './chapters'
 import type { Graph, Node } from './graph'
 import { useMember } from './member'
 import { recordOf } from './record'
+import { siblings } from './shared'
 
-export function siblings(graph: Graph, { id, parents }: Node) {
-  const born = [...parents].flatMap((parent) => [...(graph.get(parent)?.children ?? [])])
-  return new Set(born.filter((other) => other !== id))
-}
 const circle = (graph: Graph, one: Node) =>
   new Set([one.id, ...one.parents, ...one.partners, ...one.children, ...siblings(graph, one)])
 /** Who was on the page that was left last. Their faces travel, all the others come up quietly. */
@@ -54,7 +50,7 @@ export function useStroll(graph: Graph, here: Node) {
       if (walking.current) return
       walking.current = true
       // If this fails, the page itself asks again and tells about it.
-      cache.query(recordOf(userId, id, founded(person))).catch(() => undefined)
+      cache.query(recordOf(userId, graph, person)).catch(() => undefined)
       left = circle(graph, here)
       go(id)
       void leave(event.currentTarget.closest<HTMLElement>('.story')).then(() =>

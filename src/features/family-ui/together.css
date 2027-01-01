@@ -1,0 +1,57 @@
+/* Events of the closest people: lines between one's own events, lower in voice than they are. */
+.folio .memory .passage.together {
+  display: block;
+  ul {
+    display: grid;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 0 34px;
+    align-items: baseline;
+    padding: 0;
+  }
+  .when {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--quiet);
+  }
+  p {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration-color: var(--copper);
+    text-underline-offset: 4px;
+  }
+  small {
+    display: block;
+    font-size: 16px;
+    color: var(--quiet);
+  }
+  small:empty {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .folio .memory .passage.together li {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory .passage.together li {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 0 14px;
+  }
+  .folio .memory .passage.together .when {
+    font-size: 20px;
+  }
+}

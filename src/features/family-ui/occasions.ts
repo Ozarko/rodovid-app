@@ -1,4 +1,4 @@
-import type { Happening } from './chapters'
+import { inChurch, vows, type Happening } from './chapters.ts'
 import { plain } from './search.ts'
 
 /** Something that can be told of a life. Without a title of its own, the kind says it all. */
@@ -34,17 +34,28 @@ const trials = [
 ]
 const once = (kind: string, label: string, also: string): Occasion => ({ kind, label, also, family_id: null })
 
-/** What can still be told, by parts of a life. A person is born and dies only once, and a couple weds once. */
-export function occasions(events: Pick<Happening, 'kind' | 'family_id'>[], weddings: { family_id: string; partner?: string | undefined }[]) {
+type Told = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
+interface Couple {
+  family_id: string
+  partner?: string | undefined
+}
+/** A couple signs once and is wed in church once. Whichever is told already is not asked for again. */
+function wedding(events: Told[], { family_id, partner }: Couple): Occasion[] {
+  const told = events.filter((one) => one.kind === 'MARR' && one.family_id === family_id)
+  const named = (name: string) => (partner ? `${name}: ${partner}` : name)
+  return [
+    ...(told.every(inChurch) ? [{ kind: 'MARR', family_id, label: named('Шлюб'), also: 'весілля одруження розпис загс' }] : []),
+    ...(told.some(inChurch) ? [] : [{ kind: 'MARR', family_id, label: named(vows), title: vows, also: 'весілля церква шлюб' }]),
+  ]
+}
+/** What can still be told, by parts of a life. A person is born and dies only once. */
+export function occasions(events: Told[], weddings: Couple[]) {
   const told = new Set(events.map(({ kind, family_id }) => kind + (family_id ?? '')))
   const left = (all: Occasion[]) => all.filter(({ kind, family_id }) => kind === 'EVEN' || !told.has(kind + (family_id ?? '')))
-  const wed = weddings.map(({ family_id, partner }) => ({
-    ...{ kind: 'MARR', family_id, also: 'весілля вінчання одруження' },
-    label: partner ? `Шлюб: ${partner}` : 'Шлюб',
-  }))
+  const wed = weddings.flatMap((couple) => wedding(events, couple))
   return [
     { name: 'Початок', all: left([once('BIRT', 'Народження', 'пологи'), once('CHR', 'Хрещення', 'хрестини церква')]) },
-    { name: 'Родина', all: [...left(wed), event('Розлучення', 'розвід')] },
+    { name: 'Родина', all: [...wed, event('Розлучення', 'розвід')] },
     { name: 'Дорога життя', all: way },
     { name: 'Випробування', all: trials },
     { name: 'Прощання', all: left([once('DEAT', 'Смерть', 'загибель помер померла'), once('BURI', 'Поховання', 'похорон цвинтар могила')]) },

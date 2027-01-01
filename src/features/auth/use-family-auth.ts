@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { arrival } from './arrival'
 import { getBrowserClient } from './browser-client'
 
 const membershipSchema = z.object({
@@ -44,7 +45,7 @@ export function useFamilyAuth(checkMembership = true) {
   const cache = useQueryClient()
   const [ready, setReady] = useState(last !== undefined)
   const [session, setSession] = useState<Session | null>(last ?? null)
-  const [passwordSetup, setPasswordSetup] = useState(false)
+  const [passwordSetup, setPasswordSetup] = useState(arrival.fresh)
   const [failed, setFailed] = useState(false)
   const [invalidPasswordLink, setInvalidPasswordLink] = useState(false)
 

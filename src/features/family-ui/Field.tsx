@@ -9,6 +9,7 @@ interface FieldProps {
   wrong?: string | undefined
   hint?: string | undefined
   required?: boolean
+  type?: 'email'
   /** The database refuses anything longer. */
   most?: number
 }

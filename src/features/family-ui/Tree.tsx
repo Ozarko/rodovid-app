@@ -32,7 +32,7 @@ function Explorer({ graph, initial }: { graph: Graph; initial: string | null }) 
   const { chosen: id, pick: set, standAt } = usePlace(selection, grows)
   // Without a linked profile the tree still opens, on its best connected person.
   const current = focus(graph, id) ?? heart(graph)
-  useForesight(current)
+  useForesight(graph, current)
   return (
     <div className="explore" data-near={!grows || undefined}>
       <h1>Родинне дерево</h1>

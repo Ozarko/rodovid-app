@@ -34,7 +34,8 @@ export function aboutFrom({ name, notes }: About, read: Read): Draft<Pick<Change
 }
 type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
 const factOf = ({ kind, title = null, date_text = null, place = null, notes = null, region = null }: Known) => ({
-  ...(kind === 'EVEN' && { title }),
+  // A wedding may be named as the vows in church.
+  ...((kind === 'EVEN' || title) && { title }),
   ...{ date_text, place, notes, region },
 })
 
@@ -54,23 +55,24 @@ const differ = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b)
 
 /** A new event from the list already has its name. Later it can be told in other words. */
 export const named = ({ id, title }: Known) => (id ? undefined : title)
-const titleOf = (event: Known, read: Read) => named(event) ?? read('title').trim()
+/** Only an event of no other kind is named in the form. A wedding keeps whatever it is called. */
+const titleOf = (event: Known, read: Read) => (event.kind === 'EVEN' ? (named(event) ?? read('title').trim()) : event.title)
+const nameless = ({ kind }: Known, title: string | null | undefined) => kind === 'EVEN' && !title
 /** An event of the record, or a new one, which has no id yet. */
 export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>, 'events'>> {
   const was = factOf(event)
   const { wrong, to: time } = dated(was, ['date_text'], read, () => 'date')
   const place = read('place')
-  const own = event.kind === 'EVEN'
   const title = titleOf(event, read)
   const to = {
-    ...(own && { title: title || null }),
+    ...(title && { title }),
     ...time,
     place: place.trim() === flat(was.place) ? was.place : blank(place),
     notes: kept(was.notes, read('notes')),
     // Only the AI tells of the region. A relative's form carries it along untouched.
     region: was.region,
   }
-  if (own && !title) wrong.unshift('title')
+  if (nameless(event, title)) wrong.unshift('title')
   const { id, kind, family_id } = event
   const known = id ? { id, kind, was, to } : { kind, to, ...(family_id && { family_id }) }
   // A new wedding or burial is worth telling even if nothing else is known of it.

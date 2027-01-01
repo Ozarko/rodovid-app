@@ -1,7 +1,27 @@
 import { getBrowserClient } from '../auth/browser-client'
 import { albumOf, extras, ifThere, stories } from './extras'
 import { inTime } from './homes'
+import { vowed } from './chapters'
 import { pages } from './graph'
+import type { closest } from './shared'
+
+type Near = ReturnType<typeof closest>
+
+/** Births, weddings and farewells of the closest people. */
+function nearby({ people, families }: Near, signal: AbortSignal) {
+  const happened = (owner: 'person_id' | 'family_id', ids: string[], kinds: string[]) =>
+    pages((a, b) =>
+      getBrowserClient()
+        .from('events')
+        .select('id,kind,date_text,place,family_id,person_id')
+        .in(owner, ids)
+        .in('kind', kinds)
+        .order('id')
+        .range(a, b)
+        .abortSignal(signal),
+    )
+  return Promise.all([happened('person_id', people, ['BIRT', 'DEAT']), happened('family_id', families, ['MARR'])])
+}
 
 type Owner = 'person_id' | 'family_id' | 'event_id'
 const citationFields =
@@ -56,7 +76,7 @@ async function hasPassed(id: string, signal: AbortSignal) {
   return [data]
 }
 /** Everything told about one person. The events of a family count only where the person founded it. */
-export async function profile(id: string, families: string[], signal: AbortSignal) {
+export async function profile(id: string, families: string[], near: Near, signal: AbortSignal) {
   const db = getBrowserClient()
   const happened = (owner: 'person_id' | 'family_id', ids: string[]) =>
     pages((a, b) =>
@@ -72,7 +92,7 @@ export async function profile(id: string, families: string[], signal: AbortSigna
     pages((a, b) =>
       db.from('citations').select(quotedFields).in(owner, ids).order('id').range(a, b).abortSignal(signal),
     )
-  const [person, own, shared, about, married, known, lived, [passed = true]] = await Promise.all([
+  const [person, own, shared, about, married, known, lived, [passed = true], theirs] = await Promise.all([
     db.from('people').select('notes').eq('id', id).abortSignal(signal).single(),
     happened('person_id', [id]),
     happened('family_id', families),
@@ -91,16 +111,20 @@ export async function profile(id: string, families: string[], signal: AbortSigna
       ),
     ),
     ifThere(hasPassed(id, signal)),
+    nearby(near, signal),
   ])
   if (person.error) throw new Error('Missing person')
-  const events = [...own, ...shared]
-    .filter((event) => !known.hidden.event.has(event.id))
-    .map((event) => ({ title: null, region: null, ...known.details.get(event.id), ...event }))
+  const told = <T extends { id: string }>(rows: T[]) =>
+    rows
+      .filter((event) => !known.hidden.event.has(event.id))
+      .map((event) => ({ title: null, region: null, ...known.details.get(event.id), ...event }))
+  const events = vowed(told([...own, ...shared]))
   const ids = events.map((event) => event.id)
   const where = events.map((event) => event.place)
   const [proofs, past] = await Promise.all([quoted('event_id', ids), stories(where, signal)])
   return {
     ...{ notes: person.data.notes, events, refs: [...about, ...married, ...proofs], stories: past },
+    theirs: vowed(told(theirs.flat())),
     files: albumOf(id, new Set(ids), known),
     addresses: inTime(lived.filter((one) => !known.hidden.address.has(one.id))),
     portrait: known.portraits.get(id) ?? null,

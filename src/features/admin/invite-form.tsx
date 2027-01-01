@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Act } from '../family-ui/Act'
 import { Face } from '../family-ui/Face'
 import { Finder } from '../family-ui/Finder'
-import type { Graph } from '../family-ui/graph'
+import type { Graph, Node } from '../family-ui/graph'
 import { Hem } from '../family-ui/Hem'
 import { useLife } from '../family-ui/lives'
 import { useSection } from '../family-ui/page'
 import { createInvite } from './admin-api'
+import { MailForm } from './mail-form'
 
 interface Props {
   graph: Graph
@@ -21,6 +22,7 @@ export function InviteForm({ graph, taken, onChanged }: Props) {
   const life = useLife()
   const search = useSection()
   const [id, choose] = useState<string>()
+  const [sent, tell] = useState('')
   const invite = useMutation({
     mutationFn: async (person: string) => (await createInvite(person)).action_link,
     onSuccess: onChanged,
@@ -28,6 +30,7 @@ export function InviteForm({ graph, taken, onChanged }: Props) {
   const person = graph.get(id ?? '')
   const start = () => {
     invite.reset()
+    tell('')
     choose(undefined)
     search.edit()
   }
@@ -45,24 +48,46 @@ export function InviteForm({ graph, taken, onChanged }: Props) {
     )
   if (!person)
     return (
-      <Act ref={search.button} sign="add" type="submit" onClick={start}>
-        Запросити людину
-      </Act>
+      <>
+        <Act ref={search.button} sign="add" type="submit" onClick={start}>
+          Запросити людину
+        </Act>
+        <p role="status">{sent}</p>
+      </>
     )
   if (invite.data) return <Letter name={person.display_name} link={invite.data} done={() => { choose(undefined); invite.reset() }} />
+  return (
+    <Guest person={person}>
+      <MailForm
+        person={person.id}
+        sent={(email) => {
+          tell(`Запрошення полетіло на ${email}. Лист діє одну добу.`)
+          choose(undefined)
+          onChanged()
+        }}
+      >
+        <Act sign="edit" disabled={invite.isPending} onClick={start}>Інша людина</Act>
+      </MailForm>
+      <p className="fine">
+        Не знаєте пошти?{' '}
+        <button type="button" className="inline" disabled={invite.isPending} onClick={() => { invite.mutate(person.id) }}>
+          {invite.isPending ? 'Готую посилання…' : 'Передайте посилання самі'}
+        </button>
+      </p>
+      {invite.isError && <p role="alert">Не вдалося створити запрошення. Спробуйте ще раз.</p>}
+    </Guest>
+  )
+}
+/** Whoever is being invited, so that nobody writes to the wrong one. */
+function Guest({ person, children }: { person: Node; children: ReactNode }) {
+  const life = useLife()
   return (
     <div className="guest">
       <Face id={person.id} photo={life(person.id).photo} />
       <div>
         <strong>{person.display_name}</strong>
         <p className="fine">Людина зможе переглядати дерево й пропонувати зміни.</p>
-        <div className="actions">
-          <Act sign="save" type="submit" disabled={invite.isPending} onClick={() => { invite.mutate(person.id) }}>
-            {invite.isPending ? 'Готую…' : 'Створити запрошення'}
-          </Act>
-          <Act sign="edit" disabled={invite.isPending} onClick={start}>Інша людина</Act>
-        </div>
-        {invite.isError && <p role="alert">Не вдалося створити запрошення. Спробуйте ще раз.</p>}
+        {children}
       </div>
     </div>
   )

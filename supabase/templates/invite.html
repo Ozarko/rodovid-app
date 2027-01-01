@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="color-scheme" content="light">
+    <title>Вас чекають у родинному дереві</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f4eee2">
+    <div style="display:none;max-height:0;overflow:hidden">Запрошення до приватного сімейного архіву «Родовід».</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee2">
+      <tr>
+        <td align="center" style="padding:36px 14px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;table-layout:fixed;color:#232428">
+            <tr><td aria-hidden="true" style="padding:0 18px 34px;font:400 20px/1 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:5px;white-space:nowrap;overflow:hidden"><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span></td></tr>
+            <tr>
+              <td style="padding:0 18px;font:400 18px/1.6 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif">
+                <p style="margin:0 0 6px;font-size:15px;color:#635c56">Родовід</p>
+                <h1 style="margin:0 0 22px;font:600 31px/1.2 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-0.02em">Вас чекають у родинному дереві</h1>
+                <p style="margin:0 0 16px">{{ if .Data.from }}{{ .Data.from }} запрошує вас до «Родоводу»{{ else }}Вас запрошують до «Родоводу»{{ end }}, приватного архіву нашої родини. Тут живуть імена, світлини й історії роду.</p>
+                {{ if .Data.person }}<p style="margin:0 0 16px">Ваше місце в дереві вже є: <strong>{{ .Data.person }}</strong>.</p>{{ end }}
+                <p style="margin:0 0 16px">Прийміть запрошення, придумайте пароль, і дерево відкриється.</p>
+                <p style="margin:30px 0">
+                  <a href="https://ozarko.github.io/rodovid-app/#invite={{ .TokenHash }}" style="display:inline-block;padding:14px 30px;border-radius:28px;background:#9e4229;color:#ffffff;font-weight:600;text-decoration:none">Прийняти запрошення</a>
+                </p>
+                <p style="margin:0;font-size:15px;color:#635c56">Посилання лише для вас: воно діє одну добу й спрацює один раз. Якщо ви не чекали цього листа, просто пропустіть його.</p>
+              </td>
+            </tr>
+            <tr><td aria-hidden="true" style="padding:36px 18px 0;font:400 20px/1 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:5px;white-space:nowrap;overflow:hidden"><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span></td></tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

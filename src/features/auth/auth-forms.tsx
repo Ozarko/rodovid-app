@@ -111,7 +111,13 @@ function EmailPasswordForm({ email, setEmail, onForgot }: EmailProps & { onForgo
   )
 }
 
-export function PasswordSetup({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => Promise<void> }) {
+interface SetupProps {
+  /** Where somebody who has just been invited stands in the tree. */
+  welcome: string | undefined
+  onComplete: () => void
+  onCancel: () => Promise<void>
+}
+export function PasswordSetup({ welcome, onComplete, onCancel }: SetupProps) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -147,7 +153,9 @@ export function PasswordSetup({ onComplete, onCancel }: { onComplete: () => void
   }
   return (
     <form className="mt-6 max-w-md space-y-4" noValidate onSubmit={(event) => { void submit(event) }}>
-      <h2 className="text-lg font-semibold">Встановіть пароль</h2>
+      <h2 className="text-lg font-semibold">{welcome === undefined ? 'Встановіть пароль' : 'Вітаємо вдома'}</h2>
+      {welcome && <p>Ваше місце в дереві: <strong>{welcome}</strong>.</p>}
+      {welcome !== undefined && <p>Придумайте пароль, щоб повертатися сюди, коли захочете.</p>}
       <label className="block">Новий пароль, від 12 символів
         <input className={inputClasses} name="password" type="password" minLength={12} autoComplete="new-password" required />
       </label>

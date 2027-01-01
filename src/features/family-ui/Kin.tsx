@@ -5,7 +5,8 @@ import type { Graph, Node } from './graph'
 import { useLife } from './lives'
 import { hero, together } from './pace'
 import { AddRelative } from './RelativeDoor'
-import { siblings, useStroll } from './stroll'
+import { siblings } from './shared'
+import { useStroll } from './stroll'
 import { Waiting } from './Waiting'
 
 /** The closest people, those who wait for approval, and the way to add one more. */

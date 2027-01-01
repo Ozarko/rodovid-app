@@ -4,34 +4,39 @@ import { founded } from './chapters'
 import type { Graph, Node } from './graph'
 import { useMember } from './member'
 import { profile } from './records'
+import { closest } from './shared'
 
 /** How a record is asked for, also ahead of its page. */
-export const recordOf = (userId: string, id: string, families: string[]) => ({
-  queryKey: ['profile', userId, id, families],
-  queryFn: ({ signal }: { signal: AbortSignal }) => profile(id, families, signal),
-  retry: false as const,
-})
+export function recordOf(userId: string, graph: Graph, person: Node) {
+  const families = founded(person)
+  const near = closest(graph, person)
+  return {
+    queryKey: ['profile', userId, person.id, families, near],
+    queryFn: ({ signal }: { signal: AbortSignal }) => profile(person.id, families, near, signal),
+    retry: false as const,
+  }
+}
 /** Everything the archive holds about one person. Reading and editing share it. */
-export function useRecord(person: Node) {
+export function useRecord(graph: Graph, person: Node) {
   const { userId } = useMember()
-  const families = useMemo(() => founded(person), [person])
-  const { data, isError } = useQuery(recordOf(userId, person.id, families))
-  return { data, isError, families }
+  const asked = useMemo(() => recordOf(userId, graph, person), [userId, graph, person])
+  const { data, isError } = useQuery(asked)
+  return { data, isError }
 }
 /** Reads the story of whoever stands chosen, so its page opens whole and no thread has to move over the words. */
-export function useForesight(person: Node | undefined) {
+export function useForesight(graph: Graph | undefined, person: Node | undefined) {
   const { userId } = useMember()
   const cache = useQueryClient()
   useEffect(() => {
-    if (!person) return
+    if (!graph || !person) return
     const soon = setTimeout(() => {
       // If this fails, the page itself asks again and tells about it.
-      cache.query(recordOf(userId, person.id, founded(person))).catch(() => undefined)
+      cache.query(recordOf(userId, graph, person)).catch(() => undefined)
     }, 700)
     return () => {
       clearTimeout(soon)
     }
-  }, [cache, userId, person])
+  }, [cache, userId, graph, person])
 }
 /** The other founder of a family. */
 export function partnerIn(graph: Graph, person: Node, family: string | null) {

@@ -49,10 +49,22 @@ async function assertAvailablePerson(client, personId) {
   if (pending.error) fail(503, 'invitation_lookup_failed')
   if (pending.data) fail(409, 'person_has_outstanding_invitation')
 }
-async function createLink(client, actor, input) {
+/** What ran out or failed makes room for a new invitation. One that still works has to be taken back by hand. */
+async function clearSpent(client, column, value) {
+  const old = await client.from('family_invitation_links').select('id,expires_at,failed_at').eq(column,value).is('revoked_at',null)
+  if (old.error || !old.data) fail(503,'invitation_lookup_failed')
+  const spent = old.data.filter(row=>row.failed_at || Date.parse(row.expires_at)<=Date.now())
+  for (const {id} of spent) {
+    // A claimed invitation stays: the function itself refuses to take it back.
+    const revoked = await client.rpc('revoke_family_link',{p_link_id:id})
+    if (revoked.error) fail(503,'revocation_failed')
+  }
+}
+async function prepareLink(client, actor, input) {
   const personId = input.person_id
   if (input.role !== undefined && input.role !== 'viewer') fail(400,'invalid_role')
   await requirePerson(client, personId)
+  await clearSpent(client,'person_id',personId)
   await assertAvailablePerson(client, personId)
   const random = crypto.getRandomValues(new Uint8Array(32))
   const token = btoa(String.fromCharCode(...random)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -61,7 +73,41 @@ async function createLink(client, actor, input) {
   const saved = await client.from('family_invitation_links').insert({token_hash:hash,person_id:personId,role:'viewer',created_by:actor})
     .select(LINK_COLUMNS).single()
   if (saved.error || !saved.data) fail(409,'invitation_not_saved')
-  return {invitation:{...saved.data,claimed_at:null},action_link:REDIRECT+'#join='+token}
+  return {saved:saved.data,token,hash}
+}
+async function createLink(client, actor, input) {
+  const {saved,token} = await prepareLink(client,actor,input)
+  return {invitation:{...saved,claimed_at:null},action_link:REDIRECT+'#join='+token}
+}
+/** The names in the letter. Without them it is still a letter, only less warm. */
+async function namesFor(client, actor, personId) {
+  const member = await client.from('family_memberships').select('person_id').eq('user_id',actor).maybeSingle()
+  const nameOf = async (id) => id ? (await client.from('people').select('display_name').eq('id',id).maybeSingle()).data?.display_name ?? '' : ''
+  const [person,from] = await Promise.all([nameOf(personId),nameOf(member.data?.person_id)])
+  return {person,from}
+}
+const refusals = {email_address_not_authorized:[503,'mail_not_ready'],over_email_send_rate_limit:[429,'mail_limit']}
+/** The letter goes straight to the relative. If it cannot, nothing is left behind that would block the next attempt. */
+async function sendInvite(client, actor, input) {
+  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400,'invalid_email')
+  await clearSpent(client,'reserved_email',email)
+  const {saved,hash} = await prepareLink(client,actor,input)
+  const giveUp = async (status,code) => {
+    await client.rpc('revoke_family_link',{p_link_id:saved.id})
+    fail(status,code)
+  }
+  const reserved = await client.rpc('reserve_family_link',{p_token_hash:hash,p_email:email})
+  if (reserved.error || reserved.data?.length !== 1) await giveUp(409,'email_unavailable')
+  const data = await namesFor(client,actor,input.person_id)
+  const invited = await client.auth.admin.inviteUserByEmail(email,{redirectTo:REDIRECT,data})
+  const user = invited.data?.user
+  if (invited.error || !isUuid(user?.id) || user.email?.toLowerCase() !== email)
+    await giveUp(...(refusals[invited.error?.code] ?? [502,'letter_not_sent']))
+  const finalized = await client.rpc('finalize_family_link',{p_reservation_id:saved.id,p_auth_user_id:user.id})
+  if (finalized.error || !isUuid(finalized.data)) await giveUp(503,'invitation_not_saved')
+  const now = new Date().toISOString()
+  return {invitation:{...saved,reserved_email:email,reserved_at:now,finalized_at:now,claimed_at:null}}
 }
 async function withClaims(client, rows) {
   const ids = rows.map(row=>row.native_invitation_id).filter(Boolean)
@@ -120,6 +166,7 @@ export function makeHandler(client) {
       let data
       switch (input.action) {
         case 'create_link': data=await createLink(client,actor,input); break
+        case 'send_invite': data=await sendInvite(client,actor,input); break
         case 'list_invites': data=await listInvites(client); break
         case 'revoke_invite': data=await revokeInvite(client,input); break
         case 'list_members': data=await listMembers(client); break

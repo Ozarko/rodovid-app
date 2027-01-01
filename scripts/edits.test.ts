@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { count, library, search } from '../src/features/family-ui/books.ts'
-import { chronicle, placeInWords, placesOf, standing } from '../src/features/family-ui/chapters.ts'
+import { chronicle, nameOf, placeInWords, placesOf, standing, vowed } from '../src/features/family-ui/chapters.ts'
 import { dateFrom, dateInWords } from '../src/features/family-ui/dates.ts'
 import {
   aboutFrom,
@@ -111,6 +111,7 @@ void test('what happens once is offered once, and a life has more in it than dat
   assert.ok(['Народження', 'Шлюб: Вигадана Людина', 'Навчання', 'Поховання'].every((one) => labels().includes(one)))
   const rest = labels('BIRT', 'MARR', 'DEAT', 'EVEN')
   assert.ok(!['Народження', 'Шлюб: Вигадана Людина', 'Смерть'].some((one) => rest.includes(one)) && rest.includes('Навчання'))
+  assert.ok(rest.includes('Вінчання: Вигадана Людина'))
   const parts = occasions([], [])
   const find = (term: string) => sought(parts, term).flatMap(({ all }) => all.map(({ label }) => label))
   assert.deepEqual([find('арм'), find('весілля'), find('служба вій')], [['Служба у війську'], [], ['Служба у війську']])
@@ -120,6 +121,25 @@ void test('what happens once is offered once, and a life has more in it than dat
   assert.ok(school)
   const { changes, wrong } = eventFrom(school, (key) => (key === 'date' ? '1924' : ''))
   assert.deepEqual([wrong, changes?.events?.[0]?.to?.title, changes?.events?.[0]?.kind], [[], 'Навчання', 'EVEN'])
+})
+void test('a couple marries once, in church and at the registry', () => {
+  const wed = (id: string, place: string | null, family_id = 'f') => ({ ...event(id, 'MARR', '1950', place), family_id })
+  const names = (...events: ReturnType<typeof wed>[]) => vowed(events).map(nameOf)
+  assert.deepEqual(names(wed('a', 'Україна, церква, м.Вигадане'), wed('b', null)), ['Вінчання', 'Шлюб'])
+  // One record alone, or the wedding of another couple, stays as it was.
+  assert.deepEqual(names(wed('a', 'церква'), wed('b', null, 'g')), ['Шлюб', 'Шлюб'])
+  const left = (...events: ReturnType<typeof wed>[]) =>
+    occasions(events, [{ family_id: 'f' }]).flatMap(({ all }) => all).filter(({ kind }) => kind === 'MARR').map(({ label }) => label)
+  assert.deepEqual([left(), left(wed('a', 'церква')), left(wed('b', null)), left(wed('a', 'церква'), wed('b', null))], [['Шлюб', 'Вінчання'], ['Шлюб'], ['Вінчання'], []])
+})
+void test('the vows in church keep their name on the way to the archive', () => {
+  const sent = (...form: Parameters<typeof eventFrom>) => eventFrom(...form).changes?.events?.[0]
+  const told = sent({ kind: 'MARR', family_id: 'f', title: 'Вінчання' }, () => '')
+  assert.equal(told?.to?.title, 'Вінчання')
+  const known = { ...event('a', 'MARR', '1950'), family_id: 'f', title: 'Вінчання' }
+  const words: Record<string, string> = { place: 'с.Вигадане', date: '1950' }
+  const moved = sent(known, (key) => words[key] ?? '')
+  assert.deepEqual([moved?.was?.title, moved?.to?.title], ['Вінчання', 'Вінчання'])
 })
 void test('a home is not a church, a wedding or a whole country', () => {
   const at = (kind: string, place: string, title: string | null = null) => ({ ...event(kind + place, kind, '1900', place), title })

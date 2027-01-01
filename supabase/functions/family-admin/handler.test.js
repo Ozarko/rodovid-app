@@ -8,7 +8,7 @@ function fake(role='admin',failure=false){
   const calls=[]
   let membershipLookups=0
   const client={auth:{getUser:async(token)=>({data:{user:token==='valid'?{id:adminId}:null}})},from(table){
-    const q={select(){return q},eq(){return q},is(){return q},maybeSingle:async()=>{
+    const q={data:[],select(){return q},eq(){return q},is(){return q},maybeSingle:async()=>{
       if(table==='family_memberships'){membershipLookups++;return {data:membershipLookups===1?{role}:null}}
       if(table==='people')return {data:{id:'synthetic'}}
       return {data:null}
@@ -50,4 +50,69 @@ test('insert failure never divulges link or DB error',async()=>{
   const f=fake('admin',true),r=await makeHandler(f.client)(req(invite))
   assert.equal(r.status,409)
   assert.deepEqual(await r.json(),{error:'invitation_not_saved'})
+})
+/** Every table answers with what the story needs, and every call is written down. */
+function post({code,reserved=[{reservation_id:'r'}],spent=[]}={}){
+  const calls=[],guest='00000000-0000-4000-8000-000000000002',link='00000000-0000-4000-8000-000000000003'
+  let admin=true
+  const client={
+    auth:{
+      getUser:async()=>({data:{user:{id:adminId}}}),
+      admin:{inviteUserByEmail:async(email,options)=>{
+        calls.push(['letter',email,options.data])
+        return code?{error:{code}}:{data:{user:{id:guest,email}}}
+      }},
+    },
+    rpc:async(name,args)=>{
+      calls.push([name,args])
+      if(name==='reserve_family_link')return reserved?{data:reserved}:{error:{message:'private detail'}}
+      return {data:name==='finalize_family_link'?link:true}
+    },
+    from(table){
+      const q={column:'',
+        select(columns){q.columns=columns;return q},eq(column){q.column=column;return q},insert(){return q},
+        is(){return table==='family_invitation_links'?Promise.resolve({data:spent}):q},
+        single:async()=>({data:{id:link,person_id:'synthetic'}}),
+        maybeSingle:async()=>{
+          if(table==='people')return {data:{id:'synthetic',display_name:'Вигадана Людина'}}
+          if(table==='family_memberships'&&q.column==='user_id'){const data=admin?{role:'admin'}:{person_id:'synthetic'};admin=false;return {data}}
+          return {data:null}
+        }}
+      return q
+    },
+  }
+  return {run:makeHandler(client),calls,link,names:()=>calls.map(([name])=>name)}
+}
+const letter={action:'send_invite',person_id:'synthetic',email:' Guest@Example.com '}
+test('a letter goes to the relative, and the link itself is never shown to the admin',async()=>{
+  const p=post(),r=await p.run(req(letter))
+  assert.equal(r.status,200)
+  const told=await r.json()
+  assert.deepEqual(Object.keys(told),['invitation'])
+  assert.equal(told.invitation.reserved_email,'guest@example.com')
+  assert.deepEqual(p.calls.find(([name])=>name==='letter'),['letter','guest@example.com',{person:'Вигадана Людина',from:'Вигадана Людина'}])
+  assert.deepEqual(p.names(),['reserve_family_link','letter','finalize_family_link'])
+})
+test('a letter that did not go leaves nothing behind and says why',async()=>{
+  for(const [code,status,error] of [['email_address_not_authorized',503,'mail_not_ready'],['over_email_send_rate_limit',429,'mail_limit'],['odd',502,'letter_not_sent']]){
+    const p=post({code}),r=await p.run(req(letter))
+    assert.equal(r.status,status)
+    assert.deepEqual(await r.json(),{error})
+    assert.deepEqual(p.names(),['reserve_family_link','letter','revoke_family_link'])
+  }
+})
+test('a wrong or taken address gets no letter',async()=>{
+  const wrong=post()
+  assert.equal((await wrong.run(req({...letter,email:'not an address'}))).status,400)
+  assert.deepEqual(wrong.names(),[])
+  const taken=post({reserved:null})
+  assert.equal((await taken.run(req(letter))).status,409)
+  assert.equal(taken.names().includes('letter'),false)
+})
+test('only what ran out or failed makes room for a new letter',async()=>{
+  const spent=[{id:'old',expires_at:'2020-01-01',failed_at:null},{id:'failed',expires_at:'2999-01-01',failed_at:'2020-01-01'},{id:'works',expires_at:'2999-01-01',failed_at:null}]
+  const p=post({spent})
+  await p.run(req(letter))
+  const back=p.calls.filter(([name])=>name==='revoke_family_link').map(([,args])=>args.p_link_id)
+  assert.deepEqual([...new Set(back)],['old','failed'])
 })

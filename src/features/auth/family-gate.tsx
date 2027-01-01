@@ -4,6 +4,8 @@ import { Membership } from '../family-ui/member'
 import { LoginForm, PasswordSetup } from './auth-forms'
 import { getBrowserClient } from './browser-client'
 import { useFamilyAuth } from './use-family-auth'
+import { arrival } from './arrival'
+import { Invited } from './invited'
 import { JoinForm, useJoinLink } from './join-form'
 
 export function SignOut() {
@@ -35,16 +37,33 @@ function SignedOut({ invalidPasswordLink }: { invalidPasswordLink: boolean }) {
   </>
 }
 
+/** An invitation is for somebody new, and the browser still belongs to another reader. */
+function Occupied({ onBack }: { onBack: () => void }) {
+  return <>
+    <p>Щоб прийняти запрошення, спочатку вийдіть із поточного акаунта.</p>
+    <div className="doors">
+      <SignOut />
+      <button className="mt-5 block underline" type="button" onClick={onBack}>Повернутися до архіву</button>
+    </div>
+  </>
+}
+
 function JoinGate({ token, onBack }: { token: string; onBack: () => void }) {
   const { ready, session, failed } = useFamilyAuth(false)
   if (!ready) return <p role="status">Завантаження…</p>
   if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
-  if (session) return <>
-    <p>Щоб прийняти запрошення, спочатку вийдіть із поточного акаунта.</p>
-    <SignOut />
-    <button className="mt-5 block underline" type="button" onClick={onBack}>Повернутися до архіву</button>
-  </>
+  if (session) return <Occupied onBack={onBack} />
   return <JoinForm token={token} onBack={onBack} />
+}
+
+/** Somebody came by the letter. Their account opens only when they say so themselves, not when the page is merely looked at. */
+function InvitedGate({ token, onBack }: { token: string; onBack: () => void }) {
+  const { ready, session, failed } = useFamilyAuth(false)
+  const [accepting, accept] = useState(false)
+  if (!ready) return <p role="status">Завантаження…</p>
+  if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
+  if (session && !accepting) return <Occupied onBack={onBack} />
+  return <Invited token={token} accept={accept} onBack={onBack} />
 }
 
 interface GateProps extends React.PropsWithChildren {
@@ -52,8 +71,9 @@ interface GateProps extends React.PropsWithChildren {
   away?: React.ReactNode
 }
 export function FamilyGate({children, away}:GateProps) {
-  const { joinReady, joinToken, discardJoinToken } = useJoinLink()
+  const { joinReady, joinToken, invited, discardJoinToken } = useJoinLink()
   if (!joinReady) return <p role="status">Завантаження…</p>
+  if (invited !== null) return away ?? <InvitedGate token={invited} onBack={discardJoinToken} />
   if (joinToken !== null) return away ?? <JoinGate token={joinToken} onBack={discardJoinToken} />
   return <AuthenticatedFamilyGate away={away}>{children}</AuthenticatedFamilyGate>
 }
@@ -64,7 +84,8 @@ function AuthenticatedFamilyGate({children, away}:GateProps) {
   if (!ready) return <p role="status">Завантаження…</p>
   if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
   if (!session) return away ?? <SignedOut invalidPasswordLink={invalidPasswordLink} />
-  if (passwordSetup) return <PasswordSetup onComplete={() => { setPasswordSetup(false) }} onCancel={async () => {
+  if (passwordSetup) return <PasswordSetup welcome={arrival.welcome(session.user.user_metadata)} onComplete={() => { arrival.done(); setPasswordSetup(false) }} onCancel={async () => {
+    arrival.done()
     const { error } = await getBrowserClient().auth.signOut()
     if (error) throw error
     queryClient.clear()

@@ -41,6 +41,29 @@ export async function createInvite(personId: string) {
   }))
 }
 
+/** Why a letter did not go, in words that say what to do next. */
+const refusals: Record<string, string> = {
+  invalid_email: 'Перевірте електронну пошту, наприклад name@example.com.',
+  email_unavailable: 'Ця пошта вже має акаунт або інше чинне запрошення.',
+  invitation_not_saved: 'Ця людина вже має запрошення. Відкличте його й спробуйте ще раз.',
+  person_already_bound: 'Ця людина вже читає архів.',
+  person_has_outstanding_invitation: 'Ця людина вже має запрошення. Відкличте його й спробуйте ще раз.',
+  mail_not_ready: 'Пошту сайту ще не налаштовано, тому лист не пішов.',
+  mail_limit: 'За цю годину надіслано забагато листів. Спробуйте за годину.',
+}
+const refusal = z.object({ error: z.string() })
+/** The letter goes to the relative at once. Resolves to a remark when it did not. */
+export async function sendInvite(personId: string, email: string) {
+  const response = await getBrowserClient().functions.invoke<unknown>('family-admin', {
+    body: { action: 'send_invite', person_id: z.string().min(1).parse(personId), email, role: 'viewer' },
+  })
+  const error: unknown = response.error
+  if (!error) return undefined
+  const { context } = error as { context?: unknown }
+  const told = refusal.safeParse(context instanceof Response ? await context.json().catch(() => undefined) : undefined)
+  return refusals[told.data?.error ?? ''] ?? 'Лист не надіслався. Спробуйте ще раз.'
+}
+
 export async function revokeInvite(invitationId: string) {
   return z.object({ invitation: invite }).parse(await callAdmin({
     action: 'revoke_invite', invitation_id: z.uuid().parse(invitationId),

@@ -147,7 +147,7 @@ function Identity({ person, years, ready }: { person: Node; years: string | unde
   )
 }
 function Story({ graph, person, years }: { graph: Graph; person: Node; years: string | undefined }) {
-  const { data: record, isError } = useRecord(person)
+  const { data: record, isError } = useRecord(graph, person)
   const page = useMemo(() => record && { graph, person, record }, [graph, person, record])
   return (
     <article className="story" data-frame>

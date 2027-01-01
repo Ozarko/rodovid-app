@@ -14,6 +14,8 @@ export interface Happening {
   place: string | null
   notes: string | null
   family_id: string | null
+  /** The vows in church, when the couple also signed at the registry on another day. */
+  church?: boolean
 }
 export interface Photograph {
   path: string
@@ -44,7 +46,16 @@ export const kinds: Record<string, string> = {
   BURI: 'Поховання',
   EVEN: 'Інша подія',
 }
-export const nameOf = ({ kind, title }: Pick<Happening, 'kind' | 'title'>) => title ?? kinds[kind] ?? 'Подія'
+export const vows = 'Вінчання'
+export const nameOf = ({ kind, title, church }: Pick<Happening, 'kind' | 'title' | 'church'>) =>
+  title ?? (church ? vows : kinds[kind]) ?? 'Подія'
+type Wedding = Pick<Happening, 'kind' | 'family_id'> & Partial<Pick<Happening, 'title' | 'place'>>
+export const inChurch = ({ title, place }: Wedding) => title === vows || /церкв|костел|собор|храм|парафі/i.test(place ?? '')
+/** A couple marries once. Two records of it are the vows in church and the signature at the registry. */
+export function vowed<T extends Wedding>(events: T[]): (T & { church?: boolean })[] {
+  const signed = new Set(events.filter((one) => one.kind === 'MARR' && !inChurch(one)).map(({ family_id }) => family_id))
+  return events.map((one) => (one.kind === 'MARR' && signed.has(one.family_id) && inChurch(one) ? { ...one, church: true } : one))
+}
 /** "Україна, с.Назва" becomes "с. Назва". The country is said only when nothing else is known, or when it is another one. */
 export function placeInWords(place: string | null) {
   const text = place?.replace(/\s+/g, ' ').trim()
