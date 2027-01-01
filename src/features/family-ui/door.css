@@ -1,0 +1,91 @@
+/* The way in: the fields, what is wrong with them, and what to do after a letter. */
+.folio .memory.cover {
+  .label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+  .fault {
+    margin: 2px 0 6px;
+    color: var(--copper);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    &:empty {
+      display: none;
+    }
+  }
+  input[aria-invalid='true'] {
+    border-color: var(--copper);
+    box-shadow: inset 0 0 0 1px var(--copper);
+  }
+  /* The ring of the field that is written in does not touch the button below. */
+  .field:has(+ button) {
+    margin-bottom: 6px;
+  }
+  form button.peek {
+    min-height: 44px;
+    margin: -10px 0;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--forest);
+    font-size: 14px;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .sent {
+    font-size: 16px;
+    line-height: 1.45;
+    h2 {
+      outline: none;
+    }
+    p,
+    ol {
+      margin: 12px 0 0;
+    }
+    ol {
+      padding-left: 1.3em;
+      list-style: decimal;
+    }
+    li {
+      margin: 0;
+      padding: 2px 0;
+    }
+    strong {
+      overflow-wrap: anywhere;
+    }
+    p:empty {
+      display: none;
+    }
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 18px;
+    button {
+      min-height: 46px;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    button.onward {
+      border-color: var(--copper);
+      background: var(--copper);
+      color: #fff;
+    }
+    button:first-child {
+      flex: 1 0 100%;
+    }
+    button.underline {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--forest);
+      text-underline-offset: 4px;
+    }
+  }
+}

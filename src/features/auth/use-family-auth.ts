@@ -16,6 +16,8 @@ function isPasswordLink() {
   return type === 'invite' || type === 'recovery'
 }
 
+const spentLink = () => new URLSearchParams(window.location.hash.slice(1)).has('error')
+
 async function claimMembership(signal: AbortSignal) {
   const { data, error } = await getBrowserClient().rpc('claim_family_invitation').abortSignal(signal)
   if (error?.code === '42501') return null
@@ -58,11 +60,22 @@ function ends(event: string, next: Session | null) {
   return over
 }
 
+/** A link from a letter counts once. Later the same person may be told of again, with the password already saved. */
+function byLink() {
+  let arriving = isPasswordLink() && !spentLink()
+  return (event: string, next: Session | null) => {
+    if (!next) return false
+    if (arriving || arrival.fresh() || event === 'PASSWORD_RECOVERY') arrival.owe(next.user.id)
+    arriving = false
+    return arrival.owes(next.user.id)
+  }
+}
+
 export function useFamilyAuth(checkMembership = true) {
   const cache = useQueryClient()
   const [ready, setReady] = useState(last !== undefined)
   const [session, setSession] = useState<Session | null>(last ?? null)
-  const [passwordSetup, setPasswordSetup] = useState(arrival.fresh)
+  const [passwordSetup, setPasswordSetup] = useState(() => arrival.fresh() || arrival.owes(last?.user.id))
   const [failed, setFailed] = useState(false)
   const [invalidPasswordLink, setInvalidPasswordLink] = useState(false)
   const [lapsed, setLapsed] = useState(over)
@@ -70,7 +83,8 @@ export function useFamilyAuth(checkMembership = true) {
   useEffect(() => {
     try {
       const passwordLink = isPasswordLink()
-      const linkFailed = new URLSearchParams(window.location.hash.slice(1)).has('error')
+      const linkFailed = spentLink()
+      const owes = byLink()
       if (passwordLink && !linkFailed) setPasswordSetup(true)
       if (linkFailed) setInvalidPasswordLink(true)
       const {
@@ -81,13 +95,16 @@ export function useFamilyAuth(checkMembership = true) {
         keepFor(nextSession)
         last = nextSession
         setSession(nextSession)
-        if (event === 'PASSWORD_RECOVERY') setPasswordSetup(true)
+        if (owes(event, nextSession)) setPasswordSetup(true)
         if (event === 'INITIAL_SESSION' && !nextSession && passwordLink) {
           setPasswordSetup(false)
           setInvalidPasswordLink(true)
         }
         if (nextSession) setInvalidPasswordLink(false)
-        if (event === 'SIGNED_OUT') setPasswordSetup(false)
+        if (event === 'SIGNED_OUT') {
+          arrival.done()
+          setPasswordSetup(false)
+        }
         setReady(true)
       })
       return () => {

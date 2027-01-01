@@ -304,15 +304,15 @@ body:has(.folio .memory),
     min-height: 46px;
     border-color: #857a6c;
   }
-  form button {
+  form > button {
     margin: 0;
     min-height: 46px;
     padding: 0.55em 0.65em;
   }
-  form.login button {
+  form.login > button {
     grid-column: auto;
   }
-  form button.underline:not(:hover) {
+  form > button.underline:not(:hover) {
     background: transparent;
     color: var(--forest);
     border-color: transparent;
@@ -472,7 +472,7 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 12px;
 }
-.folio .memory.cover form.login button {
+.folio .memory.cover form.login > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -485,11 +485,11 @@ body:has(.memory)::before,body:has(.memory)::after{display:none}
   line-height: 1.2;
   border-radius: 24px;
 }
-.folio .memory.cover form.login button.underline {
+.folio .memory.cover form.login > button.underline {
   border: 1px solid #857a6c;
   text-decoration: none;
 }
-.folio .memory.cover form.login button.underline:not(:hover) {
+.folio .memory.cover form.login > button.underline:not(:hover) {
   background: var(--paper);
   border-color: #857a6c;
 }

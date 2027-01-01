@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { keepFor } from '../family-ui/keeping'
 import { Membership } from '../family-ui/member'
-import { LoginForm, PasswordSetup } from './auth-forms'
+import { LoginForm } from './auth-forms'
+import { PasswordSetup } from './password-setup'
 import { getBrowserClient } from './browser-client'
 import { Awaited, Outage } from '../outage/Outage'
 import { useWatch } from '../outage/return'
@@ -40,8 +42,8 @@ export function SignOut() {
 function SignedOut({ invalidPasswordLink, lapsed }: { invalidPasswordLink: boolean; lapsed: boolean }) {
   return <>
     {lapsed && !invalidPasswordLink && <p role="status">Сеанс завершився. Увійдіть ще раз.</p>}
-    {invalidPasswordLink && <p role="alert">Посилання вже не діє. Увійдіть або попросіть нове, через «Забули пароль?».</p>}
-    <LoginForm />
+    {invalidPasswordLink && <p role="alert">Посилання вже не діє: воно живе одну добу й спрацьовує один раз.</p>}
+    <LoginForm key={String(invalidPasswordLink)} spentLink={invalidPasswordLink} />
   </>
 }
 
@@ -88,10 +90,13 @@ function AuthenticatedFamilyGate({children, away}:GateProps) {
   const queryClient = useQueryClient()
   const { ready, session, failed, invalidPasswordLink, lapsed, passwordSetup, setPasswordSetup, membership } = useFamilyAuth()
   const { outage } = useWatch()
+  const navigate = useNavigate()
+  const wanted = useLocation({ select: (l) => l.state.then ?? '/ui/tree' })
   if (!ready || failed) return <Awaited failed={failed}>Завантаження…</Awaited>
   // A session that could not be renewed is still kept, and it comes back together with the archive.
   if (!session) return outage && remembered() ? <Outage /> : away ?? <SignedOut {...{ invalidPasswordLink, lapsed }} />
-  if (passwordSetup) return <PasswordSetup welcome={arrival.welcome(session.user.user_metadata)} onComplete={() => { arrival.done(); setPasswordSetup(false) }} onCancel={async () => {
+  // The first screen asks for the password, and then leads to the page that was wanted.
+  if (passwordSetup) return away ?? <PasswordSetup welcome={arrival.welcome(session.user.user_metadata)} onSaved={() => { arrival.done() }} onComplete={() => { setPasswordSetup(false); void navigate({ to: wanted, replace: true }) }} onCancel={async () => {
     arrival.done()
     parting.asked = true
     const { error } = await getBrowserClient().auth.signOut()

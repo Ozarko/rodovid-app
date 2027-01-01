@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { z } from 'zod'
 import { arrival } from './arrival'
 import { getBrowserClient } from './browser-client'
+import { EmailField, useFault, wrongEmail } from './fields'
 
 const tokenPattern = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/
 const requestSchema = z.object({
@@ -33,15 +34,14 @@ export function JoinForm({ token, onBack }: { token: string; onBack: () => void 
   const [busy, setBusy] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [message, setMessage] = useState('')
+  const [email, setEmail] = useState('')
+  const { fault, blame, clear } = useFault()
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const email = z.email().safeParse(new FormData(event.currentTarget).get('email'))
-    if (!email.success) {
-      setMessage('Перевірте електронну пошту, наприклад name@example.com.')
-      event.currentTarget.querySelector('input')?.focus()
-      return
-    }
-    const body = requestSchema.safeParse({ token, email: email.data })
+    const address = z.email().safeParse(email.trim())
+    if (!address.success) { blame(event.currentTarget, 'email', wrongEmail); return }
+    clear()
+    const body = requestSchema.safeParse({ token, email: address.data })
     setBusy(true)
     setMessage('')
     try {
@@ -60,9 +60,7 @@ export function JoinForm({ token, onBack }: { token: string; onBack: () => void 
       <h2 className="text-lg font-semibold">Вас запросили до родинного дерева</h2>
       {!completed && <form className="space-y-4" noValidate onSubmit={(event) => { void submit(event) }}>
         <p>Напишіть свою пошту. Туди прийде лист, а з нього ви потрапите в дерево.</p>
-        <label className="block">Електронна пошта
-          <input className="w-full rounded-lg border border-line bg-white/10 px-3 py-2" name="email" type="email" autoComplete="email" />
-        </label>
+        <EmailField {...{ email, setEmail, fault }} />
         <button className="rounded-lg border border-line bg-white/10 px-4 py-2 font-semibold" type="submit" disabled={busy}>{busy ? 'Зачекайте…' : 'Прийняти запрошення'}</button>
       </form>}
       <p role="status">{message}</p>
