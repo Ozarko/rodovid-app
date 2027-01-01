@@ -32,7 +32,7 @@ export function aboutFrom({ name, notes }: About, read: Read): Draft<Pick<Change
   }
   return { wrong: said ? [] : ['name'], ...(Object.keys(person).length > 0 && { changes: { person } }) }
 }
-type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
+type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening> & { own?: boolean }
 const factOf = ({ kind, title = null, date_text = null, place = null, notes = null, region = null }: Known) => ({
   // A wedding may be named as the vows in church.
   ...((kind === 'EVEN' || title) && { title }),
@@ -53,11 +53,13 @@ function dated<K extends string>(was: Record<K, string | null>, keys: readonly K
 const kept = (old: string | null, said: string) => (same(old, said) ? old : blank(said))
 const differ = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b)
 
-/** A new event from the list already has its name. Later it can be told in other words. */
-export const named = ({ id, title }: Known) => (id ? undefined : title)
+/** A new event from the list already has its name. Later, or when the list does not have it, it is told in other words. */
+export const named = ({ id, title, own }: Known) => (id || own ? undefined : title)
 /** Only an event of no other kind is named in the form. A wedding keeps whatever it is called. */
 const titleOf = (event: Known, read: Read) => (event.kind === 'EVEN' ? (named(event) ?? read('title').trim()) : event.title)
 const nameless = ({ kind }: Known, title: string | null | undefined) => kind === 'EVEN' && !title
+/** A page shows no birth or wedding of which nothing is told. A death alone still says that someone has passed away. */
+const bare = ({ id, kind }: Known, to: object) => !id && kind !== 'DEAT' && !Object.values(to).some(Boolean)
 /** An event of the record, or a new one, which has no id yet. */
 export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>, 'events'>> {
   const was = factOf(event)
@@ -73,9 +75,9 @@ export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>,
     region: was.region,
   }
   if (nameless(event, title)) wrong.unshift('title')
+  else if (!wrong.length && bare(event, to)) wrong.push('bare')
   const { id, kind, family_id } = event
   const known = id ? { id, kind, was, to } : { kind, to, ...(family_id && { family_id }) }
-  // A new wedding or burial is worth telling even if nothing else is known of it.
   return { wrong, ...((!id || differ(was, to)) && { changes: { events: [known] } }) }
 }
 type Told = Pick<Changes<'edit'>, 'events'>

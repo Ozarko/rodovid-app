@@ -13,8 +13,9 @@ import {
   type Motion,
 } from '../src/features/family-ui/perching.ts'
 import { home, placed, rest, strand, type Seat, type Side, type Stance } from '../src/features/family-ui/stance.ts'
+import { cares, other, outing, stops, type Errand } from '../src/features/family-ui/errands.ts'
 import { radius } from '../src/features/family-ui/layout.ts'
-import { arrival, joining, passage, swoop } from '../src/features/family-ui/swoop.ts'
+import { arrival, crossing, passage, swoop } from '../src/features/family-ui/swoop.ts'
 
 const sides: Side[] = [1, -1]
 const flights = ['cross', 'under', 'loop'] as const
@@ -131,17 +132,60 @@ void test('the loose thread lies on the ring until the beak lifts it', () => {
 void test('it follows its person to another page and sits down smaller beside a large portrait', () => {
   const seat: Seat = { side: -1, angle: home.angle, scale: 0.6 }
   const from: Stance = { ...rest(home), x: 175, y: 63, size: 0.33 }
-  const flight = joining(from, seat)
+  const flight = crossing(from, rest(seat), { time: 1600 })
   const [begin, end] = [flight.at(0), flight.at(flight.time)]
   assert.ok(Math.hypot(begin.x - from.x, begin.y - from.y) < 1)
   assert.deepEqual(end, rest(seat))
   // It stands on the same thread, whatever its size.
   const foot = ({ y, size }: Stance) => y + (12 * size) / rest(home).size
   assert.ok(Math.abs(foot(end) - foot(rest(home))) < 1e-9)
-  // Out of the height it passes beside the name above the portrait.
-  const down = joining({ ...rest(home), x: -418, y: -246 }, home)
+  // Out of the height it passes over the name above the portrait, not through it.
+  const down = crossing({ ...rest(home), x: -418, y: -246 }, rest(home), { time: 1600 })
   for (let ms = 0; ms <= down.time; ms += 16) {
     const { x, y } = down.at(ms)
-    assert.ok(Math.abs(x) > 2 * radius || y > -radius - 12, `${String(x)} ${String(y)}`)
+    assert.ok(Math.abs(x) > 1.6 * radius || y < -radius - 78 || y > -radius - 12, `${String(x)} ${String(y)}`)
   }
+})
+const errands = [...Object.keys(cares), ...Object.keys(stops)] as Errand[]
+void test('it flies to the nest or to another picture, stays a while and comes back to its place', () => {
+  const spots = [{ x: -640, y: -380, size: 0.5 }, { x: -130, y: -420, size: 0.3 }, { x: 90, y: -900, size: 0.9 }, { x: 60, y: 300, size: 0.4 }]
+  for (const seat of seats)
+    for (const [n, spot] of spots.entries())
+      for (const errand of errands) {
+        const there = { ...spot, turn: n % 2 ? -1 : 1 }
+        const motion = outing(seat, there, errand)
+        assert.deepEqual(motion.at(motion.time), rest(seat))
+        assert.ok(Math.hypot(motion.at(0).x - rest(seat).x, motion.at(0).y - rest(seat).y) < 0.5)
+        const all = moments(motion)
+        const stay = all.filter(({ x, y }) => Math.hypot(x - spot.x, y - spot.y) < 6)
+        assert.ok(stay.length > 200, `${errand} lasts for some seconds`)
+        const far = Math.hypot(spot.x - rest(seat).x, spot.y - rest(seat).y)
+        all.slice(1).forEach((now, i) => {
+          const before = all[i] ?? now
+          assert.ok(Math.hypot(now.x - before.x, now.y - before.y) < Math.max(9, far * 0.035), `${errand}: no jump on the way`)
+        })
+      }
+})
+void test('between two pages it rises before it crosses, and never above the window', () => {
+  const from = { ...rest(home), x: 250, y: 100, size: 0.3 }
+  const end = rest({ ...home, side: -1, scale: 0.6 })
+  const { time, at } = crossing(from, end, { ceiling: -60, time: 1600 })
+  assert.deepEqual(at(time), end)
+  const all = Array.from({ length: 101 }, (_, i) => at((time * i) / 100))
+  assert.ok(Math.min(...all.map(({ y }) => y)) > -64)
+  const early = all[25] ?? end
+  assert.ok(from.y - early.y > 0.5 * Math.abs(early.x - from.x) * 0.5, 'up first')
+})
+void test('it goes only where there is room, by day and after a rest, and does not repeat itself', () => {
+  const random = steady(11)
+  const ideas = (mood: Parameters<typeof choose>[0]) => new Set(Array.from({ length: 800 }, () => choose(mood, random)))
+  const open = ['visit', 'roam'] as const
+  const day = ideas({ night: false, rested: true, open })
+  assert.ok(day.has('visit') && day.has('roam') && day.has('peck'))
+  assert.ok(!ideas({ night: false, rested: true, open: ['roam'] }).has('visit'))
+  assert.ok(!ideas({ night: false, rested: false, open }).has('visit'))
+  assert.ok(!ideas({ night: true, rested: true, open, eager: true }).has('visit'))
+  assert.deepEqual(ideas({ night: false, rested: true, open, eager: true }), new Set(open))
+  assert.ok(ideas({ night: false, rested: true, eager: true }).has('peck'), 'nowhere to go')
+  for (let i = 0; i < 200; i++) assert.notEqual(other(['feed', 'tidy', 'watch'], 'tidy', random), 'tidy')
 })

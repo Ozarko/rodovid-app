@@ -38,13 +38,15 @@ export interface Extras {
   details: Map<string, { title: string | null; region: string | null }>
 }
 const absent = new Set(['PGRST202', 'PGRST205', '42P01', '42883'])
+/** The database does not know this table or function yet. */
+export const isAbsent = (code: string | undefined) => !!code && absent.has(code)
 /** The archive stays readable where the migration with these tables has not been applied yet. */
 export async function ifThere<T, F = never>(rows: Promise<T[]>, otherwise?: () => Promise<F[]>): Promise<(T | F)[]> {
   try {
     return await rows
   } catch (error) {
     const { code } = ((error as Error).cause ?? {}) as { code?: string }
-    if (code && absent.has(code)) return otherwise ? otherwise() : []
+    if (isAbsent(code)) return otherwise ? otherwise() : []
     throw error
   }
 }

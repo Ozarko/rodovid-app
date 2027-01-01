@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import { useAfterimage } from './afterimage'
+import { Sky } from './Nest'
 import { Swallow } from './Swallow'
 import { controller } from './scene'
 import './atlas.css'
@@ -55,6 +56,7 @@ export function World({ children }: { children: ReactNode }) {
         <canvas ref={canvas} />
         <Swallow ref={art} />
       </div>
+      <Sky />
       <Playback.Provider value={{ canvas, done, paused, pause }}>{children}</Playback.Provider>
     </SceneContext.Provider>
   )

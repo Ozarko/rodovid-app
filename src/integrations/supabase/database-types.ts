@@ -3,7 +3,7 @@ import type { Database as GeneratedDatabase, Json } from './database.gen'
 type PublicSchema = GeneratedDatabase['public']
 type StageArgs = PublicSchema['Functions']['stage_research_update']['Args']
 
-/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings and place_stories. The generated file learns them once they are applied.
+/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings, place_stories, papers_of_the_living, contacts_of_the_living, admin_overview and members_come_and_go. The generated file learns them once they are applied.
    Members only read these tables; every change goes through a proposal. */
 interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Row: Row
@@ -12,10 +12,10 @@ interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Update: never
   Relationships: Relationships
 }
-interface OfPhoto<Name> {
+interface OfPhoto<Name, Single = false> {
   foreignKeyName: Name
   columns: ['photo_id']
-  isOneToOne: false
+  isOneToOne: Single
   referencedRelation: 'photos'
   referencedColumns: ['id']
 }
@@ -85,6 +85,16 @@ interface Proposals {
       },
     ]
   >
+  paper_kinds: ReadOnly<{ kind: string; position: number }>
+  photo_papers: ReadOnly<{ photo_id: string; kind: string }, [OfPhoto<'photo_papers_photo_id_fkey', true>]>
+  person_contacts: ReadOnly<{ id: string; person_id: string; kind: string; value: string }>
+  family_former_members: ReadOnly<{
+    user_id: string
+    person_id: string | null
+    joined_at: string
+    left_at: string
+    revoked_by: string | null
+  }>
   hidden_records: ReadOnly<{ record_kind: string; record_id: string; hidden_at: string; hidden_by: string | null }>
 }
 interface ProposalFunctions {
@@ -102,6 +112,27 @@ interface ProposalFunctions {
   }
   withdraw_family_change_request: { Args: { p_request_id: string }; Returns: undefined }
   family_person_passed: { Args: { p_person_id: string }; Returns: boolean }
+  keep_person_contact: { Args: { p_person_id: string; p_changes: NonNullable<Json> }; Returns: undefined }
+  remove_own_contact: { Args: { p_contact_id: string }; Returns: undefined }
+  admin_overview: { Args: Record<PropertyKey, never>; Returns: NonNullable<Json> }
+  admin_members: {
+    Args: Record<PropertyKey, never>
+    Returns: {
+      user_id: string
+      role: string
+      person_id: string | null
+      email: string | null
+      joined_at: string
+      last_sign_in_at: string | null
+    }[]
+  }
+  admin_former_members: {
+    Args: Record<PropertyKey, never>
+    Returns: { user_id: string; person_id: string | null; email: string | null; left_at: string }[]
+  }
+  set_member_role: { Args: { p_user_id: string; p_role: string }; Returns: undefined }
+  revoke_member: { Args: { p_user_id: string }; Returns: undefined }
+  restore_member: { Args: { p_user_id: string }; Returns: string | null }
   restore_hidden_record: { Args: { p_kind: string; p_id: string }; Returns: undefined }
 }
 

@@ -17,6 +17,8 @@ export interface Removal {
 interface SectionFormProps {
   label: string
   children: (wrong: string[]) => ReactNode
+  /** What comes last, after the ground. */
+  after?: ReactNode
   /** Reads the fields. Without a parcel nothing has been changed. */
   read: (read: Read) => Draft<(evidence: string) => Parcel>
   /** The record just as it is. With it a proof alone can be sent. */
@@ -24,6 +26,8 @@ interface SectionFormProps {
   close: (sent?: Sent) => void
   /** Facts about someone who has passed away need a ground. */
   proven: boolean
+  /** A form of a picture is not asked for a document beside it. */
+  paperless?: boolean
   removal?: Removal | undefined
 }
 export function wordsOf(form: HTMLFormElement): Read {
@@ -36,11 +40,14 @@ export function wordsOf(form: HTMLFormElement): Read {
 
 const alone = 'Змін у полях немає. Щоб додати лише документ, відкрийте олівцем подію, яку він підтверджує.'
 /** The document beside a change. An address nobody can open is told of like any other field. */
-function paperFrom(words: Read, file: File | undefined): { wrong: string[]; paper?: Paper } {
+function paperFrom(words: Read, chosen: File | undefined, proven: boolean): { wrong: string[]; paper?: Paper } {
+  // The living name the kind of their document. Where it is not asked for, no document is taken.
+  const kind = words('sort')
+  const file = proven || kind ? chosen : undefined
   const said = words('web')
   const url = said.trim() ? webFrom(said) : undefined
   if (said.trim() && !url) return { wrong: ['web'] }
-  return { wrong: [], ...((file ?? url) && { paper: { file, url, description: words('paper').trim() } }) }
+  return { wrong: [], ...((file ?? url) && { paper: { file, url, description: words('paper').trim(), ...(kind && { kind }) } }) }
 }
 /** A document speaks for itself, so nobody has to tell the same twice. */
 const groundOf = (told: string, paper: Paper | undefined) => told || (paper?.description ?? '')
@@ -68,7 +75,7 @@ function useRetreat(form: RefObject<HTMLFormElement | null>, { removing, remove,
   })
 }
 /** One section of a page, open for editing: fields, and then save, cancel or remove. */
-export function SectionForm({ label, children, read, bare, close, proven, removal }: SectionFormProps) {
+export function SectionForm({ label, children, after, read, bare, close, proven, paperless, removal }: SectionFormProps) {
   const send = useSend()
   const [wrong, setWrong] = useState<string[]>([])
   const [idle, setIdle] = useState<string>()
@@ -84,7 +91,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
       return
     }
     const { wrong: unread, changes: changed } = read(words)
-    const { wrong: unopened, paper } = paperFrom(words, proven ? file : undefined)
+    const { wrong: unopened, paper } = paperFrom(words, file, proven)
     const wrong = [...unread, ...unopened]
     const changes = changed ?? (paper && bare)
     setWrong(wrong)
@@ -112,7 +119,8 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
       ) : (
         <>
           {children(wrong)}
-          {proven && <Ground file={file} choose={choose} wrong={wrong} />}
+          {!paperless && <Ground living={!proven} {...{ file, choose, wrong }} />}
+          {after}
         </>
       )}
       <div className="foot">

@@ -3,6 +3,7 @@ import { Act } from './Act'
 import type { Happening } from './chapters'
 import { photoFrom } from './draft'
 import { usePage } from './page'
+import { sorted } from './papers'
 import { Picker, useSource } from './Picker'
 import { PhotoFields, tiedOf, type Shown } from './PhotoForm'
 import { inWords } from './proposal'
@@ -43,9 +44,11 @@ export function NewPhoto({ event, close }: { event: Happening; close: (sent?: Se
     <SectionForm
       label="Нова світлина"
       proven={false}
+      paperless
       close={close}
       read={(read) => {
-        const { wrong, changes: to } = photoFrom(read, tiedOf(shown))
+        const { wrong, changes: told } = photoFrom(read, tiedOf(shown))
+        const to = sorted(told, read('sort'))
         const parcel = () => ({
           files: [file],
           letter: ([path = '']: string[]) => ({

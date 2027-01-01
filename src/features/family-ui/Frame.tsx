@@ -8,7 +8,9 @@ import { Doubt } from './Doubt'
 import { focus, heart } from './graph'
 import { useLives } from './lives'
 import { TreeSelection, useMember } from './member'
+import { NestMark } from './Nest'
 import { AddRelative, RelativeRoom } from './RelativeDoor'
+import { roost } from './roost'
 import { sheetOf } from './sheet'
 import { Wood, SceneContext } from './Wood'
 import './atlas.css'
@@ -175,16 +177,25 @@ function Workspace() {
     const main = document.querySelector('main')
     main?.focus({ preventScroll: true })
   }, [path])
+  // Where no portrait waits for the swallow, it is at home in the menu.
+  useEffect(() => {
+    const soon = setTimeout(() => {
+      roost.begin()
+    }, 500)
+    return () => {
+      clearTimeout(soon)
+    }
+  }, [path])
   const fast = !!useReducedMotion() || path.startsWith('/ui/admin')
-  const profile = path.startsWith('/ui/person/')
-  const active = profile ? '/ui/tree' : path
+  const within = path.startsWith('/ui/person/') || path.startsWith('/ui/house/')
+  const active = within ? '/ui/tree' : path
   return (
     <TreeSelection.Provider value={selection}>
       <SceneAccess />
       <RelativeRoom>
         <nav className="rail" aria-label="Основна навігація">
           <Link className="brand" to="/" aria-label="Родовід">
-            <Mark />
+            <NestMark />
             <span>Родовід</span>
           </Link>
           <div className="destinations">

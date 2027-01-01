@@ -93,7 +93,7 @@ class Woodland {
     const eye = canopy && !this.way.reshaping ? this.current : this.home
     if (nestIn(this.svg, { shown: canopy || (away !== undefined && shown > 0), away, eye, w, h }))
       this.pose(this.gl.clock.value, away, shown)
-    if (canopy) delete this.svg.dataset.away
+    if (canopy && away === undefined) for (const gone of ['away', 'nested']) Reflect.deleteProperty(this.svg.dataset, gone)
   }
   resize = () => {
     this.w = this.canvas.clientWidth

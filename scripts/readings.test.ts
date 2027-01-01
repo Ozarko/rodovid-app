@@ -37,7 +37,7 @@ void test('people nearby come in one order, and two houses are named together', 
   ]
   assert.deepEqual(aroundOf(details), [
     { name: 'Хрещені', words: 'Олена Зразкова і Петро, син Івана' },
-    { name: 'Хати', words: '3, 14' },
+    { name: 'Хати', words: '3, 14', houses: ['3', '14'] },
   ])
   assert.deepEqual(aroundOf([]), [])
 })

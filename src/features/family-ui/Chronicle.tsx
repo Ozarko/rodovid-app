@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { Act } from './Act'
 import { chronicle, type Chapter } from './chapters'
+import { differencesOf } from './discord'
+import { doorsOf } from './dwelling'
 import { Gallery } from './Gallery'
 import { NewEvent } from './NewEvent'
-import { usePage, useSection, type Page } from './page'
+import { Doors, usePage, useSection, type Page } from './page'
 import { Passage, Proofs } from './Moment'
 import { openAt } from './readings'
 import { partnerIn } from './record'
@@ -50,23 +52,28 @@ function along(chapters: Chapter[], shared: Shared[]) {
   }
   return steps
 }
+/** What the records tell otherwise is shown only of somebody who has passed away. */
+const differing = ({ graph, person, record: { events, refs, passed } }: Page) =>
+  passed
+    ? differencesOf({ name: person.display_name, events, rows: refs, partner: (family) => partnerIn(graph, person, family) })
+    : []
 function useStory({ graph, person, record }: Page) {
   return useMemo(() => {
     const { events, files, refs, theirs, passed } = record
     const places = new Map(events.map(({ id, place }) => [id, place]))
     const told = chronicle(events, files, (id) => refs.some((row) => row.event_id === id))
     const steps = along(told.chapters, sharedIn({ graph, person, own: events, theirs, passed }))
-    return { ...told, steps, note: notesFor(told.chapters.map(({ key, year }) => ({ key, year, place: places.get(key) })), record.stories), open: openAt(told.chapters.map(({ key }) => key), refs) }
+    return { ...told, steps, doors: doorsOf(events, refs), differs: differing({ graph, person, record }), note: notesFor(told.chapters.map(({ key, year }) => ({ key, year, place: places.get(key) })), record.stories), open: openAt(told.chapters.map(({ key }) => key), refs) }
   }, [graph, person, record])
 }
 export function Chronicle() {
   const page = usePage()
-  const { steps, undated, papers, note, open } = useStory(page)
+  const { steps, undated, papers, note, open, doors, differs } = useStory(page)
   const { graph, person, record } = page
   const name = person.display_name
   const loose = record.refs.filter((row) => !row.event_id)
   return (
-    <>
+    <Doors value={doors}>
       <More />
       {steps.map((step, i) =>
         'chapter' in step ? (
@@ -78,6 +85,7 @@ export function Chronicle() {
             proofs={record.refs.filter((row) => row.event_id === step.chapter.key)}
             note={note.get(step.chapter.key)}
             open={open}
+            differs={differs.filter(({ event }) => event === step.chapter.key)}
           />
         ) : (
           <Together key={step.shared[0]?.key} first={i === 0} shared={step.shared} />
@@ -101,6 +109,6 @@ export function Chronicle() {
           <Proofs rows={loose} />
         </section>
       )}
-    </>
+    </Doors>
   )
 }

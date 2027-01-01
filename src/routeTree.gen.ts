@@ -16,7 +16,13 @@ import { Route as DemoTanstackQueryRouteImport } from './routes/demo/tanstack-qu
 import { Route as UiIndexRouteImport } from './routes/ui.index'
 import { Route as UiAdminRouteImport } from './routes/ui.admin'
 import { Route as UiTreeRouteImport } from './routes/ui.tree'
+import { Route as UiAdminIndexRouteImport } from './routes/ui.admin.index'
+import { Route as UiAdminPeopleRouteImport } from './routes/ui.admin.people'
+import { Route as UiAdminProposalsRouteImport } from './routes/ui.admin.proposals'
+import { Route as UiAdminRecordsRouteImport } from './routes/ui.admin.records'
+import { Route as UiAdminStorageRouteImport } from './routes/ui.admin.storage'
 import { Route as UiPersonIdRouteImport } from './routes/ui.person.$id'
+import { Route as UiHouseVillageNumberRouteImport } from './routes/ui.house.$village.$number'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,9 +59,39 @@ const UiTreeRoute = UiTreeRouteImport.update({
   path: '/tree',
   getParentRoute: () => UiRoute,
 } as any)
+const UiAdminIndexRoute = UiAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => UiAdminRoute,
+} as any)
+const UiAdminPeopleRoute = UiAdminPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => UiAdminRoute,
+} as any)
+const UiAdminProposalsRoute = UiAdminProposalsRouteImport.update({
+  id: '/proposals',
+  path: '/proposals',
+  getParentRoute: () => UiAdminRoute,
+} as any)
+const UiAdminRecordsRoute = UiAdminRecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
+  getParentRoute: () => UiAdminRoute,
+} as any)
+const UiAdminStorageRoute = UiAdminStorageRouteImport.update({
+  id: '/storage',
+  path: '/storage',
+  getParentRoute: () => UiAdminRoute,
+} as any)
 const UiPersonIdRoute = UiPersonIdRouteImport.update({
   id: '/person/$id',
   path: '/person/$id',
+  getParentRoute: () => UiRoute,
+} as any)
+const UiHouseVillageNumberRoute = UiHouseVillageNumberRouteImport.update({
+  id: '/house/$village/$number',
+  path: '/house/$village/$number',
   getParentRoute: () => UiRoute,
 } as any)
 
@@ -64,19 +100,30 @@ export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/admin': typeof UiAdminRoute
+  '/ui/admin': typeof UiAdminRouteWithChildren
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
+  '/ui/admin/people': typeof UiAdminPeopleRoute
+  '/ui/admin/proposals': typeof UiAdminProposalsRoute
+  '/ui/admin/records': typeof UiAdminRecordsRoute
+  '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/admin/': typeof UiAdminIndexRoute
+  '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/admin': typeof UiAdminRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui': typeof UiIndexRoute
+  '/ui/admin/people': typeof UiAdminPeopleRoute
+  '/ui/admin/proposals': typeof UiAdminProposalsRoute
+  '/ui/admin/records': typeof UiAdminRecordsRoute
+  '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/admin': typeof UiAdminIndexRoute
+  '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -84,10 +131,16 @@ export interface FileRoutesById {
   '/design-system': typeof DesignSystemRoute
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
-  '/ui/admin': typeof UiAdminRoute
+  '/ui/admin': typeof UiAdminRouteWithChildren
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
+  '/ui/admin/people': typeof UiAdminPeopleRoute
+  '/ui/admin/proposals': typeof UiAdminProposalsRoute
+  '/ui/admin/records': typeof UiAdminRecordsRoute
+  '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/admin/': typeof UiAdminIndexRoute
+  '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -99,16 +152,27 @@ export interface FileRouteTypes {
     | '/ui/admin'
     | '/ui/tree'
     | '/ui/'
+    | '/ui/admin/people'
+    | '/ui/admin/proposals'
+    | '/ui/admin/records'
+    | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/admin/'
+    | '/ui/house/$village/$number'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/design-system'
     | '/demo/tanstack-query'
-    | '/ui/admin'
     | '/ui/tree'
     | '/ui'
+    | '/ui/admin/people'
+    | '/ui/admin/proposals'
+    | '/ui/admin/records'
+    | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/admin'
+    | '/ui/house/$village/$number'
   id:
     | '__root__'
     | '/'
@@ -118,7 +182,13 @@ export interface FileRouteTypes {
     | '/ui/admin'
     | '/ui/tree'
     | '/ui/'
+    | '/ui/admin/people'
+    | '/ui/admin/proposals'
+    | '/ui/admin/records'
+    | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/admin/'
+    | '/ui/house/$village/$number'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -179,6 +249,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiTreeRouteImport
       parentRoute: typeof UiRoute
     }
+    '/ui/admin/': {
+      id: '/ui/admin/'
+      path: '/'
+      fullPath: '/ui/admin/'
+      preLoaderRoute: typeof UiAdminIndexRouteImport
+      parentRoute: typeof UiAdminRoute
+    }
+    '/ui/admin/people': {
+      id: '/ui/admin/people'
+      path: '/people'
+      fullPath: '/ui/admin/people'
+      preLoaderRoute: typeof UiAdminPeopleRouteImport
+      parentRoute: typeof UiAdminRoute
+    }
+    '/ui/admin/proposals': {
+      id: '/ui/admin/proposals'
+      path: '/proposals'
+      fullPath: '/ui/admin/proposals'
+      preLoaderRoute: typeof UiAdminProposalsRouteImport
+      parentRoute: typeof UiAdminRoute
+    }
+    '/ui/admin/records': {
+      id: '/ui/admin/records'
+      path: '/records'
+      fullPath: '/ui/admin/records'
+      preLoaderRoute: typeof UiAdminRecordsRouteImport
+      parentRoute: typeof UiAdminRoute
+    }
+    '/ui/admin/storage': {
+      id: '/ui/admin/storage'
+      path: '/storage'
+      fullPath: '/ui/admin/storage'
+      preLoaderRoute: typeof UiAdminStorageRouteImport
+      parentRoute: typeof UiAdminRoute
+    }
     '/ui/person/$id': {
       id: '/ui/person/$id'
       path: '/person/$id'
@@ -186,21 +291,49 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiPersonIdRouteImport
       parentRoute: typeof UiRoute
     }
+    '/ui/house/$village/$number': {
+      id: '/ui/house/$village/$number'
+      path: '/house/$village/$number'
+      fullPath: '/ui/house/$village/$number'
+      preLoaderRoute: typeof UiHouseVillageNumberRouteImport
+      parentRoute: typeof UiRoute
+    }
   }
 }
 
+interface UiAdminRouteChildren {
+  UiAdminPeopleRoute: typeof UiAdminPeopleRoute
+  UiAdminProposalsRoute: typeof UiAdminProposalsRoute
+  UiAdminRecordsRoute: typeof UiAdminRecordsRoute
+  UiAdminStorageRoute: typeof UiAdminStorageRoute
+  UiAdminIndexRoute: typeof UiAdminIndexRoute
+}
+
+const UiAdminRouteChildren: UiAdminRouteChildren = {
+  UiAdminPeopleRoute: UiAdminPeopleRoute,
+  UiAdminProposalsRoute: UiAdminProposalsRoute,
+  UiAdminRecordsRoute: UiAdminRecordsRoute,
+  UiAdminStorageRoute: UiAdminStorageRoute,
+  UiAdminIndexRoute: UiAdminIndexRoute,
+}
+
+const UiAdminRouteWithChildren =
+  UiAdminRoute._addFileChildren(UiAdminRouteChildren)
+
 interface UiRouteChildren {
-  UiAdminRoute: typeof UiAdminRoute
+  UiAdminRoute: typeof UiAdminRouteWithChildren
   UiTreeRoute: typeof UiTreeRoute
   UiIndexRoute: typeof UiIndexRoute
   UiPersonIdRoute: typeof UiPersonIdRoute
+  UiHouseVillageNumberRoute: typeof UiHouseVillageNumberRoute
 }
 
 const UiRouteChildren: UiRouteChildren = {
-  UiAdminRoute: UiAdminRoute,
+  UiAdminRoute: UiAdminRouteWithChildren,
   UiTreeRoute: UiTreeRoute,
   UiIndexRoute: UiIndexRoute,
   UiPersonIdRoute: UiPersonIdRoute,
+  UiHouseVillageNumberRoute: UiHouseVillageNumberRoute,
 }
 
 const UiRouteWithChildren = UiRoute._addFileChildren(UiRouteChildren)

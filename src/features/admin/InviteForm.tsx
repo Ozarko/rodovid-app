@@ -15,22 +15,24 @@ interface Props {
   /** People who already have an account or an invitation that still works. */
   taken: Set<string>
   onChanged: () => void
+  /** Who is being invited. An old invitation may begin anew from the list below. */
+  guest: string | undefined
+  choose: (person: string | undefined) => void
+  say: (what: string) => void
 }
 
 /** An invitation is for one person of the tree: first they are found, then the letter is ready to be handed over. */
-export function InviteForm({ graph, taken, onChanged }: Props) {
+export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Props) {
   const life = useLife()
   const search = useSection()
-  const [id, choose] = useState<string>()
-  const [sent, tell] = useState('')
   const invite = useMutation({
     mutationFn: async (person: string) => (await createInvite(person)).action_link,
     onSuccess: onChanged,
   })
-  const person = graph.get(id ?? '')
+  const person = graph.get(guest ?? '')
   const start = () => {
     invite.reset()
-    tell('')
+    say('')
     choose(undefined)
     search.edit()
   }
@@ -48,20 +50,17 @@ export function InviteForm({ graph, taken, onChanged }: Props) {
     )
   if (!person)
     return (
-      <>
-        <Act ref={search.button} sign="add" type="submit" onClick={start}>
-          Запросити людину
-        </Act>
-        <p role="status">{sent}</p>
-      </>
+      <Act ref={search.button} sign="add" type="submit" onClick={start}>
+        Запросити людину
+      </Act>
     )
-  if (invite.data) return <Letter name={person.display_name} link={invite.data} done={() => { choose(undefined); invite.reset() }} />
+  if (invite.data && invite.variables === person.id) return <Letter name={person.display_name} link={invite.data} done={() => { choose(undefined); invite.reset() }} />
   return (
     <Guest person={person}>
       <MailForm
         person={person.id}
         sent={(email) => {
-          tell(`Запрошення полетіло на ${email}. Лист діє одну добу.`)
+          say(`Запрошення полетіло на ${email}. Лист діє одну добу.`)
           choose(undefined)
           onChanged()
         }}

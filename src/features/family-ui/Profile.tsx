@@ -5,6 +5,7 @@ import { chronicle, standing } from './chapters'
 import { Addresses } from './Addresses'
 import { Answers } from './Answers'
 import { Chronicle } from './Chronicle'
+import { Contacts } from './Contacts'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
 import { Companion } from './Courier'
@@ -141,6 +142,7 @@ function Identity({ person, years, ready }: { person: Node; years: string | unde
           )}
         </div>
         <p>{years}</p>
+        {ready && <Contacts />}
         {ready && <About section={about} />}
       </div>
     </header>

@@ -15,6 +15,7 @@ const headings: Record<Proposal['kind'], string> = {
   photo: 'Світлина',
   portrait: 'Портрет',
   removal: 'Видалення людини',
+  contact: 'Контакт',
   words: 'Уточнення словами',
 }
 function headingOf({ kind, changes }: Proposal) {
@@ -70,12 +71,44 @@ export function One({ request, told: { names, person, author, photos }, done }: 
       </h3>
       <p className="meta">
         {own ? 'Ваша пропозиція. ' : `Пропонує ${author}. `}
-        {onDay(request.created_at)}, {statuses[request.status] ?? request.status}
+        {onDay(request.created_at)}
+        {waits && `, ${statuses.pending ?? ''}`}
       </p>
+      {!waits && <Verdict status={request.status} kind={proposal.kind} />}
       <Lines request={request} proposal={proposal} names={names} />
       {pictures.length > 0 && <Gallery name={person.name} photos={pictures} />}
       {waits && <Decision request={request} own={own} done={done} />}
     </section>
+  )
+}
+/** What was decided comes before the change itself, so that a refused one is never read as the truth. */
+function Verdict({ status, kind }: { status: string; kind: Proposal['kind'] }) {
+  const refused = status === 'rejected'
+  return (
+    <p className="verdict" data-refused={refused || undefined}>
+      <strong>{refused ? 'Відхилено.' : 'Схвалено.'}</strong>
+      {refused && ' Запис лишився, яким був.'}
+      {/* Plain words change nothing by themselves. */}
+      {!refused && kind !== 'words' && ' Зміну внесено.'}
+    </p>
+  )
+}
+/** An accepted change replaces what was. Of a refused one, what was still stands and the wish is crossed out. */
+function Change({ was, to, refused }: { was?: string | undefined; to?: string | undefined; refused: boolean }) {
+  const wish = to ? <Linked text={to} /> : 'прибрати'
+  if (refused) {
+    return (
+      <>
+        {was && <span className="kept">{was}</span>}
+        <s>{wish}</s>
+      </>
+    )
+  }
+  return (
+    <>
+      {was && <del>{was}</del>}
+      {to ? <ins>{wish}</ins> : <em>{wish}</em>}
+    </>
   )
 }
 function Lines({ request, proposal, names }: { request: Request; proposal: Proposal; names: Names }) {
@@ -88,14 +121,7 @@ function Lines({ request, proposal, names }: { request: Request; proposal: Propo
         <div key={`${String(i)} ${what}`}>
           <dt>{what}</dt>
           <dd>
-            {was && <del>{was}</del>}
-            {to ? (
-              <ins>
-                <Linked text={to} />
-              </ins>
-            ) : (
-              <em>прибрати</em>
-            )}
+            <Change was={was} to={to} refused={request.status === 'rejected'} />
           </dd>
         </div>
       ))}

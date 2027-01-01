@@ -12,7 +12,11 @@ TanStack Start generates `src/routeTree.gen.ts` from `src/routes`. Each new rout
 | /ui | Frame owns local state and transitions. Landing starts the tree sequence |
 | /ui/tree | Tree owns selection history, branch, list and search. MapView owns D3 transforms |
 | /ui/person/$id | Profile reuses the inspector biography and links to immediate family |
-| /ui/admin | Explicit demo role. Link an invitation, review proposals, inspect approvals and preview synthetic import rows |
+| /ui/admin | What waits for the administrator, one sentence a line (`waiting.ts`). `Admin` in `Manage.tsx` is the shell of all five pages and checks the role |
+| /ui/admin/proposals | Proposals that wait, decided ones, the table for export |
+| /ui/admin/people | Readers, former readers, invitations |
+| /ui/admin/records | Where records and the tree part, and what was put away |
+| /ui/admin/storage | Room that is taken against the limits of the free plan (`limits.ts`), accounts, and what only Supabase can tell |
 
 To try moderation, add a fictional correction in the account screen, follow the admin link, approve it and open versions. Approval records the proposal without rewriting the genealogy. For invitations choose a person, create an invitation and follow its verification link. The demo code is public and has no security meaning. Leaving the UI parent or reloading clears session changes.
 
@@ -55,7 +59,8 @@ Check 320, 390, 820, 1280 and 1440 px widths. Verify keyboard access, unsupporte
 
 - A pencil beside a heading opens its section, a camera sits on the edge of the portrait. Both have a name for readers of the screen. Save, cancel and remove stay words.
 - One button above the events adds an event. Its kind is chosen after that.
-- A ground is asked for only when the person has passed away, and a document may stand beside it. `family_person_passed` decides, and the database refuses documents of the living.
+- In `Happened` the list and the form take turns on one sheet, so nothing moves under the hand and nothing written is lost. "Інша подія" is always in sight and opens the same form with a name to fill in. One general line of help stands under the field, whatever is chosen.
+- A ground is asked for only when the person has passed away, and a document may stand beside it. `family_person_passed` decides, and the database takes a document of the living only with a kind from `paper_kinds`. Contacts (`person_contacts`) are kept only for the living.
 - A dialog is a sheet of the same paper with `Hem`, the cord that frames a page. Adding a relative starts from `Sprig`, a small tree with empty places.
 - From person to person the words fade, and faces that are on both pages travel (`stroll.ts`). Someone who asked for less motion gets a plain change.
 - What was refused is told to its author on the page it was about, for a month (`Answers`).

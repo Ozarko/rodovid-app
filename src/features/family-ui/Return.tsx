@@ -34,8 +34,8 @@ export function usePlace(selection: [string | null, (id: string) => void], fresh
     }),
   }
 }
-/** The way from a story to the place in the tree where it was opened. */
-export function Return() {
+/** The way from a story to the place in the tree where it was opened. Without one, a story shows its person there. */
+export function Return({ otherwise = 'Показати в дереві' }: { otherwise?: string }) {
   const { userId } = useMember()
   const select = useContext(TreeSelection)?.[1]
   // The tree leaves only when this page is already drawn, so its place is read again right after that.
@@ -49,7 +49,7 @@ export function Return() {
       }}
     >
       <Sign sign="back" />
-      {place ? 'Назад до дерева' : 'Показати в дереві'}
+      {place ? 'Назад до дерева' : otherwise}
     </Link>
   )
 }

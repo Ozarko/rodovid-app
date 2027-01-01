@@ -38,12 +38,19 @@ const named = [
   ['house', 'Хата'],
   ['cause', 'Причина смерті'],
 ] as const
+interface Around {
+  name: string
+  words: string
+  /** The numbers one by one, because each leads to its own page. */
+  houses?: string[]
+}
 /** Who stood by and what else the record names, always in the same order. */
 export function aroundOf(details: Detail[]) {
-  return named.flatMap(([kind, name]) => {
+  return named.flatMap(([kind, name]): Around[] => {
     const words = details.filter((one) => one.kind === kind).map((one) => one.words)
     if (!words.length) return []
-    return [{ name: kind === 'house' && words.length > 1 ? 'Хати' : name, words: words.join(', ') }]
+    if (kind === 'house') return [{ name: words.length > 1 ? 'Хати' : name, words: words.join(', '), houses: words }]
+    return [{ name, words: words.join(', ') }]
   })
 }
 const tongues: Record<string, string> = {

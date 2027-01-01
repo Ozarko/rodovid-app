@@ -1,7 +1,7 @@
 /** The swallow is in its nest from this moment of the scene clock on. */
 export const home = 5.9
-/** Milliseconds the swallow needs to leap, climb and leave the crown. The page changes only after that. */
-const airborne = 1050
+/** Milliseconds the swallow needs to leap and leave the crown. The page changes in its flight, so it never waits in the air. */
+const airborne = 520
 
 /** The swallow leaves first, and only then the view follows it into the crown. */
 export class Takeoff {

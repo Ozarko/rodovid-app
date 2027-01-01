@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { kinds } from './chapters.ts'
+import { contactWords, isContactKind } from './contact.ts'
 import { yearsAt } from './homes.ts'
 import { dateInWords } from './dates.ts'
+import { paperInWords } from './papers.ts'
 
 const text = z.string().nullish()
 const change = z.object({ was: text, to: text })
@@ -13,7 +15,9 @@ const ids = z.array(z.string())
 const photoKind = z.enum(['photo', 'document'])
 const evidence = z.string().default('')
 /** A paper that proves the change: its scan, its address on a site, or both. It joins the archive together with it. */
-const document = z.object({ path: text, url: text, description: z.string() }).optional()
+const document = z.object({ path: text, url: text, description: z.string(), /** Only for the living. */ paper: text }).optional()
+/** A decided proposal keeps the kind of a contact without its value. */
+const reach = z.object({ kind: z.string(), value: text })
 const shapes = {
   edit: z.object({
     ...{ evidence, document },
@@ -51,7 +55,7 @@ const shapes = {
       .nullish(),
     to: z
       .object({
-        ...{ kind: photoKind, description: z.string(), date_text: text },
+        ...{ kind: photoKind, description: z.string(), date_text: text, paper: text },
         ...{ events: ids, people: z.array(tag) },
       })
       .optional(),
@@ -59,6 +63,7 @@ const shapes = {
   }),
   portrait: z.object({ was: text, path: text }),
   removal: z.object({ evidence }),
+  contact: z.object({ id: text, was: reach.optional(), to: reach.optional(), remove: z.literal(true).optional() }),
 }
 type Shapes = typeof shapes
 export type Kind = keyof Shapes
@@ -206,8 +211,21 @@ function photoRows({ was, to, remove }: Snap, names: Names): Row[] {
     .filter((key) => before[key] !== after[key] && (was ?? key !== 'це'))
     .map((key) => ({ what: `${name}, ${key}`, was: before[key], to: after[key] }))
 }
+/** Whoever decides is told that this is a document of someone alive, and which one its author calls it. */
+const livingRows = (paper: string | null | undefined): Row[] =>
+  paper ? [{ what: 'Документ живої людини', was: '', to: paperInWords(paper) }] : []
 const paperRows = ({ document: paper }: Pick<z.output<Shapes['relative']>, 'document'>): Row[] =>
-  paper ? [{ what: 'Документ', was: '', to: [paper.description, paper.url].filter(Boolean).join('. ') }] : []
+  paper
+    ? [...livingRows(paper.paper), { what: 'Документ', was: '', to: [paper.description, paper.url].filter(Boolean).join('. ') }]
+    : []
+function contactRows({ id, was, to, remove }: z.output<Shapes['contact']>): Row[] {
+  const say = (one: typeof was) => {
+    if (!one) return ''
+    const word = isContactKind(one.kind) ? contactWords[one.kind] : one.kind
+    return `${word}: ${one.value ?? 'в історії не зберігається'}`
+  }
+  return [{ what: remove ? 'Контакт, прибрати' : id ? 'Контакт' : 'Контакт (новий)', was: say(was), to: say(to) }]
+}
 /** A proposal field by field, in words. */
 export function rowsOf({ kind, changes }: Proposal, names: Names): Row[] {
   switch (kind) {
@@ -216,11 +234,13 @@ export function rowsOf({ kind, changes }: Proposal, names: Names): Row[] {
     case 'relative':
       return [...relativeRows(changes, names), ...paperRows(changes)]
     case 'photo':
-      return photoRows(changes, names)
+      return [...livingRows(changes.to?.paper), ...photoRows(changes, names)]
     case 'portrait':
       return [{ what: 'Портрет', was: '', to: changes.path ? 'новий' : 'без вибраного портрета' }]
     case 'removal':
       return [{ what: 'Видалити людину з дерева', was: '', to: 'так' }]
+    case 'contact':
+      return contactRows(changes)
     case 'words':
       return []
   }

@@ -1,0 +1,51 @@
+/* One house through the years. It speaks the language of a person's story, only denser: many short events and no portraits. */
+.folio .memory .dwelling {
+  > header {
+    padding: 20px 0 48px;
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 6vw, 5.2rem);
+      line-height: 0.98;
+    }
+    .where {
+      margin: 18px 0 0;
+      font-size: 20px;
+      color: var(--quiet);
+    }
+    .where + p {
+      margin-top: 26px;
+      font-size: 19px;
+    }
+  }
+  .passage {
+    padding-bottom: 36px;
+    &:not([data-divide]) {
+      padding-top: 0;
+    }
+    a {
+      text-decoration-color: var(--copper);
+      text-underline-offset: 4px;
+    }
+  }
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: var(--copper);
+      text-underline-offset: 4px;
+    }
+  }
+}
+/* The number of a house leads to its page from wherever a record is read. */
+.folio .memory .reading dd a {
+  color: inherit;
+  text-decoration-color: var(--copper);
+  text-underline-offset: 4px;
+}

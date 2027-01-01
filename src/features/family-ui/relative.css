@@ -292,7 +292,7 @@
   }
 }
 /* What to press stays in sight while the fields move under it. */
-.folio .memory .newcomer .editor .foot {
+.folio .memory .newcomer :is(.editor, .happened) .foot {
   position: sticky;
   z-index: 1;
   bottom: 0;

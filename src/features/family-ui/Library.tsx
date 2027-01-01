@@ -1,5 +1,5 @@
 import { useMember } from './member'
-import { Admin } from './Manage'
+import { ResearchPanel } from '../research/research-panel'
 
 export function Research() {
   const { role } = useMember()
@@ -7,7 +7,7 @@ export function Research() {
     <>
       <h1>Дослідження</h1>
       <p>ШІ недоступний. Провайдера не підключено.</p>
-      {role === 'admin' && <Admin research />}
+      {role === 'admin' && <ResearchPanel />}
     </>
   )
 }

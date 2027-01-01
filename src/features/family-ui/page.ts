@@ -18,6 +18,8 @@ export function usePage() {
   if (!page) throw new Error('Story required')
   return page
 }
+/** The village of every record that names a house, so its number can lead there. */
+export const Doors = createContext<Map<string, string>>(new Map())
 const parts = '.passage > div, .identity > div, [data-divide]'
 /** The part grows or shrinks to its new height, and everything below it moves along. */
 function unfold(part: HTMLElement, before: number) {

@@ -1,8 +1,8 @@
-/* One field that both searches and chooses. Its list lies on the same paper, by parts of a life. */
+/* One field that both searches and chooses. Its list takes the place of the form, by parts of a life. */
 .folio .memory .newcomer .happened {
   position: relative;
   display: block;
-  margin-bottom: 28px;
+  margin-bottom: 30px;
   > label {
     display: block;
     margin: 0 0 4px;
@@ -30,6 +30,9 @@
       box-shadow: 0 1px 0 var(--copper);
     }
   }
+  > small {
+    margin-top: 6px;
+  }
   > svg {
     position: absolute;
     top: 49px;
@@ -45,12 +48,75 @@
     /* The sheet scrolls, never the list inside it. */
     max-height: none;
     overflow: visible;
+    padding-top: 12px;
+    button {
+      display: block;
+      width: calc(100% + 14px);
+      min-height: 44px;
+      margin: 0 0 0 -14px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 18px;
+      background: none;
+      color: inherit;
+      font: 400 18px/1.35 var(--display);
+      text-align: left;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      &:is(:hover, :focus-visible) {
+        background: var(--sage);
+        color: var(--forest);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--copper);
+        outline-offset: -2px;
+      }
+      &[aria-current] {
+        font-weight: 600;
+        color: var(--copper);
+      }
+    }
+    /* It stays in sight however far the list goes. */
+    .other {
+      position: sticky;
+      z-index: 1;
+      /* The very edge of the sheet, so that nothing passes above it. */
+      top: -26px;
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-start;
+      margin-bottom: 10px;
+      padding-block: 14px 10px;
+      &:not(:hover, :focus-visible) {
+        background: var(--paper);
+        > span {
+          color: var(--quiet);
+        }
+      }
+      > svg {
+        align-self: center;
+        color: var(--copper);
+      }
+      > span {
+        min-width: 0;
+      }
+      > strong {
+        flex: none;
+        margin-right: 8px;
+        font-weight: 600;
+      }
+    }
+  }
+  &[data-typed] .results .other {
+    top: auto;
+    bottom: 72px;
+  }
+  .parts {
     columns: 2;
     column-gap: 28px;
-    padding-top: 18px;
   }
   /* What is left of the list while someone types reads from top to bottom. */
-  &[data-typed] .results {
+  &[data-typed] .parts {
     columns: 1;
   }
   section {
@@ -65,44 +131,31 @@
     font-weight: 600;
     color: var(--copper);
   }
-  p {
-    margin-bottom: 8px;
+  p:not(:empty) {
+    margin: 4px 0 8px;
     color: var(--quiet);
-  }
-  button {
-    display: block;
-    width: calc(100% + 14px);
-    min-height: 44px;
-    margin: 0 0 0 -14px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 18px;
-    background: none;
-    color: inherit;
-    font: 400 18px/1.35 var(--display);
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-    &:is(:hover, :focus-visible) {
-      background: var(--sage);
-      color: var(--forest);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--copper);
-      outline-offset: -2px;
-    }
-    &[aria-current] {
-      font-weight: 600;
-      color: var(--copper);
-    }
   }
 }
 @media (max-width: 700px) {
-  .folio .memory .newcomer .happened .results {
+  .folio .memory .newcomer .happened .parts {
     columns: 1;
   }
   .folio .memory .newcomer .happened > input {
     font-size: 19px;
+  }
+  .folio .memory .newcomer .happened:not([data-typed]) .results .other {
+    top: -14px;
+  }
+}
+/* Whether the list or the form is shown, the sheet keeps its size. */
+@media (min-width: 701px) {
+  .folio .memory dialog.newcomer.slim[open] {
+    height: min(92dvh, 860px);
+    > .sheet {
+      height: calc(100% - 32px);
+      max-height: none;
+      scrollbar-gutter: stable;
+    }
   }
 }
 @media (prefers-reduced-motion: no-preference) {

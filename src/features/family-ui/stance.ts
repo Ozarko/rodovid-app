@@ -62,6 +62,12 @@ export function rest({ side, angle, scale = 1 }: Seat): Stance {
     slack: 0,
   }
 }
+/** It looks at something that is so far from it. What is behind makes it turn its head. */
+export function gazing(seat: Seat, dx: number, dy: number): Stance {
+  const behind = dx * seat.side > 4
+  const up = clamp((Math.atan2(-dy, Math.abs(dx) + 12) * 180) / Math.PI, -42, 24)
+  return { ...rest(seat), look: behind ? -0.9 : 1, nod: behind ? -up - 16 : up, tilt: up * 0.12 }
+}
 export function mix(a: Stance, b: Stance, t: number): Stance {
   const now = { ...b }
   for (const key of Object.keys(b) as (keyof Stance)[]) now[key] = a[key] + (b[key] - a[key]) * t

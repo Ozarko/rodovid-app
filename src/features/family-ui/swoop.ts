@@ -54,7 +54,7 @@ function facing(at: (u: number) => Spot, first: number, last: Side) {
   return (t: number, u: number) => (t <= 0 ? first : t > 0.92 ? last : (ways[Math.floor(clamp(u) * count)] ?? last))
 }
 /** It crouches, beats its wings while climbing, glides while sinking, and brakes before it lands. */
-function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
+function wing(from: Stance, calm: Stance, line: Spot[], time: number) {
   const { at, length } = measured(line)
   const step = 9 / Math.max(9, length)
   const airborne = from.lift > 0.05
@@ -62,15 +62,14 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
   const landing = Math.min(520, time * 0.2)
   const ease = (t: number) => (airborne ? 0.6 * t * (1 - t) ** 2 : 0) + smooth(t)
   const way = (ms: number) => ease(clamp((ms - crouch) / (time - crouch)))
-  const side = facing(at, from.turn < 0 ? -1 : 1, seat.side)
+  const side = facing(at, from.turn < 0 ? -1 : 1, calm.turn < 0 ? -1 : 1)
   const half = Math.min(100, time * 0.07)
   const turn = (ms: number) => {
     let sum = 0
     for (let i = -8; i <= 8; i++) sum += side((ms - crouch - half + (i * half) / 8) / time, way(ms + (i * half) / 8))
     return sum / 17
   }
-  const calm = rest(seat)
-  const pose = (ms: number): Stance => {
+  return (ms: number): Stance => {
     if (ms >= time) return calm
     const u = way(ms)
     const [x, y] = at(u)
@@ -92,8 +91,13 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
       flick: 9 * brake,
     }
   }
-  return { time, seat, flying: true, at: pose }
 }
+const fly = (from: Stance, seat: Seat, line: Spot[], time: number): Motion => ({
+  time,
+  seat,
+  flying: true,
+  at: wing(from, rest(seat), line, time),
+})
 /* Ways from the right side, drawn around a portrait of 66. From the left one they are mirrored. All of them stay below the words. */
 const ways = {
   /** Over the picture to the other side, where it turns in the air and lands facing the person. */
@@ -111,17 +115,7 @@ export function swoop(name: keyof typeof ways, from: Seat): Motion {
   const seat: Seat = { ...from, side: over ? (from.side === 1 ? -1 : 1) : from.side, angle: home.angle }
   const end = rest(seat)
   const line = curve([[start.x, start.y], ...by.map(([x, y]): Spot => [x * from.side * around, y * around]), [end.x, end.y]])
-  return wing(start, seat, line, time)
-}
-/** It follows its person to another page: low over the portrait, and it turns in the air to face them. */
-export function joining(from: Stance, seat: Seat, time = 720): Motion {
-  const beyond = from.x * seat.side < 0 && Math.abs(from.y) < Math.abs(from.x)
-  if (!beyond) return passage(from, seat, time)
-  const end = rest(seat)
-  // Out of the height it comes down beside the name, not through it.
-  const aside: Spot[] = from.y < -radius ? [[115, -30]] : []
-  const last = [...aside, ...ways.cross.by.slice(2)].map(([x, y]): Spot => [-x * seat.side * around, y * around])
-  return wing(from, seat, curve([[from.x, from.y], ...last, [end.x, end.y]]), time)
+  return fly(start, seat, line, time)
 }
 /** From wherever it is to a seat. It always comes in from the side, not over the name. */
 export function passage(from: Stance, seat: Seat, time?: number): Motion {
@@ -145,7 +139,32 @@ export function passage(from: Stance, seat: Seat, time?: number): Motion {
     const wave = height * Math.sin(2 * Math.PI * waves * t) * bump(t)
     return [at(0, t, [from.x, end.x]), at(1, t, [from.y, end.y]) - wave]
   })
-  return wing(from, seat, line, time ?? 640 + far * 2.6)
+  return fly(from, seat, line, time ?? 640 + far * 2.6)
+}
+interface Air {
+  /** It does not fly higher than this. */
+  ceiling?: number | undefined
+  time?: number
+}
+/** From one place to another where everyone can follow it: it rises first, crosses in a high arc and lands from outside. */
+export function crossing(from: Stance, end: Stance, { ceiling = -Infinity, time }: Air = {}) {
+  const [dx, dy] = [end.x - from.x, end.y - from.y]
+  const far = Math.hypot(dx, dy)
+  const [here, there] = [from.size / resting, end.size / resting]
+  const side = end.turn < 0 ? -1 : 1
+  const high = Math.max(ceiling, Math.min(from.y, end.y) - clamp(far * 0.24, 20, 130))
+  // Names stand above the portraits. Coming from the other side it stays high until it has passed them.
+  const over: Spot[] = (end.x - from.x) * side > 60 ? [[end.x + side * 26 * there, high + (end.y - high) * 0.32]] : []
+  const line = curve([
+    [from.x, from.y],
+    [from.x + dx * 0.1, from.y + (high - from.y) * 0.55 - 6 * here],
+    [from.x + dx * 0.5, high + Math.max(0, from.y + dy * 0.5 - high) * 0.3],
+    ...over,
+    [end.x + side * 58 * there, Math.max(ceiling, end.y - 30 * there)],
+    [end.x, end.y],
+  ])
+  const whole = time ?? clamp(900 + far * 2.3, 1400, 3200)
+  return { time: whole, at: wing(from, end, line, whole) }
 }
 /** It comes from the first screen already in the air, keeps its speed and swoops down to the portrait. */
 export function arrival(from: Stance, time = 2500): Motion {

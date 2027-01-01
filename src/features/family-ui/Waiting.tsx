@@ -115,7 +115,7 @@ function Verdict({ one, say }: { one: Pending; say: (what: string) => void }) {
       >
         Схвалити
       </Act>
-      {!one.mine && <Link to="/ui/admin">Відхилити з відповіддю</Link>}
+      {!one.mine && <Link to="/ui/admin/proposals">Відхилити з відповіддю</Link>}
       {decision.isError && <p role="alert">{reason(decision.error, true)}</p>}
     </>
   )

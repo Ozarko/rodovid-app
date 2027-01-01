@@ -54,7 +54,8 @@ function sourcesOf({ person_id }: Request, proposal: Proposal, mentions: Mention
 }
 /** Every changed field of every request as one row, with what the archive already knows about it. */
 export function ledger(requests: Request[], { name, years, author, mentions, names, pathOf }: Known) {
-  const rows = requests.flatMap((request) => {
+  // Contacts of the living never leave the archive.
+  const rows = requests.filter(({ kind }) => kind !== 'contact').flatMap((request) => {
     const proposal = proposalOf(request.kind, request.proposed_changes)
     const files = picturesOf(proposal, pathOf).map((path) => ({ what: 'Файл', was: '', to: path }))
     const sources = sourcesOf(request, proposal, mentions)

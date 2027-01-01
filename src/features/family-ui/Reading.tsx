@@ -1,3 +1,7 @@
+import { Link } from '@tanstack/react-router'
+import { Fragment, useContext } from 'react'
+import { Doors } from './page'
+import './house.css'
 import './reading.css'
 import { aroundOf, doubt, inTongues, readBy, wordsOf, type Reading } from './readings'
 
@@ -47,16 +51,32 @@ function Around({ reading }: Pick<Told, 'reading'>) {
   if (!around.length) return null
   return (
     <dl>
-      {around.map(({ name, words }) => (
+      {around.map(({ name, words, houses }) => (
         <div key={name}>
           <dt>{name}</dt>
           <dd>
-            <Words text={words} />
+            {houses ? <Houses reading={reading.id} numbers={houses} /> : <Words text={words} />}
           </dd>
         </div>
       ))}
     </dl>
   )
+}
+/** A number leads to the page of its house wherever the village is known. */
+function Houses({ reading, numbers }: { reading: string; numbers: string[] }) {
+  const village = useContext(Doors).get(reading)
+  return numbers.map((number, i) => (
+    <Fragment key={number}>
+      {i > 0 && ', '}
+      {village ? (
+        <Link to="/ui/house/$village/$number" params={{ village, number }}>
+          {number}
+        </Link>
+      ) : (
+        number
+      )}
+    </Fragment>
+  ))
 }
 export function Original({ reading: { original, languages } }: Pick<Told, 'reading'>) {
   return (

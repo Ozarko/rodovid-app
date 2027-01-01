@@ -92,7 +92,7 @@ export function Hidden() {
     queryFn: ({ signal }) => putAway(signal),
   })
   if (isError) return <p role="alert">Не вдалося прочитати, що прибрано з дерева. Спробуйте пізніше.</p>
-  return data ? <List away={data} /> : null
+  return data ? <List away={data} /> : <p role="status">Завантаження…</p>
 }
 function List({ away }: { away: Away }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -103,14 +103,13 @@ function List({ away }: { away: Away }) {
     ...away.records.flatMap((one) => (one.record_kind === 'person' ? one.record_id : [])),
     ...[...away.events, ...away.addresses].map(({ person_id }) => person_id),
   ])
-  // The last record leaves the list, but the word that it is back stays.
-  if (!away.records.length && !said) return null
   return (
     <section className="away" data-divide>
       <h2 ref={heading} tabIndex={-1}>
         Прибране з дерева
       </h2>
       <p role="status">{said}</p>
+      {!away.records.length && <p>Нічого не прибрано.</p>}
       <ul>
         {away.records.map((record) => {
           const { record_kind: kind, record_id: id } = record

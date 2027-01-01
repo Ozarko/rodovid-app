@@ -1,5 +1,101 @@
+/* The rooms of the administrator: five words under the heading, and a thread under the open one. */
+.folio .memory .rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 30px;
+  margin: 14px 0;
+  a {
+    color: inherit;
+    font-weight: 600;
+    &:hover,
+    &[aria-current] {
+      color: var(--copper);
+    }
+  }
+  /* Like the thread of the menu, but the page itself draws it: the woven one belongs to the menu alone. */
+  .room-thread {
+    position: absolute;
+    inset: auto 0 1px;
+    height: 2px;
+    background: var(--copper);
+  }
+}
+.folio .memory .readers h2:focus {
+  outline: none;
+}
+/* What waits, one sentence a line. */
+.folio .memory .errands {
+  max-width: 62ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    padding: 0;
+  }
+  a {
+    display: inline-block;
+    padding: 10px 0;
+    color: inherit;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--copper);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+}
+.folio .memory .storage {
+  p + p {
+    margin-top: 12px;
+  }
+  a {
+    color: inherit;
+    text-decoration-color: var(--copper);
+    text-underline-offset: 4px;
+  }
+  p:not(.fine) > a {
+    display: inline-block;
+    padding: 10px 0;
+  }
+  .room {
+    max-width: 62ch;
+    margin: 0 0 28px;
+    > p:first-child {
+      font-size: 19px;
+      font-weight: 600;
+    }
+    .fine {
+      margin-top: 10px;
+    }
+  }
+  /* The whole thread is the room there is, and the dark part of it is taken. */
+  .taken {
+    height: 2px;
+    margin-top: 12px;
+    background: var(--rule);
+    span {
+      display: block;
+      min-width: 2px;
+      height: 100%;
+      background: var(--forest);
+    }
+  }
+  [data-tight] .taken span {
+    background: var(--copper);
+  }
+}
 /* People, each with a face, and a letter in the same cord as the other sheets. */
 .folio .memory {
+  .changes {
+    margin-top: 12px;
+    p {
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      margin-top: 16px;
+    }
+  }
   p.actions {
     margin-top: 18px;
   }
@@ -24,6 +120,9 @@
       line-height: 1.35;
     }
     a {
+      display: inline-block;
+      margin-block: -10px;
+      padding-block: 10px;
       color: inherit;
       text-decoration-color: var(--copper);
       text-decoration-thickness: 1px;

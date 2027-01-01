@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { pageOf, titleOf } from './books'
 import { nameOf, standing, type Chapter, type Happening } from './chapters'
+import { Differs } from './Differs'
+import type { Differing } from './discord'
 import { eventFrom, flat, named, pictured, unchanged, without } from './draft'
 import { EventPicture } from './EventPicture'
 import { Field } from './Field'
@@ -54,7 +56,7 @@ export function Proofs({ rows, open }: { rows: Citation[]; open?: Set<string> })
         const said = row.citation_readings.map(({ fits, readings }) => ({ fits, reading: readings }))
         const told = open?.has(row.id)
         return (
-          <li key={row.id}>
+          <li key={row.id} tabIndex={-1} data-readings={said.map(({ reading }) => reading.id).join(' ')} data-told={told ? '' : undefined}>
             {told && said.map((one) => <Record key={one.reading.id} {...one} />)}
             <Place row={row} />
             {said.map((one) => (told ? <Original key={one.reading.id} {...one} /> : <Folded key={one.reading.id} {...one} />))}
@@ -65,6 +67,14 @@ export function Proofs({ rows, open }: { rows: Citation[]; open?: Set<string> })
   )
 }
 type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
+const dateless = 'Для світлини потрібен хоча б рік.'
+const amiss: Record<string, string> = {
+  ...{ date: unread, year: dateless },
+  bare: 'Напишіть, коли або де це було, чи додайте подробиці.',
+}
+const Title = (words: { label: string; value: string | null | undefined }) => (
+  <Field name="title" most={100} hint="Коротко, наприклад «Гра в сільському хорі»." {...words} required />
+)
 /** One event open for change, or a new one, which has no id yet. */
 interface EventFormProps {
   event: Known
@@ -83,7 +93,7 @@ export function EventForm({ event, name, hint, close }: EventFormProps) {
       bare={known && ((evidence) => ({ letter: () => ({ kind: 'edit', person: person.id, changes: { evidence, ...unchanged(known) } }) }))}
       proven={record.passed || event.kind === 'DEAT' || event.kind === 'BURI'}
       read={(read) => {
-        const { changes, ...rest } = pictured(eventFrom(event, read), file && (read('picture').trim() || name))
+        const { changes, ...rest } = pictured(eventFrom(event, read), file && (read('picture').trim() || read('title').trim() || name))
         const parcel = (evidence: string) => ({
           files: file ? [file] : [],
           letter: ([path = '']: string[]) => ({
@@ -93,6 +103,7 @@ export function EventForm({ event, name, hint, close }: EventFormProps) {
         })
         return { ...rest, ...(changes && { changes: parcel }) }
       }}
+      after={!known && <EventPicture file={file} choose={choose} />}
       removal={
         known && {
           word: 'Видалити подію',
@@ -106,25 +117,19 @@ export function EventForm({ event, name, hint, close }: EventFormProps) {
       {(wrong) => (
         <>
           {event.kind === 'EVEN' && !named(event) && (
-            <Field
-              name="title"
-              most={100}
-              label="Що сталося"
-              value={event.title}
-              hint="Коротко, наприклад «Служба у війську» або «Переїзд до міста»."
-              required
-            />
+            <Title key={event.title} value={event.title} label={known ? 'Що сталося' : 'Назва події'} />
           )}
-          <Field
-            name="date"
-            label="Коли"
-            value={inWords(event.date_text)}
-            hint="Можна лише рік або «близько 1890»."
-            wrong={wrong.includes('date') ? unread : wrong.includes('year') ? 'Для світлини потрібен хоча б рік.' : undefined}
-          />
-          <Field name="place" label="Де" value={flat(event.place ?? null)} />
+          <div data-event>
+            <Field
+              name="date"
+              label="Коли"
+              value={inWords(event.date_text)}
+              hint={file ? dateless : 'Можна лише рік або «близько 1890».'}
+              wrong={wrong.map((key) => amiss[key]).find(Boolean)}
+            />
+            <Field name="place" label="Де" value={flat(event.place ?? null)} />
+          </div>
           <Field name="notes" label="Подробиці" value={event.notes} hint={hint} long />
-          {!known && <EventPicture file={file} choose={choose} />}
         </>
       )}
     </SectionForm>
@@ -140,15 +145,16 @@ interface PassageProps {
   proofs: Citation[]
   /** The citations whose records are told here in full. */
   open: Set<string>
+  differs: Differing[]
   note: Note | undefined
   /** The first event stands right under the button that adds one, with no thread between them. */
   first: boolean
 }
-interface ToldProps extends Pick<PassageProps, 'chapter' | 'partner' | 'proofs' | 'open'> {
+interface ToldProps extends Pick<PassageProps, 'chapter' | 'partner' | 'proofs' | 'open' | 'differs'> {
   /** The pencil beside the name. */
   pencil: ReactNode
 }
-function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, open, pencil }: ToldProps) {
+function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, open, differs, pencil }: ToldProps) {
   const { person } = usePage()
   const { proof, text } = standing(notes)
   return (
@@ -160,6 +166,7 @@ function Told({ chapter: { name, date, place, notes, photos }, partner, proofs, 
       {partner && <p className="with">{partner}</p>}
       <p>{[date, place].filter(Boolean).join(', ')}</p>
       {proof && <p className="with">{proof}</p>}
+      <Differs all={differs} />
       {text && (
         <p>
           <Linked text={text} />

@@ -18,7 +18,7 @@ import {
 import { inTime, yearsAt } from '../src/features/family-ui/homes.ts'
 import { evidenceOf, inWords, proposalOf, rowsOf, uploadsOf } from '../src/features/family-ui/proposal.ts'
 import { piecesOf, siteOf, webFrom } from '../src/features/family-ui/web.ts'
-import { occasions, ownName, sought } from '../src/features/family-ui/occasions.ts'
+import { occasions, other, ownName, recorded, sought } from '../src/features/family-ui/occasions.ts'
 import { notesFor } from '../src/features/family-ui/region.ts'
 
 const picture = (path: string, title: string | null, more: object = {}) => ({
@@ -115,12 +115,41 @@ void test('what happens once is offered once, and a life has more in it than dat
   const parts = occasions([], [])
   const find = (term: string) => sought(parts, term).flatMap(({ all }) => all.map(({ label }) => label))
   assert.deepEqual([find('арм'), find('весілля'), find('служба вій')], [['Служба у війську'], [], ['Служба у війську']])
-  assert.equal(ownName(parts, ' навчання '), undefined)
-  assert.equal(ownName(parts, ' Грав  на скрипці ')?.title, 'Грав на скрипці')
+  assert.equal(ownName(parts, ' навчання '), '')
+  assert.equal(ownName(parts, ' Грав  на скрипці '), 'Грав на скрипці')
   const school = offered().find(({ label }) => label === 'Навчання')
   assert.ok(school)
   const { changes, wrong } = eventFrom(school, (key) => (key === 'date' ? '1924' : ''))
   assert.deepEqual([wrong, changes?.events?.[0]?.to?.title, changes?.events?.[0]?.kind], [[], 'Навчання', 'EVEN'])
+})
+void test('an event the list does not have is named in the form, whatever was typed before', () => {
+  const sent = (said: string, title = '') => eventFrom(other(title), (key) => (key === 'title' ? said : ''))
+  assert.deepEqual(sent('', 'Гра в хорі').wrong, ['title'])
+  const { wrong, changes } = sent(' Гра в міському хорі ', 'Гра в хорі')
+  assert.deepEqual([wrong, changes?.events?.[0]?.kind, changes?.events?.[0]?.to?.title], [[], 'EVEN', 'Гра в міському хорі'])
+})
+void test('what stands on the page already is told of, not offered again', () => {
+  const [all, left] = [occasions([], []), occasions([event('b', 'BIRT', '1901')], [])]
+  assert.deepEqual([recorded(all, left, 'народ'), recorded(all, left, 'школа'), recorded(all, left, ' ')], [['Народження'], [], []])
+})
+void test('every event of the list can be sent, and the archive knows its kind and name', () => {
+  const list = occasions([], [{ family_id: 'f' }]).flatMap(({ all }) => all)
+  assert.equal(new Set(list.map(({ label }) => label)).size, list.length)
+  for (const one of list) {
+    const { wrong, changes } = eventFrom(one, (key) => (key === 'date' ? '1924' : ''))
+    const [told] = changes?.events ?? []
+    assert.deepEqual(wrong, [], one.label)
+    assert.ok(told && ['BIRT', 'CHR', 'MARR', 'DEAT', 'BURI', 'EVEN'].includes(told.kind), one.label)
+    // The same that the database asks: an own name for other events, only the vows for a wedding.
+    const title = told.to?.title ?? null
+    assert.ok({ EVEN: !!title, MARR: title === null || title === 'Вінчання' }[told.kind] ?? title === null, one.label)
+    assert.equal(told.family_id, told.kind === 'MARR' ? 'f' : undefined, one.label)
+  }
+})
+void test('a new event of which nothing is told would not be seen on the page', () => {
+  const wrong = (kind: string, said: Record<string, string> = {}) => eventFrom({ kind, family_id: null }, words(said)).wrong
+  assert.deepEqual([wrong('BIRT'), wrong('BURI'), wrong('DEAT')], [['bare'], ['bare'], []])
+  assert.deepEqual([wrong('BIRT', { place: 'с.Вигадане' }), wrong('BIRT', { date: 'колись' })], [[], ['date']])
 })
 void test('a couple marries once, in church and at the registry', () => {
   const wed = (id: string, place: string | null, family_id = 'f') => ({ ...event(id, 'MARR', '1950', place), family_id })

@@ -35,6 +35,13 @@ function useEmpty() {
   return [empty ? 'Заповніть це поле, без нього не зберегти.' : undefined, watch] as const
 }
 const textOf = (value: string | null | undefined) => value ?? ''
+/** The screen says beforehand what cannot stay empty. A reader of the screen learns it from the field itself. */
+const Caption = ({ label, required }: { label: string; required: boolean | undefined }) => (
+  <span>
+    {label}
+    {required && <span aria-hidden>, обов’язково</span>}
+  </span>
+)
 export function Field({ label, value, long = false, wrong, hint, ...field }: FieldProps) {
   const id = useId()
   const [missing, watch] = useEmpty()
@@ -49,7 +56,7 @@ export function Field({ label, value, long = false, wrong, hint, ...field }: Fie
   }
   return (
     <label className="field">
-      <span>{label}</span>
+      <Caption label={label} required={field.required} />
       {long ? <textarea rows={3} {...shared} /> : <input {...shared} />}
       {help && (
         <small id={id} data-wrong={amiss && true}>

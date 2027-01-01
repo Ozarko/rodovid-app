@@ -13,6 +13,8 @@ export interface Paper {
   file: File | undefined
   url: string | undefined
   description: string
+  /** Which document of the list it is. Only the living are asked. */
+  kind?: string
 }
 export interface Parcel {
   files?: File[]
@@ -36,6 +38,7 @@ export function useSend() {
               ...(paper.file && { path: paths.at(-1) }),
               ...(paper.url && { url: paper.url }),
               description: paper.description,
+              ...(paper.kind && { paper: paper.kind }),
             },
           }
         : told

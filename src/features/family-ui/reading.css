@@ -87,3 +87,24 @@
     margin-bottom: 4px;
   }
 }
+/* A record that counts the years otherwise. It is said quietly, and the record is a step away. */
+.folio .memory .differs {
+  max-width: 62ch;
+  font-size: 15px;
+  color: var(--quiet);
+  button {
+    display: inline;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--copper);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+.folio .memory .proofs li:focus {
+  outline: none;
+}

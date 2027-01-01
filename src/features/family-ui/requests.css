@@ -7,6 +7,25 @@
 .folio .memory :is(.requests, .away) h2:focus {
   outline: none;
 }
+.folio .memory .request {
+  .verdict {
+    margin: 4px 0 0;
+    &[data-refused] strong {
+      color: var(--copper);
+    }
+  }
+  .kept,
+  s {
+    display: block;
+  }
+  .kept {
+    font-weight: 600;
+  }
+  s {
+    color: #635c56;
+    text-decoration-color: var(--copper);
+  }
+}
 .folio .memory .decided {
   margin: 18px 0 0;
   padding: 0;
@@ -45,5 +64,26 @@
   .gallery {
     grid-template-columns: minmax(0, 130px);
     margin-top: 12px;
+  }
+}
+/* Where the records and the tree part, one line for each. */
+.folio .memory .apart {
+  ul {
+    max-width: 62ch;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+  }
+  li p {
+    margin: 2px 0 0;
+  }
+  li a {
+    display: inline-block;
+    margin-block: -10px;
+    padding-block: 12px;
   }
 }

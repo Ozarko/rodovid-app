@@ -1,118 +1,131 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ownName, sought, type Occasion, type Part } from './occasions'
+import { Act, Sign } from './Act'
+import { other, ownName, recorded, sought, type Occasion, type Part } from './occasions'
 import { walk } from './walk'
 import './happened.css'
 
 interface HappenedProps {
+  /** What can still be told, and everything that ever could. */
   parts: Part[]
+  all: Part[]
   value: Occasion | undefined
   pick: (one: Occasion) => void
+  open: boolean
+  show: (open: boolean) => void
+  /** Closes the whole sheet. */
+  leave: () => void
 }
-function Results({ parts, own, value, pick }: HappenedProps & { own: Occasion | undefined }) {
+type ResultsProps = Pick<HappenedProps, 'parts' | 'all' | 'value' | 'pick'> & { typed: string }
+/** An event of any other name is always in sight: above the whole list, and after what was found. */
+function Other({ name, pick }: { name: string; pick: HappenedProps['pick'] }) {
   return (
-    <div className="results">
-      {parts.map(({ name, all }) => (
-        <section key={name} aria-label={name}>
-          <h3>{name}</h3>
-          {all.map((one) => (
-            <button
-              key={one.label}
-              type="button"
-              aria-current={one.label === value?.label || undefined}
-              onClick={() => {
-                pick(one)
-              }}
-            >
-              {one.label}
-            </button>
-          ))}
-        </section>
-      ))}
-      {own && (
-        <section>
-          {!parts.length && <p role="status">У списку такого немає, але назва може бути своя.</p>}
-          <button
-            type="button"
-            onClick={() => {
-              pick(own)
-            }}
-          >
-            Назвати «{own.label}»
-          </button>
-        </section>
-      )}
-    </div>
+    <button
+      type="button"
+      className="other"
+      onClick={() => {
+        pick(other(name))
+      }}
+    >
+      <Sign sign="add" />
+      <strong>Інша подія</strong>
+      <span>{name ? `Назвати «${name}»` : 'зі своєю назвою'}</span>
+    </button>
   )
 }
-/** What is typed, and whether the list is open. While nothing is being typed the field tells what was chosen. */
-function useSearch(value: Occasion | undefined) {
-  const input = useRef<HTMLInputElement>(null)
-  const [term, search] = useState<string>()
-  const [open, show] = useState(false)
-  return {
-    ...{ input, term, open, shown: open || !value },
-    type: (words: string) => {
-      search(words)
-      show(true)
-    },
-    reveal: () => {
-      show(true)
-    },
-    /** Whoever has chosen nothing yet keeps the words they typed. */
-    leave: () => {
-      show(false)
-      if (value) search(undefined)
-    },
-    settle: () => {
-      search(undefined)
-      show(false)
-      input.current?.focus()
-    },
-  }
+function Results({ parts, all, value, pick, typed }: ResultsProps) {
+  const found = sought(parts, typed)
+  const told = recorded(all, parts, typed)
+  const any = <Other name={ownName(parts, typed)} pick={pick} />
+  return (
+    <div className="results">
+      {!typed && any}
+      <div className="parts">
+        {found.map(({ name, all }) => (
+          <section key={name} aria-label={name}>
+            <h3>{name}</h3>
+            {all.map((one) => (
+              <button
+                key={one.label}
+                type="button"
+                aria-current={one.label === value?.label || undefined}
+                onClick={() => {
+                  pick(one)
+                }}
+              >
+                {one.label}
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
+      <p role="status">
+        {told.length > 0
+          ? `Уже записано: ${told.join(', ')}. Змінити запис можна олівцем біля події.`
+          : !found.length && 'У списку такого немає. Додайте як іншу подію, назву можна буде змінити.'}
+      </p>
+      {typed && any}
+    </div>
+  )
 }
 const Arrow = () => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3">
     <path d="M2 4.2l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
-/** What happened is looked for by any word, chosen from the list, or named in one's own words. */
-export function Happened({ parts, value, pick }: HappenedProps) {
-  const id = useId()
-  const { input, term, open, shown, type, reveal, leave, settle } = useSearch(value)
-  const typed = term ?? ''
-  const found = sought(parts, typed)
-  const own = ownName(parts, typed)
+/** The way out: back to what was chosen before, or out of the sheet. */
+function Foot({ value, keep, leave }: Pick<HappenedProps, 'value' | 'leave'> & { keep: () => void }) {
+  return (
+    <div className="foot">
+      <div className="actions">
+        <Act sign={value ? 'back' : 'cancel'} onClick={value ? keep : leave}>
+          {value ? `Лишити «${value.title ?? value.label}»` : 'Скасувати'}
+        </Act>
+      </div>
+    </div>
+  )
+}
+/** What the field says: the words being typed, or else what was chosen. */
+function useSearch({ parts, value, open, show, pick }: HappenedProps) {
+  const input = useRef<HTMLInputElement>(null)
+  const [term, search] = useState<string>()
+  const typed = (term ?? '').trim()
   const choose = (one: Occasion) => {
+    search(undefined)
     pick(one)
-    settle()
+  }
+  /** Back to what was chosen before. */
+  const keep = () => {
+    search(undefined)
+    if (value) show(false)
   }
   const keys: Record<string, (event: KeyboardEvent<HTMLElement>) => void> = {
     // The first Escape leaves the search, and only the next one the whole sheet.
     Escape: (event) => {
-      if (!typed && !(value && open)) return
+      if (!open || (!typed && !value)) return
       event.preventDefault()
-      settle()
+      keep()
     },
     Enter: (event) => {
-      const first = found[0]?.all[0] ?? own
-      if (event.target !== input.current || !typed.trim() || !first) return
+      if (event.target !== input.current) return
       event.preventDefault()
-      choose(first)
+      if (open && typed) choose(sought(parts, typed)[0]?.all[0] ?? other(ownName(parts, typed)))
+      else show(true)
     },
   }
+  const press = (event: KeyboardEvent<HTMLElement>) => {
+    keys[event.key]?.(event)
+    if (open) walk(event, input)
+    else if (event.key === 'ArrowDown') show(true)
+  }
+  return { input, term, typed, search, choose, keep, press }
+}
+/** What happened is looked for by any word, chosen from the list, or named in one's own words. */
+export function Happened(props: HappenedProps) {
+  const { parts, all, value, open, show, leave } = props
+  const id = useId()
+  const { input, term, typed, search, choose, keep, press } = useSearch(props)
   return (
-    <search
-      className="happened"
-      data-typed={typed ? true : undefined}
-      onKeyDown={(event) => {
-        keys[event.key]?.(event)
-        if (shown) walk(event, input)
-        else if (event.key === 'ArrowDown') reveal()
-      }}
-      onBlur={({ currentTarget, relatedTarget }) => {
-        if (!currentTarget.contains(relatedTarget)) leave()
-      }}
-    >
+    <search className="happened" data-typed={typed ? true : undefined} onKeyDown={press}>
       <label htmlFor={id}>Що сталося?</label>
       <input
         ref={input}
@@ -120,18 +133,22 @@ export function Happened({ parts, value, pick }: HappenedProps) {
         type="text"
         autoComplete="off"
         maxLength={100}
-        placeholder="Шукайте або виберіть зі списку"
+        placeholder="Почніть писати, наприклад «школа»"
+        aria-describedby={`${id}-help`}
         value={term ?? value?.label ?? ''}
         onClick={({ currentTarget }) => {
           if (!open) currentTarget.select()
-          reveal()
+          show(true)
         }}
         onChange={({ target }) => {
-          type(target.value)
+          search(target.value)
+          show(true)
         }}
       />
       <Arrow />
-      {shown && <Results {...{ parts: found, own, value }} pick={choose} />}
+      <small id={`${id}-help`}>Виберіть подію зі списку або назвіть свою.</small>
+      {open && <Results {...{ parts, all, value, typed }} pick={choose} />}
+      {open && <Foot {...{ value, keep, leave }} />}
     </search>
   )
 }

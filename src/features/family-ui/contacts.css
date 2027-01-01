@@ -1,0 +1,77 @@
+/* A choice from a list is a line to write on, like every other field. */
+.folio .memory :is(.story, dialog) .field select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 0 8px;
+  border: 0;
+  border-bottom: 1px solid #857a6c;
+  border-radius: 0;
+  background: none;
+  font: 17px/1.55 var(--display);
+  &:focus-visible {
+    outline: none;
+    border-color: var(--copper);
+    box-shadow: 0 1px 0 var(--copper);
+  }
+  &[aria-invalid] {
+    border-color: #a11d1d;
+    box-shadow: 0 1px 0 #a11d1d;
+  }
+}
+/* How to reach a living relative: a few words under the name. */
+.folio .memory .story .reach {
+  margin-top: 10px;
+  &:empty {
+    display: none;
+  }
+  ul[aria-label] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul[aria-label] > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  ul[aria-label] a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  button.quiet {
+    margin: 0;
+  }
+  li > button.quiet {
+    justify-content: flex-start;
+    color: inherit;
+    text-decoration-color: var(--rule);
+  }
+  ul[aria-label] + .edit {
+    display: inline-block;
+    vertical-align: top;
+    button.bare {
+      margin: 0 0 0 4px;
+    }
+  }
+}
+.folio .memory .story .contacts {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  > li {
+    overflow-wrap: anywhere;
+    padding: 8px 0;
+  }
+  span {
+    color: var(--quiet);
+  }
+}

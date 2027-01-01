@@ -23,6 +23,12 @@ export function reading(track: Track, ms: number) {
 }
 /* Every track ends in rest: 0, and 1 for `look`. `out` leads away from the portrait. */
 export const acts = {
+  /** Bends down to the young twice and looks around in between. */
+  feed: {
+    nod: [[0, 0], [700, -26], [1500, -26], [2100, 6], [2900, 6], [3500, -20], [4000, -20], [4600, 0]],
+    tilt: [[0, 0], [700, -7], [1500, -7], [2200, 0], [2900, 0], [3500, -5], [4000, -5], [4600, 0]],
+    flick: [[0, 0], [700, 3], [1500, 3], [2200, 0]],
+  },
   /** Two quick pecks at the threads under its breast, a pause to look, one more. */
   peck: {
     tilt: [[0, 0], [220, -9], [980, -9], [1180, -3], [1650, -3], [1800, -10], [2000, -10], [2350, 0]],
@@ -161,10 +167,12 @@ export function dozing(seat: Seat, ms: number): Stance {
 export const asleep = (hour: number) => hour >= 22 || hour < 6
 
 const small = ['tug', 'peck', 'mend', 'lean', 'walk', 'preen', 'flutter', 'glance', 'tail', 'stretch'] as const
-const great = ['cross', 'under', 'loop'] as const
+const great = ['cross', 'under', 'loop', 'visit', 'roam'] as const
+/** Flights that lead away from its person, to the nest or to another picture. */
+const afar: readonly Idea[] = ['visit', 'roam']
 const nightly = ['ruffle', 'peep'] as const
 export type Idea = (typeof small)[number] | (typeof great)[number] | (typeof nightly)[number]
-const often: Partial<Record<Idea, number>> = { tug: 3, lean: 3, peck: 2, walk: 2, mend: 2, cross: 6, under: 3, loop: 3 }
+const often: Partial<Record<Idea, number>> = { tug: 3, lean: 3, peck: 2, walk: 2, mend: 2, cross: 6, under: 3, loop: 3, visit: 6, roam: 6 }
 export const isGreat = (idea: Idea) => (great as readonly Idea[]).includes(idea)
 
 interface Mood {
@@ -172,11 +180,15 @@ interface Mood {
   night: boolean
   /** Long enough since the last flight. */
   rested: boolean
+  /** Where it could fly to now. */
+  open?: readonly Idea[]
+  /** It has only just come and wants to look around. */
+  eager?: boolean
 }
 /** What it does next. Never the same thing twice in a row. */
-export function choose({ last, night, rested }: Mood, random: () => number): Idea {
+export function choose({ last, night, rested, open = [], eager = false }: Mood, random: () => number): Idea {
   const all: readonly Idea[] = night ? nightly : rested ? [...small, ...great] : small
-  const ideas = all.filter((idea) => idea !== last)
+  const ideas = all.filter((idea) => idea !== last && (afar.includes(idea) ? open.includes(idea) : !eager || !open.length))
   const weight = (idea: Idea) => often[idea] ?? 1
   let left = random() * ideas.reduce((sum, idea) => sum + weight(idea), 0)
   return ideas.find((idea) => (left -= weight(idea)) < 0) ?? ideas[0] ?? 'glance'

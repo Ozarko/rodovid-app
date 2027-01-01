@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { getBrowserClient } from '../auth/browser-client'
 
-const role = z.enum(['admin', 'editor', 'viewer'])
+export const role = z.enum(['admin', 'editor', 'viewer'])
 const invite = z.object({
   id: z.uuid(), reserved_email: z.email().nullable(), person_id: z.string(),
   reserved_at: z.string().nullable(), finalized_at: z.string().nullable(), failed_at: z.string().nullable(),
   expires_at: z.string(), claimed_at: z.string().nullable(), revoked_at: z.string().nullable(),
 })
-const member = z.object({ user_id: z.uuid(), role, person_id: z.string().nullable() })
+const member = z.object({ user_id: z.uuid(), role, person_id: z.string().nullable(), created_at: z.string().optional() })
 const secureLink = z.url().refine((value) => {
   const link = new URL(value)
   return link.origin === 'https://ozarko.github.io' && link.pathname === '/rodovid-app/' && link.hash.startsWith('#join=')

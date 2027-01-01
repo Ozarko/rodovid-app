@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBrowserClient } from '../auth/browser-client'
 import { useGraph } from './data'
+import { ifThere } from './extras'
 import { useMember } from './member'
 
 type Reply<T> = PromiseLike<{ data: T[] | null; error: unknown }>
@@ -31,6 +32,15 @@ export function useWho(ids: (string | null)[]): Who {
   }).data
   return (id) => graph?.get(id ?? '')?.display_name ?? found?.find((one) => one.id === id)?.display_name
 }
+/** Who used to read the archive. What they proposed is still signed with their name. */
+async function former(signal: AbortSignal) {
+  const { data, error } = await getBrowserClient()
+    .from('family_former_members')
+    .select('user_id,person_id')
+    .abortSignal(signal)
+  if (error) throw new Error('Read failed', { cause: error })
+  return data
+}
 /** Who is behind an account. Only an administrator may read the accounts of others. */
 export function useAuthors(enabled: boolean) {
   const { userId } = useMember()
@@ -40,12 +50,12 @@ export function useAuthors(enabled: boolean) {
     enabled,
     retry: false,
     queryFn: async ({ signal }) => {
-      const { data, error } = await getBrowserClient()
-        .from('family_memberships')
-        .select('user_id,person_id')
-        .abortSignal(signal)
+      const [{ data, error }, gone] = await Promise.all([
+        getBrowserClient().from('family_memberships').select('user_id,person_id').abortSignal(signal),
+        ifThere(former(signal)),
+      ])
       if (error) throw new Error('Read failed', { cause: error })
-      return new Map(data.map(({ user_id, person_id }) => [user_id, person_id]))
+      return new Map([...gone, ...data].map(({ user_id, person_id }) => [user_id, person_id]))
     },
   }).data
   return (user: string | null) => graph?.get(people?.get(user ?? '') ?? '')?.display_name

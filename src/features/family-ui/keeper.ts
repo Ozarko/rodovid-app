@@ -1,45 +1,17 @@
 import { timer, type Timer } from 'd3'
-import { acts, asleep, choose, dozing, isGreat, pause, perform, range, respite, walk } from './perching.ts'
-import type { Idea, Motion } from './perching.ts'
-import { clamp, drawn, home, mix, neck, rest, smooth, strand, type Seat, type Stance } from './stance.ts'
-import { spread } from './Swallow'
-import { arrival, joining, passage, swoop } from './swoop.ts'
+import { acts, asleep, choose, dozing, isGreat, pause, perform, range, respite, walk, type Idea, type Motion } from './perching.ts'
+import { gazing, home, mix, rest, smooth, type Seat, type Stance } from './stance.ts'
+import { drawing } from './drawing'
+import { Twin, perchFor } from './nesting'
+import { cares, other, outing, stops, type Errand, type Spot } from './errands.ts'
+import { takeOver } from './handover'
+import { roost } from './roost'
+import { afield, ceilingOf, inSight, kept, spotsFor } from './spots'
+import { arrival, crossing, passage, swoop } from './swoop.ts'
 
 const near = 105
-const n = (value: number) => value.toFixed(2)
 /** A busy page may hold a frame back. The bird then flies on from where it was seen, it never skips ahead. */
 const frame = 40
-/** Keeps a turning part from getting thinner than this. */
-const least = (wide: number, thin: number) => (wide < 0 ? Math.min(wide, -thin) : Math.max(wide, thin))
-
-/** Knows the parts of the drawing and gives them their places. */
-function drawing(bird: SVGGElement, thread: SVGPathElement) {
-  const all = (name: string) => [...bird.querySelectorAll(`[data-${name}]`)]
-  const [trunk, crown, bill] = [all('trunk'), all('crown'), all('beak')]
-  const [[far], [wing], [tail], [eye]] = [all('far'), all('wing'), all('tail'), all('eye')]
-  return (now: Stance, seat: Seat) => {
-    const { x, y, size, turn, tilt, lift, nod, look, crane, flick, puff, shut } = now
-    const scale = drawn * size
-    // Seen from the front it is narrow, but never as thin as paper.
-    const width = scale * least(turn, 0.2)
-    bird.setAttribute(
-      'transform',
-      `translate(${n(x)} ${n(y)}) scale(${width.toFixed(4)} ${scale.toFixed(4)}) rotate(${n(tilt)})`,
-    )
-    spread(far ?? null, wing ?? null, lift)
-    const full = `translate(0 8) scale(${(1 + 0.03 * puff).toFixed(3)} ${(1 + 0.12 * puff).toFixed(3)}) translate(0 -8)`
-    for (const part of trunk) part.setAttribute('transform', full)
-    const held = `translate(${n(neck[0] - crane)} ${n(neck[1])}) rotate(${n(nod)})`
-    const seen = (wide: number) => `${held} scale(${wide.toFixed(3)} 1) translate(${n(-neck[0])} ${n(-neck[1])})`
-    // The head is a ball: when it turns, only the beak and the throat grow narrow.
-    for (const part of crown) part.setAttribute('transform', seen(least(look, 0.8)))
-    for (const part of bill) part.setAttribute('transform', seen(look))
-    tail?.setAttribute('transform', `rotate(${n(flick)} 10 1)`)
-    eye?.setAttribute('transform', `${held} translate(${n(-5 * look)} -3) scale(1 ${n(1 - 0.85 * shut)}) translate(16 9)`)
-    thread.setAttribute('opacity', n(now.thread))
-    if (now.thread) thread.setAttribute('d', strand(now, seat))
-  }
-}
 type Phase = 'away' | 'rest' | 'act' | 'gaze'
 
 /** Leads the swallow: brings it to the chosen person and lets it live there until the next choice. */
@@ -49,6 +21,11 @@ export class Keeper {
   private phase: Phase = 'away'
   private drowsy = false
   private last: Idea | undefined
+  private errand: Errand | undefined
+  /** Beside a story it often looks around soon after it came. */
+  private eager = false
+  /** It is at home in the nest and waits until its person is in sight. */
+  private gone = false
   private timer = 0
   private clock: Timer | undefined
   private flown = 0
@@ -57,55 +34,83 @@ export class Keeper {
   private stared = 0
   private view: string | null | undefined
   private readonly draw: ReturnType<typeof drawing>
+  /** Above the menu it is seen as its own likeness. */
+  readonly twin: Twin
   constructor(
     readonly bird: SVGGElement,
     thread: SVGPathElement,
     /** Where it sits down when it comes. */
-    private readonly place: Seat = home,
+    readonly place: Seat = home,
   ) {
     this.seat = place
     this.now = rest(place)
     this.draw = drawing(bird, thread)
+    this.twin = new Twin(bird)
   }
   /** Listens to the page. The answer stops everything, wherever the swallow is. */
   wake() {
-    const field = this.bird.closest('.field')
-    field?.addEventListener('lens', this.disturb)
-    document.addEventListener('visibilitychange', this.watch)
-    window.addEventListener('pointermove', this.notice, { passive: true })
+    const stop = new AbortController()
+    const { signal } = stop
+    this.bird.closest('.field')?.addEventListener('lens', this.disturb, { signal })
+    document.addEventListener('visibilitychange', this.watch, { signal })
+    window.addEventListener('pointermove', this.notice, { passive: true, signal })
+    for (const moved of ['scroll', 'resize']) window.addEventListener(moved, this.scrolled, { passive: true, signal })
     return () => {
       this.halt()
       this.phase = 'away'
-      field?.removeEventListener('lens', this.disturb)
-      document.removeEventListener('visibilitychange', this.watch)
-      window.removeEventListener('pointermove', this.notice)
+      stop.abort()
     }
   }
   sit() {
     this.halt()
+    this.gone = false
+    roost.claim()
+    this.twin.land()
     this.seat = this.place
     this.put(rest(this.place))
   }
   arrive(from?: Pick<Stance, 'x' | 'y' | 'size' | 'tilt'>) {
+    this.gone = false
     const { place } = this
     // Only in the tree does it come straight from the nest. Beside a story it flies in from its own side.
     const nested = place === home ? from : undefined
     const air = { ...rest(place), lift: 0.8, ...(nested ?? { x: 620 * place.side, y: -420 }) }
     this.travel(nested ? arrival(air) : passage(air, place, 2600), air)
   }
-  /** It sat with the same person on the last page and flies over to where their portrait is now. */
-  come(from: Stance) {
-    const calm = rest(this.place)
-    const far = Math.hypot(calm.x - from.x, calm.y - from.y)
-    this.travel(far > 14 ? joining(from, this.place) : { time: 280, seat: this.place, at: () => calm }, { ...from, thread: 0 })
+  /** It was seen somewhere else and flies over to its person from there, in a high arc or on the given way. */
+  come(seen: Stance, way?: Pick<Motion, 'time' | 'at'>) {
+    this.gone = false
+    const { place } = this
+    const from = { ...seen, thread: 0 }
+    this.twin.rise()
+    this.eager = place !== home && Math.random() < 0.65
+    const air = way ?? crossing(from, rest(place), { ceiling: ceilingOf(this.bird), time: 1600 })
+    this.travel({ ...air, seat: place, flying: true }, from)
+  }
+  /** The page is left, or the portrait goes out of sight. The swallow never does: it flies home to the nest. */
+  leave() {
+    const seen = this.bird.getScreenCTM()
+    if (this.gone || !seen || this.bird.style.visibility === 'hidden') return
+    this.halt()
+    this.twin.land()
+    this.gone = true
+    this.phase = 'away'
+    this.bird.style.visibility = 'hidden'
+    roost.take({ seen, pose: this.now })
+  }
+  /** Its person is in sight again. */
+  private readonly back = () => {
+    if (this.gone && inSight(this.bird, this.place, 30)) takeOver(this)
   }
   /** Someone else is chosen: the tree is measured from them now, and the bird flies on from where it is. */
   follow(dx: number, dy: number, time: number) {
+    if (this.gone) return
     const from = { ...this.now, x: this.now.x + dx, y: this.now.y + dy, thread: 0 }
-    this.travel(passage(from, this.nearest(from), time), from)
+    this.travel(kept(this.bird, from, passage(from, this.nearest(from), time)), from)
   }
   /** Leaves everything and sits down quietly on the nearer side. */
   settle() {
+    if (this.gone) return
     const seat = this.nearest(this.now)
     const calm = rest(seat)
     const far = Math.hypot(calm.x - this.now.x, calm.y - this.now.y)
@@ -124,6 +129,7 @@ export class Keeper {
   private put(now: Stance) {
     this.now = now
     this.draw(now, this.seat)
+    this.twin.draw(now, this.seat)
   }
   private halt() {
     window.clearTimeout(this.timer)
@@ -157,17 +163,33 @@ export class Keeper {
   }
   private readonly wait = () => {
     this.phase = 'rest'
+    this.twin.land()
+    if (!inSight(this.bird, this.seat)) {
+      this.leave()
+      return
+    }
     this.later(this.next, pause(false, Math.random))
-  }
-  private seen() {
-    const { left, right, top, bottom } = this.bird.getBoundingClientRect()
-    return right > 0 && bottom > 0 && left < innerWidth && top < innerHeight
   }
   private readonly next = () => {
     const night = asleep(new Date().getHours())
-    if (!this.seen() || performance.now() - this.moved < 1200) this.wait()
+    if (performance.now() - this.moved < 1200) this.wait()
     else if (night && !this.drowsy) this.doze()
-    else this.act(choose({ last: this.last, night, rested: performance.now() - this.flown > respite }, Math.random))
+    else {
+      const rested = performance.now() - this.flown > respite
+      const { eager } = this
+      const open = rested || eager ? afield(this.bird) : []
+      this.eager = false
+      this.act(choose({ last: this.last, night, rested: rested || eager, open, eager }, Math.random))
+    }
+  }
+  private away(idea: 'visit' | 'roam'): Motion {
+    const perch = idea === 'visit' ? perchFor(this.bird) : undefined
+    const spot: Spot | undefined = perch ? { ...perch, turn: 1 } : other(spotsFor(this.bird), undefined, Math.random)
+    const errand = other(Object.keys(perch ? cares : stops) as Errand[], this.errand, Math.random)
+    if (!spot || !errand) return perform(acts.glance, this.seat)
+    this.errand = errand
+    this.twin.rise(perch)
+    return outing(this.seat, spot, errand, ceilingOf(this.bird))
   }
   private act(idea: Idea) {
     this.last = idea
@@ -176,6 +198,7 @@ export class Keeper {
   }
   private motion(idea: Idea): Motion {
     if (idea === 'cross' || idea === 'under' || idea === 'loop') return swoop(idea, this.seat)
+    if (idea === 'visit' || idea === 'roam') return this.away(idea)
     if (idea !== 'walk') return perform(acts[idea], this.seat, 0.92 + Math.random() * 0.22)
     const [low, high] = range
     const up = this.seat.angle < (low + high) / 2
@@ -196,14 +219,10 @@ export class Keeper {
       this.next()
       return
     }
-    const seen = this.seen()
-    if (seen) this.put(dozing(this.seat, now - since))
-    this.later(
-      () => {
-        this.breathe(since, until)
-      },
-      seen ? 100 : 2000,
-    )
+    this.put(dozing(this.seat, now - since))
+    this.later(() => {
+      this.breathe(since, until)
+    }, 100)
   }
   /** The tree is dragged or zoomed: whatever it was doing, it sits down at once. */
   private readonly disturb = () => {
@@ -212,12 +231,34 @@ export class Keeper {
     if (view === this.view) return
     this.view = view
     this.moved = performance.now()
+    if (this.astray()) return
     if (this.phase === 'act' || this.phase === 'gaze') this.settle()
   }
+  /** Its place has left the window, or has come back into it. */
+  private astray() {
+    if (this.gone) {
+      this.later(this.back, 320)
+      return true
+    }
+    if (this.bird.style.visibility === 'hidden' || inSight(this.bird, this.seat)) return false
+    // The camera itself may still be on its way to a person just chosen.
+    if (this.phase === 'away' && !this.twin.aloft) return false
+    this.leave()
+    return true
+  }
+  /** The menu stays where it is while the page moves, so the way to the nest is no longer true. */
+  private readonly scrolled = () => {
+    if (this.astray() || !this.twin.aloft || this.phase !== 'act') return
+    // The nest does not move with the page, so the swallow sets off from where it was seen.
+    const { x, y } = this.twin.drift()
+    this.put({ ...this.now, x: this.now.x + x, y: this.now.y + y })
+    this.settle()
+  }
   private readonly watch = () => {
-    if (this.phase === 'away') return
+    if (this.gone || this.phase === 'away') return
     if (document.hidden) {
       this.halt()
+      this.twin.land()
       this.put(rest(this.seat))
       this.phase = 'rest'
       this.drowsy = false
@@ -235,8 +276,7 @@ export class Keeper {
     const map = (this.bird.parentElement as SVGGElement | null)?.getScreenCTM()
     if (!map) return
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.inverse())
-    const calm = rest(this.seat)
-    const [dx, dy] = [x - calm.x, y - calm.y + 5]
+    const [dx, dy] = [x - rest(this.seat).x, y - rest(this.seat).y + 5]
     if (Math.hypot(dx, dy) > near) {
       this.stared = 0
       if (this.phase === 'gaze') this.settle()
@@ -247,9 +287,7 @@ export class Keeper {
   }
   private gaze(dx: number, dy: number) {
     const { seat } = this
-    const behind = dx * seat.side > 4
-    const up = clamp((Math.atan2(-dy, Math.abs(dx) + 12) * 180) / Math.PI, -42, 24)
-    const target = { ...rest(seat), look: behind ? -0.9 : 1, nod: behind ? -up - 16 : up, tilt: up * 0.12 }
+    const target = gazing(seat, dx, dy)
     const same = Math.abs(this.now.nod - target.nod) < 4 && this.now.look * target.look > 0
     if (this.phase === 'gaze' && same) return
     this.run({ time: 260, seat, at: () => target }, 'gaze', () => {

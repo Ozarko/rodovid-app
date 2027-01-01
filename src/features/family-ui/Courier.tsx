@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
+import { Bird } from './Bird'
 import { flightTime } from './pace'
-import { remember, takeOver, whenPlaced } from './handover'
+import { entrust } from './carry'
+import { takeOver, whenPlaced } from './handover'
 import { Keeper } from './keeper'
 import { radius, type Point } from './layout'
 import { home, type Seat } from './stance'
-import { Bird } from './Swallow'
 
 interface Family {
   points: Point[]
@@ -51,7 +52,7 @@ function useSwallow({ points, id }: Family, place: Seat) {
     swallow.bird.style.visibility = 'hidden'
     const cancel = whenPlaced(swallow.bird, () => {
       landed.current = true
-      takeOver(swallow)
+      if (!entrust(swallow)) takeOver(swallow)
     })
     return () => {
       cancel()
@@ -63,7 +64,7 @@ function useSwallow({ points, id }: Family, place: Seat) {
   }, [points, id])
   useLayoutEffect(
     () => () => {
-      if (keeper.current) remember(keeper.current)
+      keeper.current?.leave()
     },
     [],
   )

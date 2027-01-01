@@ -7,30 +7,33 @@ export interface Occasion {
   kind: string
   family_id: string | null
   title?: string
-  /** What is worth telling in the details. */
-  hint?: string
+  /** An event the list does not have. Its name is written in the form. */
+  own?: true
   /** Other words people look for it by. */
   also?: string
 }
-const event = (label: string, also: string, hint?: string): Occasion => ({
-  ...{ label, also, kind: 'EVEN', family_id: null, title: label },
-  ...(hint && { hint }),
-})
+const event = (label: string, also: string): Occasion => ({ label, also, kind: 'EVEN', family_id: null, title: label })
 const way = [
-  event('Навчання', 'школа гімназія училище технікум інститут університет студент освіта', 'Де й чого вчилися, що закінчили.'),
-  event('Робота', 'праця посада фах завод колгосп майстер', 'Ким працювали і де саме.'),
-  event('Новий дім', 'хата будинок будова квартира', 'Хто будував або як дістався, яким був.'),
-  event('Переїзд', 'переселення місто село', 'Звідки, куди й чому.'),
-  event('Еміграція', 'виїзд закордон Америка Канада', 'Звідки, куди й чому.'),
-  event('Нагорода', 'медаль орден грамота відзнака', 'Яка і за що.'),
+  event('Навчання', 'школа гімназія училище технікум інститут університет студент освіта'),
+  event('Робота', 'праця посада фах завод колгосп майстер'),
+  event('Робота за кордоном', 'заробітки закордон Америка Канада Німеччина Польща'),
+  event('Купівля землі', 'поле ґрунт город наділ ділянка господарство'),
+  event('Новий дім', 'хата будинок будова квартира'),
+  event('Переїзд', 'переселення місто село'),
+  event('Еміграція', 'виїзд закордон Америка Канада'),
+  event('Нагорода', 'медаль орден грамота відзнака'),
   event('Вихід на пенсію', 'пенсіонер'),
 ]
 const trials = [
-  event('Служба у війську', 'армія солдат призов', 'Яке військо, частина і звання.'),
-  event('Участь у війні', 'фронт бій солдат УПА', 'Де воювали і як повернулися.'),
-  event('Полон', 'табір війна', 'Де і як довго.'),
-  event('Арешт', 'вʼязниця тюрма табір суд', 'За що і де тримали.'),
-  event('Вивезення', 'депортація виселення Сибір заслання Вісла', 'Звідки, куди й чи повернулися.'),
+  event('Служба у війську', 'армія солдат призов'),
+  event('Участь у війні', 'фронт бій солдат УПА'),
+  event('Полон', 'табір війна'),
+  event('Примусова праця', 'остарбайтер робота Німеччина війна табір'),
+  event('Розкуркулення', 'куркуль колгосп колективізація майно земля'),
+  event('Голод', 'Голодомор'),
+  event('Арешт', 'вʼязниця тюрма табір суд'),
+  event('Вивезення', 'депортація виселення Сибір заслання Вісла'),
+  event('Хвороба', 'лікарня поранення операція тиф'),
 ]
 const once = (kind: string, label: string, also: string): Occasion => ({ kind, label, also, family_id: null })
 
@@ -54,7 +57,13 @@ export function occasions(events: Told[], weddings: Couple[]) {
   const left = (all: Occasion[]) => all.filter(({ kind, family_id }) => kind === 'EVEN' || !told.has(kind + (family_id ?? '')))
   const wed = weddings.flatMap((couple) => wedding(events, couple))
   return [
-    { name: 'Початок', all: left([once('BIRT', 'Народження', 'пологи'), once('CHR', 'Хрещення', 'хрестини церква')]) },
+    {
+      name: 'Початок',
+      all: left([
+        ...[once('BIRT', 'Народження', 'пологи'), once('CHR', 'Хрещення', 'хрестини церква')],
+        event('Перше причастя', 'церква сповідь миропомазання конфірмація'),
+      ]),
+    },
     { name: 'Родина', all: [...wed, event('Розлучення', 'розвід')] },
     { name: 'Дорога життя', all: way },
     { name: 'Випробування', all: trials },
@@ -71,9 +80,19 @@ export function sought(parts: Part[], term: string) {
   }
   return parts.map(({ name, all }) => ({ name, all: all.filter(fits) })).filter(({ all }) => all.length)
 }
-/** A name of the family's own, unless the list already has this very one. */
-export function ownName(parts: Part[], term: string): Occasion | undefined {
-  const title = term.replace(/\s+/g, ' ').trim()
-  if (!title || parts.some(({ all }) => all.some(({ label }) => plain(label) === plain(title)))) return undefined
-  return { label: title, title, kind: 'EVEN', family_id: null }
+const labels = (parts: Part[]) => parts.flatMap(({ all }) => all.map(({ label }) => label))
+/** What is looked for and stands on the page already, so the list has it no more. */
+export function recorded(all: Part[], left: Part[], term: string) {
+  const still = new Set(labels(left))
+  return term.trim() ? labels(sought(all, term)).filter((label) => !still.has(label)) : []
 }
+/** A name of the family's own, unless the list already has this very one. */
+export function ownName(parts: Part[], term: string) {
+  const name = term.replace(/\s+/g, ' ').trim()
+  return labels(parts).some((label) => plain(label) === plain(name)) ? '' : name
+}
+/** Any other event. Words typed in the search become its name, which is still open for change. */
+export const other = (title = ''): Occasion => ({
+  ...{ label: 'Інша подія', kind: 'EVEN', family_id: null, own: true },
+  ...(title && { title }),
+})

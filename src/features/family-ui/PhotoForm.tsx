@@ -3,10 +3,14 @@ import { inOrder, nameOf, placeInWords, takenOf, type Happening } from './chapte
 import { photoFrom, type Tied } from './draft'
 import { seen, type Photo, type Tag } from './extras'
 import { Field } from './Field'
+import { personal } from './Ground'
+import { usePaperOf, usePapers } from './living'
 import { unread, usePage } from './page'
+import { sorted } from './papers'
 import { inWords } from './proposal'
 import { partnerIn } from './record'
 import { SectionForm } from './SectionForm'
+import { Select } from './Select'
 import type { Sent } from './send'
 import { Tagging } from './Tagging'
 
@@ -28,10 +32,11 @@ interface FieldsProps {
   description?: string | null
   taken: string
   wrong: string[]
+  /** Which document of someone alive it is, if somebody has already told. */
+  sort?: string | undefined
 }
 /** Everything told about one picture. */
-export function PhotoFields({ src, shown, set, description, taken, wrong }: FieldsProps) {
-  const { record } = usePage()
+export function PhotoFields({ src, shown, set, description, taken, wrong, sort }: FieldsProps) {
   const paper = shown.kind === 'document'
   return (
     <div className="picture">
@@ -63,20 +68,33 @@ export function PhotoFields({ src, shown, set, description, taken, wrong }: Fiel
           required
         />
         <Occasions {...{ shown, set }} wrong={wrong.includes('events')} />
-        {(record.passed || shown.kind === 'document') && (
-          <label className="tick">
-            <input
-              type="checkbox"
-              checked={shown.kind === 'document'}
-              onChange={({ target }) => {
-                set({ ...shown, kind: target.checked ? 'document' : 'photo' })
-              }}
-            />
-            Це документ, а не світлина
-          </label>
-        )}
+        <Sort paper={paper} {...{ set, shown, sort }} />
       </div>
     </div>
+  )
+}
+type SortProps = Pick<FieldsProps, 'shown' | 'set' | 'sort'> & { paper: boolean }
+/** Whether it is a document. Of someone alive the archive takes only those from its list. */
+function Sort({ paper, shown, set, sort }: SortProps) {
+  const alive = !usePage().record.passed
+  const kinds = usePapers()
+  if (alive && !kinds.length && !paper) return null
+  return (
+    <>
+      <label className="tick">
+        <input
+          type="checkbox"
+          checked={paper}
+          onChange={({ target }) => {
+            set({ ...shown, kind: target.checked ? 'document' : 'photo' })
+          }}
+        />
+        Це документ, а не світлина
+      </label>
+      {paper && alive && kinds.length > 0 && (
+        <Select key={sort} name="sort" label="Який це документ" options={kinds} value={sort} hint={personal} />
+      )}
+    </>
   )
 }
 /** Events of this person. A picture keeps its events of other people, which are not listed here. */
@@ -117,7 +135,8 @@ interface PhotoFormProps {
 }
 /** A picture of the archive, open for change. */
 export function PhotoForm({ photo, src, close }: PhotoFormProps) {
-  const { person } = usePage()
+  const { person, record } = usePage()
+  const sort = usePaperOf(photo.kind === 'document' && !record.passed ? photo.id : undefined)
   const [shown, set] = useState<Shown>({
     kind: photo.kind,
     people: photo.people,
@@ -128,14 +147,17 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
     ...tiedOf(photo),
     description: photo.description,
     date_text: photo.date_text,
+    paper: sort,
   }
   return (
     <SectionForm
       label={paper ? 'Документ' : 'Світлина'}
       proven={false}
+      paperless
       close={close}
       read={(read) => {
-        const { wrong, changes: to } = photoFrom(read, tiedOf(shown), photo.date_text)
+        const { wrong, changes: told } = photoFrom(read, tiedOf(shown), photo.date_text)
+        const to = sorted(told, read('sort'))
         const touched = Object.entries(to ?? {}).some(
           ([key, value]) => JSON.stringify(value) !== JSON.stringify(was[key as keyof typeof was]),
         )
@@ -163,7 +185,7 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
     >
       {(wrong) => (
         <PhotoFields
-          {...{ src, shown, set, wrong }}
+          {...{ src, shown, set, wrong, sort }}
           description={photo.description}
           taken={photo.date_text ? inWords(photo.date_text) : takenOf(photo)}
         />

@@ -26,7 +26,7 @@ function nearby({ people, families }: Near, signal: AbortSignal) {
 type Owner = 'person_id' | 'family_id' | 'event_id'
 const citationFields =
   'id,page,source_text,notes,event_id,family_id,person_id,source_id,sources(id,title,author,publication,notes)'
-const quotedFields = `${citationFields},citation_readings(fits,readings(id,languages,original,translation,note,reading_details(kind,words)))` as const
+export const quotedFields = `${citationFields},citation_readings(fits,readings(id,languages,original,translation,note,reading_details(kind,words)))` as const
 const mediaFields = 'id,title,object_path,original_reference,event_id,source_id,family_id,person_id'
 export function citations(signal: AbortSignal, owner?: Owner | 'source_id', id?: string) {
   return pages((a, b) => {

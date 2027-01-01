@@ -126,15 +126,16 @@ function List({ requests }: { requests: Request[] }) {
       <p role="status">{said}</p>
       {!requests.length && <p>Правок ще немає. Їх надсилають зі сторінки людини, олівцем біля заголовка.</p>}
       {requests.length > 0 && !pending.length && <p>Нічого не очікує перевірки.</p>}
-      {requests.length > 0 && <Export requests={requests} knowing={knowing} />}
       {pending.map(one)}
       {decided.length > 0 && <Decided requests={decided} one={one} />}
+      {requests.length > 0 && <Export requests={requests} knowing={knowing} />}
     </div>
   )
 }
 /** Old decisions stay at hand but out of the way. Their pictures are asked for only when someone looks. */
 function Decided({ requests, one }: { requests: Request[]; one: (request: Request) => React.ReactNode }) {
   const [open, set] = useState(false)
+  const refused = requests.filter(({ status }) => status === 'rejected').length
   return (
     <details
       className="decided"
@@ -142,7 +143,7 @@ function Decided({ requests, one }: { requests: Request[]; one: (request: Reques
         set(currentTarget.open)
       }}
     >
-      <summary>{count(requests.length, ['вирішена правка', 'вирішені правки', 'вирішених правок'])}</summary>
+      <summary>{count(requests.length, ['вирішена правка', 'вирішені правки', 'вирішених правок'])}: схвалено {requests.length - refused}, відхилено {refused}</summary>
       {open && requests.map(one)}
     </details>
   )
