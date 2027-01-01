@@ -67,6 +67,8 @@ function take(next: string, now: string) {
   const copy = page && still(page, () => (page.matches('.story') ? chapters(page) : tree(page)))
   if (!copy) return
   for (const face of copy.querySelectorAll<HTMLElement>('[data-flying]')) delete face.dataset.flying
+  // The swallow flies on to the tree by itself.
+  if (next === '/ui/tree') copy.querySelector('.companion')?.remove()
   const layer = document.createElement('div')
   layer.className = 'folio afterimage'
   layer.inert = true

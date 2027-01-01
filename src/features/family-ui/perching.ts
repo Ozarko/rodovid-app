@@ -132,16 +132,17 @@ export function perform(act: Act, seat: Seat, pace = 1): Motion {
 export const range = [0.45, 0.8] as const
 const stride = 0.075
 /** Small steps along the curve of the threads. Downwards it turns round and walks away from the top. */
-export function walk({ side, angle }: Seat, to: number): Motion {
+export function walk(from: Seat, to: number): Motion {
+  const { side, angle } = from
   const steps = Math.max(2, Math.round(Math.abs(to - angle) / stride))
   const [ahead, turn, step] = [to > angle ? 1 : -1, to > angle ? 0 : 240, 230]
-  const seat = { side, angle: to }
+  const seat = { ...from, angle: to }
   const time = turn * 2 + steps * step + 200
   const at = (ms: number) => {
     if (ms >= time) return rest(seat)
     const gone = clamp((ms - turn) / step, 0, steps)
     const part = gone % 1
-    const now = rest({ side, angle: angle + ((to - angle) * (Math.floor(gone) + smooth(part * 1.5))) / steps })
+    const now = rest({ ...from, angle: angle + ((to - angle) * (Math.floor(gone) + smooth(part * 1.5))) / steps })
     const busy = smooth(ms / 200) * smooth((time - ms) / 200)
     now.y -= 1.1 * Math.sin(Math.PI * clamp(part * 1.5))
     now.crane = busy * 2.2 * Math.cos(2 * Math.PI * part)

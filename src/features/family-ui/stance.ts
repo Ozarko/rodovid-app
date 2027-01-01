@@ -26,8 +26,12 @@ export type Side = 1 | -1
 export interface Seat {
   side: Side
   angle: number
+  /** Beside a large portrait the swallow is drawn smaller than the rest of the picture. */
+  scale?: number
 }
-const [right, above] = [radius * 0.86, radius * 0.62 + 12]
+/** The middle of the swallow is this far above the thread on which it stands. */
+const tall = 12
+const [right, above] = [radius * 0.86, radius * 0.62 + tall]
 const ring = Math.hypot(right, above)
 export const home: Seat = { side: 1, angle: Math.atan2(above, right) }
 /** The swallow is as small beside its people as it was in the nest. */
@@ -39,11 +43,11 @@ export function smooth(n: number) {
   const t = clamp(n)
   return t * t * (3 - 2 * t)
 }
-export function rest({ side, angle }: Seat): Stance {
+export function rest({ side, angle, scale = 1 }: Seat): Stance {
   return {
     x: side * ring * Math.cos(angle),
-    y: -ring * Math.sin(angle),
-    size: resting,
+    y: tall * (1 - scale) - ring * Math.sin(angle),
+    size: resting * scale,
     turn: side,
     tilt: 0,
     lift: 0,

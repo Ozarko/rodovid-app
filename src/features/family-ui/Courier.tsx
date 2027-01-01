@@ -1,39 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { flightTime } from './pace'
+import { remember, takeOver, whenPlaced } from './handover'
 import { Keeper } from './keeper'
-import type { Point } from './layout'
-import { drawn } from './stance'
+import { radius, type Point } from './layout'
+import { home, type Seat } from './stance'
 import { Bird } from './Swallow'
 
-/** Where the swallow of the first screen is right now, on its way out of the nest. */
-function airborne(el: SVGGElement, bird: SVGGElement) {
-  const map = (el.parentElement as SVGGElement | null)?.getScreenCTM()
-  const seen = bird.getScreenCTM()
-  if (!map || !seen) return
-  const { x, y } = new DOMPoint(seen.e, seen.f).matrixTransform(map.inverse())
-  const size = Math.hypot(seen.a, seen.b) / map.a / drawn
-  return { x, y, size, tilt: (Math.atan2(seen.b, seen.a) * 180) / Math.PI }
-}
-/** One swallow for both screens: it leaves the first drawing in the same frame in which it enters this one. */
-function takeOver(keeper: Keeper) {
-  const wood = document.querySelector<SVGSVGElement>('.wood svg[data-flying="true"]')
-  const bird = wood?.querySelector<SVGGElement>('[data-bird]')
-  const from = bird && airborne(keeper.bird, bird)
-  if (wood && from) wood.dataset.away = 'true'
-  keeper.arrive(from ?? undefined)
-  keeper.bird.style.visibility = ''
-}
-/** The map knows its place only after it has been measured. */
-function whenPlaced(el: SVGGElement, then: () => void) {
-  let frame = requestAnimationFrame(function wait() {
-    if (el.parentElement?.hasAttribute('transform')) then()
-    else frame = requestAnimationFrame(wait)
-  })
-  return () => {
-    cancelAnimationFrame(frame)
-  }
-}
 interface Family {
   points: Point[]
   id: string
@@ -46,8 +19,8 @@ function shift(before: Family, now: Family) {
   if (origin) return { x: -origin.x, y: -origin.y }
   return now.points.find(({ p }) => p.id === before.id)
 }
-/** The swallow carries the gaze from the previous person to the chosen one, and lives there. */
-export function Courier({ points, id }: Family) {
+/** Brings the swallow to the chosen person and lets it live there. */
+function useSwallow({ points, id }: Family, place: Seat) {
   const bird = useRef<SVGGElement>(null)
   const thread = useRef<SVGPathElement>(null)
   const keeper = useRef<Keeper>(undefined)
@@ -61,7 +34,7 @@ export function Courier({ points, id }: Family) {
   }, [points, id])
   useLayoutEffect(() => {
     if (!bird.current || !thread.current) return
-    const swallow = (keeper.current ??= new Keeper(bird.current, thread.current))
+    const swallow = (keeper.current ??= new Keeper(bird.current, thread.current, place))
     if (still) {
       landed.current = true
       swallow.bird.style.visibility = ''
@@ -84,10 +57,21 @@ export function Courier({ points, id }: Family) {
       cancel()
       sleep()
     }
-  }, [id, still])
+  }, [id, still, place])
   useLayoutEffect(() => {
     seen.current = { points, id }
   }, [points, id])
+  useLayoutEffect(
+    () => () => {
+      if (keeper.current) remember(keeper.current)
+    },
+    [],
+  )
+  return { bird, thread }
+}
+/** The swallow carries the gaze from the previous person to the chosen one, and lives there. */
+export function Courier({ place = home, ...family }: Family & { place?: Seat }) {
+  const { bird, thread } = useSwallow(family, place)
   return (
     <>
       <path ref={thread} aria-hidden className="courier" fill="none" stroke="#a44628" strokeWidth="1.2" strokeLinecap="round" opacity="0" />
@@ -106,3 +90,13 @@ export function Courier({ points, id }: Family) {
     </>
   )
 }
+const nobody: Point[] = []
+/** Beside the story it sits on the far side of the portrait, looks at the person and keeps clear of the name. */
+const aside: Seat = { side: -1, angle: home.angle, scale: 0.6 }
+export const Companion = ({ id }: { id: string }) => (
+  <svg aria-hidden className="companion" viewBox={[-radius, -radius, 2 * radius, 2 * radius].join(' ')}>
+    <g transform="scale(1)">
+      <Courier points={nobody} id={id} place={aside} />
+    </g>
+  </svg>
+)

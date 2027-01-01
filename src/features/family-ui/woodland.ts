@@ -62,7 +62,6 @@ class Woodland {
   instant = () => this.still() || this.paused
   readonly beam = new Beam(this.flow, this.instant)
   readonly embers = new Embers(this.flow)
-  opacity = () => veil(this.mode, !!this.gl.renderer && !this.lost)
   draw = (now = performance.now()) => {
     if (!this.w || !this.h) return
     const { way, flow } = this
@@ -199,7 +198,7 @@ class Woodland {
     this.view = next
     this.view.anchor?.addEventListener('lens', this.refresh)
     this.canvas.dataset.scene = this.mode
-    this.host.style.opacity = this.opacity()
+    this.host.style.opacity = veil(this.mode, !!this.gl.renderer && !this.lost)
     this.soon(this.thread)
     this.draw()
   }
@@ -207,7 +206,7 @@ class Woodland {
   idle = () => this.mode === 'tree' && !this.view.network && !this.way.pending()
   /** The page may report the same family again while the threads are already on their way to it. */
   converging = (now: number) =>
-    this.way.reshaping && this.flow.moving(now) && sameHeart(this.view.network, this.beam.network)
+    this.way.reshaping && this.flow.moving(now) && (this.mode === 'canopy' || sameHeart(this.view.network, this.beam.network))
   /** Sends the threads to the open page once it is ready to be drawn. */
   thread = () => {
     if (!this.w || this.idle()) return
@@ -227,11 +226,12 @@ class Woodland {
     else this.send(cords, now, flowing)
   }
   setOff(now: number) {
-    if (this.way.reshaping && this.mode !== 'canopy' && !this.flow.moving(now)) this.flow.hold(this.crown)
+    if (this.way.reshaping && this.mode !== 'canopy' && !this.flow.mesh.visible) this.flow.hold(this.crown)
     this.way.depart(now, { lens: this.current, eye: this.eye }, this.mode === 'canopy')
   }
   send(cords: Cord[], now: number, flowing: boolean) {
     const { shift, time } = moveOf(this.view.network, this.beam.network)
+    this.flow.head(windowOf(target(this.view, { w: this.w, h: this.h, clear: this.clear }, this.home), this.w, this.h))
     const span = this.instant() ? 0 : flowing ? this.way.span : time
     this.flow.to(cords, { now: flowing ? this.way.start : now, flowing, passing: flowing && this.way.passing, span, shift })
     this.beam.follow(this.view.network, now + span)
@@ -239,8 +239,8 @@ class Woodland {
   /** The page changed under the threads: data arrived, a font loaded, the window was resized. */
   settle = () => {
     this.reframe()
-    if (this.mode === 'canopy' || !this.w) return
     this.late = false
+    if (this.mode === 'canopy' || !this.w) return
     if (this.way.pending()) this.thread()
     else if (this.flow.moving(performance.now())) this.late = true
     else if (!this.flow.follow(cordsFor(this.mode, this.view, { crown: this.crown, width: this.w }).cords, performance.now()))

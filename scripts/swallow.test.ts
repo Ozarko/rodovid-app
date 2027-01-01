@@ -14,7 +14,7 @@ import {
 } from '../src/features/family-ui/perching.ts'
 import { home, placed, rest, strand, type Seat, type Side, type Stance } from '../src/features/family-ui/stance.ts'
 import { radius } from '../src/features/family-ui/layout.ts'
-import { arrival, passage, swoop } from '../src/features/family-ui/swoop.ts'
+import { arrival, joining, passage, swoop } from '../src/features/family-ui/swoop.ts'
 
 const sides: Side[] = [1, -1]
 const flights = ['cross', 'under', 'loop'] as const
@@ -126,4 +126,22 @@ void test('the loose thread lies on the ring until the beak lifts it', () => {
   const lying = strand(calm, home)
   assert.equal(strand({ ...calm, tilt: 15, nod: 20 }, home), lying)
   assert.notEqual(strand({ ...calm, tilt: 15, nod: 20, pull: 1 }, home), lying)
+})
+
+void test('it follows its person to another page and sits down smaller beside a large portrait', () => {
+  const seat: Seat = { side: -1, angle: home.angle, scale: 0.6 }
+  const from: Stance = { ...rest(home), x: 175, y: 63, size: 0.33 }
+  const flight = joining(from, seat)
+  const [begin, end] = [flight.at(0), flight.at(flight.time)]
+  assert.ok(Math.hypot(begin.x - from.x, begin.y - from.y) < 1)
+  assert.deepEqual(end, rest(seat))
+  // It stands on the same thread, whatever its size.
+  const foot = ({ y, size }: Stance) => y + (12 * size) / rest(home).size
+  assert.ok(Math.abs(foot(end) - foot(rest(home))) < 1e-9)
+  // Out of the height it passes beside the name above the portrait.
+  const down = joining({ ...rest(home), x: -418, y: -246 }, home)
+  for (let ms = 0; ms <= down.time; ms += 16) {
+    const { x, y } = down.at(ms)
+    assert.ok(Math.abs(x) > 2 * radius || y > -radius - 12, `${String(x)} ${String(y)}`)
+  }
 })

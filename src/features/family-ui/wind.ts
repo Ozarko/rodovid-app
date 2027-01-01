@@ -4,14 +4,23 @@ import { air } from './sway.ts'
 export const spread = 0.35
 /** On one cloth the old threads are out of the way by the time the new ones are seen. Leaves fall first and grow last. */
 export const parting = { out: 0.55, in: 0.3, fall: 0.3, bud: 0.55 }
+/** On its way a thread leads with one end and keeps the other one in the old tree for a while. */
+export const sliding = { from: 0, head: 0.82, tail: 0.24, till: 1, stagger: 1 }
+/** Behind a portrait the threads stay close together and are gone from the middle of the page before its words come. */
+export const following = { from: 0.1, head: 0.86, tail: 0.08, till: 0.74, stagger: 0.35 }
 export const vertexShader = `
   attribute vec3 source,goal,dyeA,dyeB;
   attribute vec4 lead,cord;
   attribute vec4 armsA,armsB,seeds;
   attribute float glow,run;
-  uniform float morph,stagger,scroll,bow,pulse,apart,heart;
+  // A thread on its way: how far along this point is, where the thread ends at first, where it begins at last,
+  // and whether it slides at all. 1: its new width is one of the world, 2: of the page.
+  attribute vec4 slide;
+  uniform float morph,stagger,scroll,pulse,apart,heart;
   // When old threads are gone and new ones begin, first for boughs and then for leaves.
   uniform vec4 beats;
+  // When the head of a sliding thread sets off and arrives, and then the same for its tail.
+  uniform vec4 gait;
   uniform vec3 lens,aim;
   uniform vec2 size;
   uniform vec3 embers[4];
@@ -24,51 +33,52 @@ export const vertexShader = `
   float thick(float width,float space,float zoom){
     return max(.95,space<.5 ? width*zoom : width);
   }
+  float glide(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
   void main(){
     // The same light that weaves the first tree, brightest at its head.
     float light=glow>pulse ? 0. : pow(max(0.,1.-(pulse-glow)/.7),2.);
     // An ember is a soft pulse that climbs one thread: x names the thread, y is its head, z its strength.
-    for(int i=0;i<4;i++) if(abs(cord.w-embers[i].x)<apart){
+    // Threads on their way are in another order, so an ember would light the wrong one.
+    for(int i=0;i<4;i++) if(stagger<.01&&abs(cord.w-embers[i].x)<apart){
       float off=(run-embers[i].y)/.24;
       light=max(light,embers[i].z*exp(-off*off));
     }
-    float t=clamp((morph-max(cord.w,0.)*${String(spread)}*stagger)/(1.-${String(spread)}*stagger),0.,1.);
+    float late=cord.w>1.5 ? cord.w-2. : max(cord.w,0.);
+    float t=clamp((morph-late*${String(spread)}*stagger)/(1.-${String(spread)}*stagger),0.,1.);
     // A thread that is drawn out stays where it lies and grows shorter from its far end.
     bool drawn=cord.y<0.||cord.z<0.;
     bool leafy=seeds.x!=0.||seeds.z!=0.;
     float gone=leafy ? beats.z : beats.x,here=leafy ? beats.w : beats.y;
     if(drawn) t=cord.z<0. ? min(1.,t/gone) : max(0.,(t-here)/(1.-here));
+    // A twig that hides in its bough, or comes out of it, belongs to the view of that bough all the time.
+    bool hides=leafy&&cord.z==0.,shows=leafy&&cord.y==0.;
+    if(hides) t=min(1.,t/gone);
+    if(shows) t=max(0.,(t-here)/(1.-here));
     float m=t<.5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)/2.;
     // The ring goes exactly with its portrait.
     if(cord.w<0.&&heart>=0.) m=heart;
     // A drawn thread keeps to the view it belongs to and never travels with the camera.
     float s=drawn ? (cord.z<0. ? 0. : 1.) : m;
     float reach=cord.w>1.5 ? 1.-run : run;
-    // A shoot without a counterpart rides on its bough while it shrinks into it, or grows out of it.
-    bool coming=seeds.x<0.,going=seeds.z<0.;
-    vec2 a=place(source,lens,coming ? vec2(0.) : sway(armsA,seeds.xy));
-    vec2 b=place(goal,aim,going ? vec2(0.) : sway(armsB,seeds.zw));
-    vec2 shoot=vec2(0.);
-    // Leaves without a counterpart thin out on the way, so they never clump.
+    bool slides=slide.w>.5;
+    vec2 a=place(source,slides||shows ? aim : lens,sway(armsA,seeds.xy));
+    vec2 b=place(goal,hides ? lens : aim,sway(armsB,seeds.zw));
     float left=(cord.z<0. ? 1.-m : m)*1.15;
-    float full=drawn ? 1.-smoothstep(left-.15,left,reach) : cord.z<=0. ? pow(1.-m,4.) : cord.y<=0. ? pow(m,4.) : 1.;
-    if(going){
-      vec2 root=place(vec3(armsB.xy,source.z),lens,vec2(0.));
-      full=pow(1.-m,3.);
-      shoot=(a-root)*full;
-      a=root;
-    }
-    if(coming){
-      vec2 root=place(vec3(armsA.xy,goal.z),aim,vec2(0.));
-      full=m*m*m;
-      shoot=(b-root)*full;
-      b=root;
+    float full=drawn ? 1.-smoothstep(left-.15,left,reach) : 1.;
+    if(slides){
+      // It runs along its own way: the head goes first and the tail follows, so for a while it hangs between both trees.
+      float head=mix(slide.y,1.,glide((t-gait.x)/(gait.y-gait.x)));
+      float tail=mix(0.,slide.z,glide((t-gait.z)/(gait.w-gait.z)));
+      float soft=.001+.05*sin(3.14159*t);
+      full=smoothstep(tail-.001,tail+soft,slide.x)*(1.-smoothstep(head-soft,head+.001,slide.x));
     }
     vec2 way=mix(lead.xy,lead.zw,m);
     way=length(way)>.001 ? normalize(way) : vec2(1.,0.);
-    vec2 travel=b-a;
-    vec2 p=mix(a,b,s)+shoot+vec2(-travel.y,travel.x)*bow*sin(3.14159*s)*(cord.w<0. ? 0. : cord.w-.5);
-    float core=(.5+.35*light)*mix(thick(abs(cord.y),source.z,lens.z),thick(abs(cord.z),goal.z,aim.z),going ? 0. : coming ? 1. : s)*sqrt(full);
+    vec2 p=mix(a,b,s);
+    float core=(.5+.35*light)*mix(thick(abs(cord.y),slides ? 1. : source.z,lens.z),thick(abs(cord.z),slides ? slide.w-1. : goal.z,aim.z),s)*sqrt(full);
+    // A hidden twig leaves no dot behind.
+    if(hides) core*=1.-smoothstep(.8,1.,m);
+    if(shows) core*=smoothstep(0.,.2,m);
     // The ribbon widens around a lit thread to leave room for its halo.
     float wide=core+light*8.*sqrt(full);
     p+=vec2(way.y,-way.x)*cord.x*wide;

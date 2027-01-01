@@ -4,12 +4,18 @@ import { cord, type Spot } from './twine'
 import { page, type Cord } from './yarn'
 
 /** A trunk is alive, so it is never quite straight. */
-function trunk(x: number, top: number, bottom: number, side: number): Spot[] {
-  const steps = Math.max(2, Math.round((bottom - top) / 28))
+function trunk(x: number, [top, bottom]: [number, number], side: number): Spot[] {
+  const steps = Math.max(2, Math.round(Math.abs(bottom - top) / 28))
   return Array.from({ length: steps + 1 }, (_, i): Spot => {
     const y = top + ((bottom - top) * i) / steps
     return [x + side * (4 * Math.sin(y / 97) + 2.5 * Math.sin(y / 41 + side)), y]
   })
+}
+/** A trunk begins where a thread reaches it and goes up and down from there, so the whole frame is one branching thread. */
+function post(x: number, [top, joint, bottom]: [number, number, number], side: number, colors: string[]) {
+  const part = (key: string, end: number) =>
+    cord(trunk(x, [joint, end], side), { key: `${key}${String(side)}`, space: page, colors })
+  return [...(joint > top ? part('bole', top) : []), ...part('trunk', bottom)]
 }
 /** The two trunks part into roots under the last words. */
 function roots(x: number, bottom: number, side: number, colors: string[]) {
@@ -55,11 +61,13 @@ export function framed(frame: Element, colors: string[]): Cord[] {
   const top = (document.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0) - 2
   const bottom = box.bottom + down
   const strands = [...colors, undyed]
-  const sides = [
-    [box.left, -1],
-    [box.right, 1],
-  ] as const
   const face = frame.querySelector('.identity .face')?.getBoundingClientRect()
+  const breaks = [...frame.querySelectorAll('[data-divide]')].map((part) => part.getBoundingClientRect().top + down)
+  // The portrait hangs on the left trunk, and the first garland reaches over to the right one.
+  const sides = [
+    [box.left, -1, face?.width ? face.top + down + face.height / 2 - 46 : top],
+    [box.right, 1, (breaks[0] ?? top + 26) - 26],
+  ] as const
   const holder: Cord[] = face?.width
     ? cord(
         Array.from({ length: 9 }, (_, i): Spot => {
@@ -70,14 +78,12 @@ export function framed(frame: Element, colors: string[]): Cord[] {
         { key: 'holder', space: page, colors },
       )
     : []
-  const parts = [...frame.querySelectorAll('[data-divide]')].flatMap((part, i) =>
-    garland([box.left, box.right], part.getBoundingClientRect().top + down, i, colors),
-  )
+  const parts = breaks.flatMap((y, i) => garland([box.left, box.right], y, i, colors))
   return [
     ...parts,
     ...holder,
-    ...sides.flatMap(([x, side]) => [
-      ...cord(trunk(x, top, bottom, side), { key: `trunk${String(side)}`, space: page, colors: strands }),
+    ...sides.flatMap(([x, side, joint]) => [
+      ...post(x, [top, Math.max(top, joint), bottom], side, strands),
       ...roots(x, bottom, side, strands),
     ]),
   ]

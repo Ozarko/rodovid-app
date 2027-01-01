@@ -1,4 +1,4 @@
-import { passing } from './pace'
+import { passing, tying } from './pace'
 import { between, type Eye, type Lens } from './lens'
 
 /** The way from one page to the next: when it began, where from, and how far along it is. */
@@ -25,8 +25,8 @@ export class Passage {
     this.leaving = now
     this.reshaping = was === 'canopy' || is === 'canopy'
     this.passing = !this.reshaping
-    this.span = was === 'canopy' ? 2100 : 1100
-    if (this.passing) this.span = is === 'tree' ? passing.back : passing.into
+    const { into, back } = this.passing ? passing : tying
+    this.span = (this.passing ? is === 'tree' : is === 'canopy') ? back : into
   }
   /** The first tree makes room for the words under it, or takes it back. Nothing else changes. */
   glide(now: number, from: { lens: Lens; eye: Eye }) {
@@ -56,10 +56,10 @@ export class Passage {
     const t = instant ? 1 : Math.min(1, Math.max(0, (now - this.start) / this.span))
     return { t, f: t * t * t * (t * (6 * t - 15) + 10) }
   }
-  /** While one tree turns into the other the view almost stands, and only the threads move. */
+  /** While one tree turns into the other the view stands, and only the threads move. */
   lens = (goal: Lens, f: number) => {
-    if (this.passing) return f < 1 ? this.begin : goal
-    return between(this.begin, goal, this.reshaping && f < 1 ? f * 0.1 : f)
+    if (this.passing || this.reshaping) return f < 1 ? this.begin : goal
+    return between(this.begin, goal, f)
   }
   /** The first tree is behind one of the two pages only. It never slides over the words, it comes up in its place. */
   private lone = (goal: Lens) => this.passing && Math.min(this.begin.ink, goal.ink) < 0.01
@@ -72,7 +72,8 @@ export class Passage {
   }
   /** The first tree draws itself only while it stands. In flight its own strands do it. */
   ink(goal: Lens, f: number, landing: boolean) {
-    if (this.standing()) return 1
+    // Whoever draws the tree now goes on with it until the threads set off.
+    if (this.standing()) return this.begin.ink
     if (landing) return Math.max(0, this.begin.ink * (1 - f * 2.5))
     if (this.lone(goal)) return Math.max(0, this.begin.ink * (1 - f * 3), goal.ink * (f * 2 - 1))
     return this.begin.ink + (goal.ink - this.begin.ink) * Math.min(1, f * 1.8)

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { circleOf, hiddenKin, roomy } from '../src/features/family-ui/circle.ts'
 import { match } from '../src/features/family-ui/graft.ts'
-import { isFurled, world, type Cord } from '../src/features/family-ui/yarn.ts'
+import { tie } from '../src/features/family-ui/braid.ts'
+import { isFurled, world, type Cord, type Spot } from '../src/features/family-ui/yarn.ts'
 import { graphOf, heart, kinHint, type Graph } from '../src/features/family-ui/graph.ts'
 import { livesOf, photoOf, yearOf, yearsOf } from '../src/features/family-ui/life.ts'
 import { beside, layout, radius, row } from '../src/features/family-ui/layout.ts'
@@ -194,6 +195,9 @@ void test('a face is a portrait, never a scanned paper', () => {
   assert.deepEqual(lives.get('p'), { years: 'нар. 1901', photo: 'a/1.webp' })
 })
 
+/** How the cords are seen when nothing is zoomed or scrolled. */
+const room = { before: ({ points }: Cord) => points, after: ({ points }: Cord) => points, size: 800 }
+
 void test('no thread appears or vanishes on its own between two pages', () => {
   const cord = (key: string, x: number): Cord => ({
     key,
@@ -211,19 +215,19 @@ void test('no thread appears or vanishes on its own between two pages', () => {
     [crown, page],
     [page, crown],
   ] as const) {
-    const pairs = match([...before], [...after], true)
+    const pairs = tie([...before], [...after], room)
     assert.deepEqual(new Set(pairs.map(({ from }) => from.key)), new Set(before.map(({ key }) => key)))
     assert.deepEqual(new Set(pairs.map(({ to }) => to.key)), new Set(after.map(({ key }) => key)))
   }
   // Within one cloth a thread follows its own people. The others are drawn in and out where they lie.
-  const pairs = match([cord('a', 0), cord('b', 1)], [cord('b', 7), cord('c', 8)], false)
+  const pairs = match([cord('a', 0), cord('b', 1)], [cord('b', 7), cord('c', 8)])
   assert.deepEqual(pairs.map(({ from, to }) => from.key + to.key).sort(), ['aa', 'bb', 'cc'])
   const fresh = pairs.find(({ to }) => to.key === 'c')
   assert.deepEqual(fresh?.from.points, fresh?.to.points)
-  assert.ok(fresh && isFurled(fresh.from) && !isFurled(fresh.to))
+  assert.ok(fresh && fresh.from.width < 0 && !isFurled(fresh.to))
 })
 
-void test('twigs of the first tree travel on their boughs into the family', () => {
+void test('a thread slides out of its old bough into the new one, and twigs hide before it leaves', () => {
   const line = (key: string, x: number, rest: Partial<Cord> = {}): Cord => ({
     key,
     points: [
@@ -250,18 +254,53 @@ void test('twigs of the first tree travel on their boughs into the family', () =
     line('child<parent|0', 100),
     twig('child<parent|0', 'new', 't', 100),
   ]
-  const pairs = match(before, after, true)
+  const pairs = tie(before, after, room)
   const from = (key: string) => pairs.filter((pair) => pair.from.key === key)
-  assert.deepEqual(
-    from('ground0|0').map(({ to }) => to.key),
-    ['elder_0'],
-  )
-  // One shoot becomes the new one. The other rides its own bough and shrinks into it.
-  assert.equal(from('onet')[0]?.to.key, 'newt')
-  assert.deepEqual(from('twot')[0]?.to.bud, [50, 5])
-  assert.deepEqual(from('twot')[0]?.to.points[0], [100, 5])
-  assert.equal(from('twot')[0]?.order, from('crown1|0')[0]?.order)
-  assert.equal(from('oneta')[0]?.to.width, 0)
+  const braid = from('crown1|0')[0]?.braid
+  assert.ok(braid)
+  // The way begins at the far end of the old bough and ends at the far end of the new one.
+  const ends = (points: Spot[]) => [points[0], points.at(-1)]
+  const to = from('crown1|0')[0]?.to
+  assert.deepEqual(ends(braid.loose), [[50, 0], to?.points.at(-1)])
+  assert.ok(braid.arc.every((at, i) => at >= (braid.arc[i - 1] ?? 0)))
+  assert.ok(braid.gone > 0 && braid.gone < braid.here && braid.here < 1)
+  // A twig never crosses the page. All of it goes to where it holds on to its bough, together with that bough.
+  for (const key of ['onet', 'oneta']) {
+    const [twig] = from(key)
+    assert.ok(twig)
+    assert.ok(twig.to.points.every(([x, y]) => x === 0 && y === 10))
+    assert.equal(twig.to.width, 0)
+    assert.equal(twig.order, from('crown0|0')[0]?.order)
+  }
+  const grown = pairs.find((pair) => pair.to.key === 'newt')
+  assert.ok(grown && isFurled(grown.from))
+})
+
+void test('between two trees threads stay close together and never run in loops', () => {
+  const graph = family(20)
+  const cords = boughs(layout(graph, node(graph, 's0004'))).map((thread): Cord => ({ ...thread, space: world }))
+  const crown = Array.from({ length: 8 }, (_, i): Cord => ({
+    key: `crown${String(i)}|0`,
+    points: [
+      [700, 300],
+      [450 + i * 70, 0],
+    ],
+    color: '#000',
+    width: 1,
+    space: world,
+  }))
+  const pairs = tie(crown, cords, room).filter(({ braid }) => braid)
+  assert.ok(pairs.length > 20)
+  const middles = pairs.map(({ braid }) => {
+    const { loose = [], settled = 0 } = braid ?? {}
+    const free = loose.slice(2, settled)
+    const far = free.reduce((sum, [x, y], i) => sum + Math.hypot(x - (free[i - 1]?.[0] ?? x), y - (free[i - 1]?.[1] ?? y)), 0)
+    const [[a, b], [c, d]] = [free[0] ?? [0, 0], free.at(-1) ?? [0, 0]]
+    assert.ok(far < 1.15 * Math.hypot(c - a, d - b))
+    return free[Math.floor(free.length / 2)] ?? [0, 0]
+  })
+  const spread = (axis: 0 | 1) => Math.max(...middles.map((at) => at[axis])) - Math.min(...middles.map((at) => at[axis]))
+  assert.ok(Math.hypot(spread(0), spread(1)) < room.size * 0.15)
 })
 
 void test('branches keep their names when another person is chosen', () => {

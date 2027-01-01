@@ -84,7 +84,7 @@ function wing(from: Stance, seat: Seat, line: Spot[], time: number): Motion {
       ...calm,
       x,
       y: y + (airborne ? 0 : 1.6 * bump(ms / 200)),
-      size: from.size + (resting - from.size) * u,
+      size: from.size + (calm.size - from.size) * u,
       turn: turn(ms),
       tilt: open * climb * (1 - brake) + 15 * brake * smooth((time - ms) / 120) - (airborne ? 0 : 9 * bump(ms / 220)),
       lift: open * (0.3 + 0.5 * power * beat),
@@ -108,10 +108,20 @@ const around = radius / 66
 export function swoop(name: keyof typeof ways, from: Seat): Motion {
   const { time, over, by } = ways[name]
   const start = rest(from)
-  const seat: Seat = { side: over ? (from.side === 1 ? -1 : 1) : from.side, angle: home.angle }
+  const seat: Seat = { ...from, side: over ? (from.side === 1 ? -1 : 1) : from.side, angle: home.angle }
   const end = rest(seat)
   const line = curve([[start.x, start.y], ...by.map(([x, y]): Spot => [x * from.side * around, y * around]), [end.x, end.y]])
   return wing(start, seat, line, time)
+}
+/** It follows its person to another page: low over the portrait, and it turns in the air to face them. */
+export function joining(from: Stance, seat: Seat, time = 720): Motion {
+  const beyond = from.x * seat.side < 0 && Math.abs(from.y) < Math.abs(from.x)
+  if (!beyond) return passage(from, seat, time)
+  const end = rest(seat)
+  // Out of the height it comes down beside the name, not through it.
+  const aside: Spot[] = from.y < -radius ? [[115, -30]] : []
+  const last = [...aside, ...ways.cross.by.slice(2)].map(([x, y]): Spot => [-x * seat.side * around, y * around])
+  return wing(from, seat, curve([[from.x, from.y], ...last, [end.x, end.y]]), time)
 }
 /** From wherever it is to a seat. It always comes in from the side, not over the name. */
 export function passage(from: Stance, seat: Seat, time?: number): Motion {

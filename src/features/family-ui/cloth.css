@@ -457,7 +457,7 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
     animation: none;
     b,
     small {
-      animation: surface 300ms 380ms both var(--settle);
+      animation: surface 300ms 540ms both var(--settle);
     }
     /* It is all there before it lands. Without a flight it comes up in its place. */
     .face {

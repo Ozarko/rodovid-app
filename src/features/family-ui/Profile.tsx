@@ -7,6 +7,7 @@ import { Answers } from './Answers'
 import { Chronicle } from './Chronicle'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
+import { Companion } from './Courier'
 import { Field } from './Field'
 import type { Graph, Node } from './graph'
 import { Kin } from './Kin'
@@ -120,6 +121,7 @@ function Identity({ person, years, ready }: { person: Node; years: string | unde
       <div className="likeness">
         <div className="shot">
           <Portrait person={person} />
+          <Companion id={person.id} />
           {ready && (
             <EditButton section={portrait} what={person.display_name} sign="camera">
               Змінити портрет

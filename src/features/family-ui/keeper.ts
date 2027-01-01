@@ -3,7 +3,7 @@ import { acts, asleep, choose, dozing, isGreat, pause, perform, range, respite, 
 import type { Idea, Motion } from './perching.ts'
 import { clamp, drawn, home, mix, neck, rest, smooth, strand, type Seat, type Stance } from './stance.ts'
 import { spread } from './Swallow'
-import { arrival, passage, swoop } from './swoop.ts'
+import { arrival, joining, passage, swoop } from './swoop.ts'
 
 const near = 105
 const n = (value: number) => value.toFixed(2)
@@ -44,8 +44,8 @@ type Phase = 'away' | 'rest' | 'act' | 'gaze'
 
 /** Leads the swallow: brings it to the chosen person and lets it live there until the next choice. */
 export class Keeper {
-  now = rest(home)
-  private seat = home
+  now: Stance
+  private seat: Seat
   private phase: Phase = 'away'
   private drowsy = false
   private last: Idea | undefined
@@ -60,7 +60,11 @@ export class Keeper {
   constructor(
     readonly bird: SVGGElement,
     thread: SVGPathElement,
+    /** Where it sits down when it comes. */
+    private readonly place: Seat = home,
   ) {
+    this.seat = place
+    this.now = rest(place)
     this.draw = drawing(bird, thread)
   }
   /** Listens to the page. The answer stops everything, wherever the swallow is. */
@@ -79,12 +83,21 @@ export class Keeper {
   }
   sit() {
     this.halt()
-    this.seat = home
-    this.put(rest(home))
+    this.seat = this.place
+    this.put(rest(this.place))
   }
   arrive(from?: Pick<Stance, 'x' | 'y' | 'size' | 'tilt'>) {
-    const air = { ...rest(home), lift: 0.8, ...(from ?? { x: 620, y: -420 }) }
-    this.travel(from ? arrival(air) : passage(air, home, 2600), air)
+    const { place } = this
+    // Only in the tree does it come straight from the nest. Beside a story it flies in from its own side.
+    const nested = place === home ? from : undefined
+    const air = { ...rest(place), lift: 0.8, ...(nested ?? { x: 620 * place.side, y: -420 }) }
+    this.travel(nested ? arrival(air) : passage(air, place, 2600), air)
+  }
+  /** It sat with the same person on the last page and flies over to where their portrait is now. */
+  come(from: Stance) {
+    const calm = rest(this.place)
+    const far = Math.hypot(calm.x - from.x, calm.y - from.y)
+    this.travel(far > 14 ? joining(from, this.place) : { time: 280, seat: this.place, at: () => calm }, { ...from, thread: 0 })
   }
   /** Someone else is chosen: the tree is measured from them now, and the bird flies on from where it is. */
   follow(dx: number, dy: number, time: number) {
@@ -102,7 +115,7 @@ export class Keeper {
     const side = Math.abs(x) > 20 ? Math.sign(x) : Math.sign(turn)
     const here = rest(this.seat)
     if (Math.hypot(here.x - x, here.y - y) < 14) return this.seat
-    return { side: side < 0 ? -1 : 1, angle: home.angle }
+    return { ...this.place, side: side < 0 ? -1 : 1 }
   }
   private travel(motion: Motion, from = this.now) {
     this.put(from)

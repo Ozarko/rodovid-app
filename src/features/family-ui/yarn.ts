@@ -26,14 +26,27 @@ export interface Cord {
   space: typeof world | typeof fixed | typeof page
   root?: boolean | undefined
   perch?: Perch | undefined
-  /** This end is only a point on a bough. The other end shrinks into its own place on the bough, given here. */
-  bud?: Spot | undefined
   /** The ring around the portrait that opens a story. It stays with the portrait on the way. */
   heart?: boolean | undefined
+}
+/** The way of a thread that is pulled out of one tree and tied into the other, in pixels of the screen. */
+export interface Braid {
+  /** The same way as it begins, with the threads apart between the trees, and as it ends, with them close. */
+  loose: Spot[]
+  tight: Spot[]
+  /** How far along the way every point is, from 0 to 1. */
+  arc: number[]
+  gone: number
+  here: number
+  /** From this point on the way belongs to the new tree and goes with its camera. */
+  settled: number
+  shadeA?: number[] | undefined
+  shadeB?: number[] | undefined
 }
 export interface Pair {
   from: Cord
   to: Cord
+  braid?: Braid
   /** From 0 to 1: when it leaves. A twig leaves together with its bough. */
   order?: number
 }
@@ -52,7 +65,7 @@ export const spot = (a: Spot, b: Spot, t: number): Spot => [number(a[0], b[0], t
 export const still: Arm = [0, 0, 0, 0]
 /** The cord lies where it lay, but none of it is left: it was drawn out like a thread, or is not drawn in yet. */
 export const drawnOut = (cord: Cord): Cord => ({ ...cord, width: -cord.width })
-/** The order of a drawn thread whose last point is the one that holds. */
+/** Added to the order of a drawn thread whose last point is the one that holds. */
 export const backwards = 2
 /** The part of a cord that is still there while it is drawn out. */
 export function rest(cord: Cord, part: number, back = false): Cord {

@@ -25,7 +25,7 @@ export function useArrival(points: Point[], grows: boolean) {
   /** Milliseconds until a face surfaces: first the threads arrive, then the people. */
   const wait = (generation: number) => {
     if (reach > 1) return 150
-    return grows ? 1700 + Math.abs(generation) * 140 : 300 + Math.abs(generation) * 60
+    return grows ? 1700 + Math.abs(generation) * 140 : 460 + Math.abs(generation) * 60
   }
   return { here, wait }
 }
