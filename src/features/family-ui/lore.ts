@@ -4,7 +4,12 @@ import type { Graph, Node } from './graph'
 export interface Memory {
   /** The heading as it is written: who told it and when. */
   head: string
-  lines: { words: string; quoted: boolean }[]
+  lines: {
+    words: string
+    quoted: boolean
+    /** What the one who wrote it down explains after the words. */
+    aside?: string
+  }[]
 }
 /** A note in three parts: the life told as one story, what the family remembers, and how it was found out. */
 export interface Lore {
@@ -17,12 +22,12 @@ type Part = (typeof parts)[keyof typeof parts]
 
 const bare = (line: string) => line.replace(/^#+\s*|\*\*/g, '').replace(/:\s*$/, '').trim()
 const partOf = (line: string): Part | undefined => parts[bare(line).toLowerCase() as keyof typeof parts]
-const teller = /^Зі слів (?=\p{Lu})[^«»]{3,120}$/u
+const teller = /^Зі слів (?=\p{Lu})[^«»]{2,140}[^«».]$/u
 
 /** Every quotation stands by itself. What is said around it stays a plain line, so no word is lost. */
 function linesOf(line: string): Memory['lines'] {
-  const whole = /^[-–—•]?\s*«([^«»]*(?:«[^«»]*»[^«»]*)*)»[.,;]?$/.exec(line)
-  return [whole ? { words: whole[1] ?? '', quoted: true } : { words: line, quoted: false }]
+  const [whole, words = '', aside] = /^[-–—•]?\s*«([^«»]*(?:«[^«»]*»[^«»]*)*)»[.,;]?(?:\s*\((.+)\)\.?)?$/.exec(line) ?? []
+  return [whole ? { words, quoted: true, ...(aside && { aside }) } : { words: line, quoted: false }]
 }
 function remember(memories: Memory[], line: string) {
   const head = bare(line)

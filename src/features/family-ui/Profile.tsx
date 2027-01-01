@@ -7,7 +7,7 @@ import { Answers } from './Answers'
 import { Chronicle } from './Chronicle'
 import { Contacts } from './Contacts'
 import { useGraph } from './data'
-import { aboutFrom } from './draft'
+import { aboutFrom, editable } from './draft'
 import { Companion } from './Courier'
 import { FamilyLore } from './FamilyLore'
 import { FamilyTold } from './FamilyTold'
@@ -72,7 +72,7 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
       {() => (
         <>
           <Field name="name" label="Ім’я та прізвище" value={name} required />
-          <Field name="notes" label="Про людину" value={standing(record.notes).text} long />
+          <Field name="notes" label="Про людину" value={editable(record.notes)} long />
         </>
       )}
     </SectionForm>

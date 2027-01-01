@@ -5,7 +5,7 @@ import type { Graph } from './graph'
  * and a probable date or house says nothing about the family. The database reads this expression too.
  */
 export const doubts = [
-  '^СТАТУС: ЙМОВІРНО',
+  '(^|\\n)СТАТУС: ЙМОВІРНО',
   'Зв.язок імовірний',
   'Що [^.]*(веде до|рідня|брат )[^.]*ймовірно',
   'ймовірно, але прямого запису немає: це',

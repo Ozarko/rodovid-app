@@ -23,9 +23,11 @@ function Remembered({ memory: { head, lines }, graph }: { memory: Memory; graph:
   return (
     <div className="memory-of">
       {head && <Teller head={head} graph={graph} />}
-      {lines.map(({ words, quoted }, i) =>
+      {lines.map(({ words, quoted, aside }, i) =>
         quoted ? (
-          <blockquote key={i}>«{words}»</blockquote>
+          <blockquote key={i}>
+            «{words}»{aside && <small>{aside}</small>}
+          </blockquote>
         ) : (
           <p key={i}>
             <Linked text={words} />

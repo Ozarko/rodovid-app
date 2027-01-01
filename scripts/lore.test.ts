@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { doubts } from '../src/features/family-ui/certainty.ts'
+import { standing } from '../src/features/family-ui/chapters.ts'
+import { aboutFrom, editable } from '../src/features/family-ui/draft.ts'
 import type { Graph, Node } from '../src/features/family-ui/graph.ts'
 import { loreIn, tellerOf } from '../src/features/family-ui/lore.ts'
 
@@ -41,6 +44,31 @@ void test('a note in three parts is read part by part, and every line of it stay
 void test('a note without the headings is left alone', () => {
   assert.equal(loreIn('Життя було важке.\nДослідження триває.'), undefined)
   assert.equal(loreIn(''), undefined)
+})
+void test('an explanation stands after the words, and a sentence is no heading', () => {
+  const lore = loreIn(
+    'Спогади родини\nЗі слів Ганни Зразко, записав Петро Зразко, 1 січня 2027:\n«Був там» (про ліс)\nЗі слів Ганни Зразко, він співав.',
+  )
+  assert.deepEqual(lore?.memories, [
+    {
+      head: 'Зі слів Ганни Зразко, записав Петро Зразко, 1 січня 2027',
+      lines: [
+        { words: 'Був там', quoted: true, aside: 'про ліс' },
+        { words: 'Зі слів Ганни Зразко, він співав.', quoted: false },
+      ],
+    },
+  ])
+})
+void test('the mark of proof is found wherever it stands, and an edit keeps it', () => {
+  const note = 'Життя\nЖив.\nДослідження\nСТАТУС: ЙМОВІРНО, не доведено. Лінія Зразків.\nФонд 1.'
+  const { proof, text } = standing(note)
+  assert.equal(proof, 'Ймовірно, не доведено')
+  assert.deepEqual(loreIn(text)?.research, ['Лінія Зразків.', 'Фонд 1.'])
+  assert.match(note, new RegExp(doubts))
+  assert.equal(editable(note), note)
+  assert.equal(standing('Жив.\nСТАТУС: ПІДТВЕРДЖЕНО').text, 'Жив.')
+  const read = (field: string) => (field === 'name' ? 'Ім’я' : note.replace('Жив.', 'Жив тут.'))
+  assert.match(aboutFrom({ name: 'Ім’я', notes: note }, read).changes?.person?.notes?.to ?? '', /СТАТУС: ЙМОВІРНО/)
 })
 void test('two quotations on one line are not taken for one', () => {
   const lore = loreIn('Спогади родини\n«Раз» і «два»')

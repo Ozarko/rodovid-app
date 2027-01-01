@@ -164,12 +164,13 @@ export function chronicle(events: Happening[], files: Photo[], proven: (id: stri
 }
 /** Families this person founded. The family they were born into has events of its own, such as their parents' marriage. */
 export const founded = (person: Node) => [...person.founded.keys()]
-/** How well the record is proven stands at the beginning of its notes. */
+const status = /^СТАТУС:\s*([^.\n]+)(?:\.[^\S\n]*|$)/m
+/** How well the record is proven stands on a line of its own, at the beginning of the notes or further in them. */
 export function standing(notes: string | null) {
-  const [head, proof = ''] = /^СТАТУС:\s*([^.]+)\.\s*/.exec(notes ?? '') ?? []
+  const [, proof = ''] = status.exec(notes ?? '') ?? []
   const calm = proof.toLowerCase()
   return {
     proof: calm && calm.charAt(0).toUpperCase() + calm.slice(1),
-    text: (notes ?? '').slice(head?.length ?? 0).trim(),
+    text: (notes ?? '').replace(status, '').trim(),
   }
 }

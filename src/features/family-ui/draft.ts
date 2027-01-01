@@ -21,6 +21,8 @@ interface About {
   name: string
   notes: string | null
 }
+/** What the form shows. A mark of proof further in the notes stays in sight, so an edit never loses it. */
+export const editable = (notes: string | null) => (notes ?? '').replace(status, '').trim()
 /** Untouched fields keep their exact original wording, and the mark of proof before the notes stays. */
 export function aboutFrom({ name, notes }: About, read: Read): Draft<Pick<Changes<'edit'>, 'person'>> {
   const said = read('name').trim()
