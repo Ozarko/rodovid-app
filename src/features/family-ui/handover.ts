@@ -2,7 +2,7 @@ import type { Keeper } from './keeper'
 import { drawn, type Stance } from './stance'
 
 /** Where a swallow is on the screen, in the measure of the drawing that `el` belongs to. */
-export function within(el: SVGGElement, seen: DOMMatrix) {
+function within(el: SVGGElement, seen: DOMMatrix) {
   const map = (el.parentElement as SVGGElement | null)?.getScreenCTM()
   if (!map) return
   const { x, y } = new DOMPoint(seen.e, seen.f).matrixTransform(map.inverse())
@@ -12,7 +12,6 @@ export function within(el: SVGGElement, seen: DOMMatrix) {
 let left: { seen: DOMMatrix; pose: Stance; at: number } | undefined
 export function remember(keeper: Keeper) {
   const seen = keeper.bird.getScreenCTM()
-  keeper.twin.land()
   left = seen && keeper.bird.style.visibility !== 'hidden' ? { seen, pose: keeper.now, at: performance.now() } : undefined
 }
 /** The nest of the first screen, while its swallow is in the air. */

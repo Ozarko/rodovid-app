@@ -8,7 +8,6 @@ import { Doubt } from './Doubt'
 import { focus, heart } from './graph'
 import { useLives } from './lives'
 import { TreeSelection, useMember } from './member'
-import { Aloft, NestMark } from './Nest'
 import { AddRelative, RelativeRoom } from './RelativeDoor'
 import { sheetOf } from './sheet'
 import { Wood, SceneContext } from './Wood'
@@ -185,7 +184,7 @@ function Workspace() {
       <RelativeRoom>
         <nav className="rail" aria-label="Основна навігація">
           <Link className="brand" to="/" aria-label="Родовід">
-            <NestMark />
+            <Mark />
             <span>Родовід</span>
           </Link>
           <div className="destinations">
@@ -197,7 +196,6 @@ function Workspace() {
             <SignOut />
           </div>
         </nav>
-        <Aloft />
         <Outlet />
       </RelativeRoom>
       <Doubt />
