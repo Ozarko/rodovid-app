@@ -2,8 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useMemo, useState } from 'react'
 import type { Point } from './layout'
 import { legible } from './camera'
-import { row } from './layout'
 import { useLife } from './lives'
+import { reaches, useReach } from './reach'
 
 export function generationName(generation: number) {
   const up = ['Батьки', 'Діди', 'Прадіди', 'Прапрадіди']
@@ -25,7 +25,9 @@ export function Era({ points, field }: { points: Point[]; field: React.RefObject
   const [now, turn] = useState<number>(0)
   const life = useLife()
   const still = useReducedMotion()
-  const rows = useMemo(() => [...new Set(points.map(({ generation }) => generation))], [points])
+  const reach = useReach()
+  /** Every generation and the height of one of its people. Nobody stands far from their row. */
+  const rows = useMemo(() => [...new Map(points.map(({ generation, y }) => [generation, y]))], [points])
   useLayoutEffect(() => {
     const el = field.current
     if (!el) return
@@ -35,8 +37,8 @@ export function Era({ points, field }: { points: Point[]; field: React.RefObject
         turn(everyone)
         return
       }
-      const seen = y / k / row
-      turn(rows.reduce((best, next) => (Math.abs(next - seen) < Math.abs(best - seen) ? next : best), rows[0] ?? 0))
+      const off = ([, at]: readonly [number, number]) => Math.abs(at + y / k)
+      turn(rows.reduce((best, next) => (off(next) < off(best) ? next : best), rows[0] ?? [0, 0])[0])
     }
     el.addEventListener('lens', follow)
     return () => {
@@ -57,7 +59,7 @@ export function Era({ points, field }: { points: Point[]; field: React.RefObject
           exit={{ opacity: 0, y: -shift }}
           transition={{ duration: still ? 0 : 0.6, ease: [0.2, 0, 0, 1] }}
         >
-          <b>{now === everyone ? 'Уся родина' : generationName(now)}</b>
+          <b>{now === everyone ? reaches[reach] : generationName(now)}</b>
           {born && <span>{born}</span>}
         </motion.p>
       </AnimatePresence>

@@ -1,7 +1,6 @@
 import { useLives } from './lives'
 import { Menu } from './Menu'
-import { threadOf } from './stitch'
-import { choose, traditions, useTradition, type Tradition } from './tradition'
+import { reaches, useReach, widen, type Reach } from './reach'
 
 const Sign = ({ d }: { d: string }) => (
   <svg
@@ -16,25 +15,20 @@ const Sign = ({ d }: { d: string }) => (
     <path d={d} />
   </svg>
 )
-const Skein = ({ cloth }: { cloth: Tradition }) => (
-  <span aria-hidden className="skein">
-    {[...new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((id) => threadOf(id, cloth)))].slice(0, 3).map((dye) => (
-      <i key={dye} style={{ background: dye }} />
-    ))}
-  </span>
-)
-const cloths = (Object.keys(traditions) as Tradition[]).map((key) => ({
-  ...{ key, label: `${traditions[key]} вишивка` },
-  sign: <Skein cloth={key} />,
-}))
+const signs: Record<Reach, string> = {
+  line: 'M9 2.5v13',
+  clan: 'M9 2.5v13M9 9.5L4 5M9 9.5L14 5',
+  all: 'M9 2.5v13M9 9.5L4 5M9 9.5L14 5M9 13l-6-2.5M9 13l6-2.5',
+}
+const options = (Object.keys(reaches) as Reach[]).map((key) => ({ key, label: reaches[key], sign: <Sign d={signs[key]} /> }))
 export function Controls({ move, home }: { move: (k: number) => void; home: () => void }) {
-  const tradition = useTradition()
+  const reach = useReach()
   const { isError } = useLives()
   return (
     <div className="controls">
       {isError && <small role="status">Роки й фото не завантажилися</small>}
-      <Menu label="Традиція вишивки" options={cloths} value={tradition} pick={choose} />
-      <button onClick={home}>Усе дерево</button>
+      <Menu label="Кого показує дерево" options={options} value={reach} pick={widen} />
+      <button onClick={home}>Оглянути все</button>
       <button
         aria-label="Зменшити"
         onClick={() => {

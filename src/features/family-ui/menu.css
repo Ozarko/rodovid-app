@@ -52,17 +52,6 @@
       }
     }
   }
-  /* Three threads of the cloth. */
-  .skein {
-    display: inline-grid;
-    flex: none;
-    gap: 3px;
-    width: 20px;
-    i {
-      height: 3px;
-      border-radius: 2px;
-    }
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .folio .memory .menu .options {

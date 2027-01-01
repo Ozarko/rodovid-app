@@ -1,7 +1,7 @@
 import { broodsOf, household, nameOf } from './broods.ts'
 import type { Network, Point } from './layout'
-import { beside, radius } from './layout.ts'
-import { foot, lash, lashed, limb, slack, wound } from './lash.ts'
+import { beside, many, radius } from './layout.ts'
+import { avenue, faraway, foot, lash, lashed, limb, slack, wound } from './lash.ts'
 import { bezier, chance, dye, wander, type Spot, type Thread } from './strand.ts'
 import { swayOf, type Hinge } from './sway.ts'
 import type { Perch } from './yarn.ts'
@@ -43,6 +43,8 @@ class Grove {
   readonly full: number
   readonly depth: number
   readonly large: boolean
+  /** Everybody at once. Only the boughs close to the chosen person are thick and have twigs. */
+  readonly vast: boolean
   /** A family that has only a few people yet. Its crown is made of twigs, so the tree is a tree from the start. */
   readonly young: boolean
   readonly chosen: Point | undefined
@@ -53,12 +55,14 @@ class Grove {
     this.eldest = Math.min(...points.map(({ generation }) => generation))
     this.full = points.length > 16 ? 4 : 6
     this.large = points.length > 34
+    this.vast = points.length > many
     this.young = points.length < 9
     this.depth = this.young ? 3 : 2
   }
   /** In a large family distant boughs are thinner and barer, so that it stays light to draw. */
   distant = ({ generation }: Point) => this.large && Math.abs(generation) > 2
-  strands = (point: Point) => (this.distant(point) ? 3 : this.full)
+  bare = (point: Point) => this.vast && !point.near
+  strands = (point: Point) => (this.bare(point) ? 2 : this.distant(point) ? 3 : this.full)
   lit = (...people: (Point | undefined)[]) => !!this.chosen && people.includes(this.chosen)
 
   bough(child: Point, parents: Point[], order: number, brood: number) {
@@ -75,13 +79,13 @@ class Grove {
       const way = Math.sign((joint ? middle : child.x) - parent.x) || (random() < 0.5 ? -1 : 1)
       const stem = joint ? middle : parent.x + (way * beside) / 2
       const neck = joint ? fork : above(parent)
-      const [footX, footY] = foot([stem, neck], child, radius + slack)
+      const { at: [footX, footY], grow } = this.reach([stem, neck], child)
       for (let i = 0; i < this.strands(child); i++) {
         const start: Spot = [parent.x + way * (radius + slack * 0.7), parent.y + (random() - 0.5) * radius * 0.7]
         const end: Spot = [footX + (random() - 0.5) * 16, footY]
         const path = [
           ...bezier([start, [stem - way * 14, start[1]], [stem, parent.y - radius * 0.4], [stem, neck]], 12),
-          ...limb([stem, neck], end, lean).slice(1),
+          ...grow([stem, neck], end, lean).slice(1),
         ]
         const amplitude = 4 + Math.min(9, brood * 1.7) + random() * 3
         const plait = { amplitude, phase: random() * 6.3 + order, turns: 0.7 + random() * 0.9 }
@@ -96,8 +100,14 @@ class Grove {
           lit,
         })
       }
-      this.sprout(child, { line: twine, lit, side, name: `${child.p.id}<${parent.p.id}|0` })
+      if (!this.bare(child)) this.sprout(child, { line: twine, lit, side, name: `${child.p.id}<${parent.p.id}|0` })
     })
+  }
+  /** Where a bough comes to a child, and its way there. In a wide family a long one runs between the rows. */
+  reach(from: Spot, child: Point): { at: Spot; grow: typeof limb } {
+    const far = radius + slack
+    if (!this.vast || Math.abs(child.x - from[0]) < faraway) return { at: foot(from, child, far), grow: limb }
+    return { at: [child.x, child.y + far], grow: avenue }
   }
   /** Where along a bough the twigs leave it. */
   steps(side: number) {
@@ -197,7 +207,7 @@ class Grove {
   /** The family stands on its eldest. Where a line is not known further, it ends in short roots of its own. */
   root(point: Point, grown = 1) {
     const random = chance(point.p.id + 'root')
-    for (let i = 0; i < this.strands(point) + 5 * grown; i++) {
+    for (let i = 0; i < (this.bare(point) ? 2 : this.strands(point) + 5 * grown); i++) {
       const side = i % 2 ? 1 : -1
       const reach = (140 + random() * 620) * grown
       const fall = (150 + random() * 190) * grown
@@ -217,7 +227,7 @@ class Grove {
   /** Threads wound around a portrait, as around a nest. */
   nest(point: Point) {
     const random = chance(point.p.id + 'nest')
-    const count = point === this.chosen ? 5 : 2
+    const count = point === this.chosen ? 5 : this.bare(point) ? 1 : 2
     for (let i = 0; i < count; i++) {
       const [phase, tilt, wide] = [random() * 6.3, random() * 6.3, 1 + random()]
       const points = Array.from({ length: 41 }, (_, step): Spot => {
@@ -280,7 +290,7 @@ export function boughs({ points, links }: Pick<Network, 'points' | 'links'>) {
   }
   for (const point of points) {
     grove.nest(point)
-    if (!elders.has(point)) grove.bud(point)
+    if (!elders.has(point) && !grove.bare(point)) grove.bud(point)
   }
   return grove.threads
 }

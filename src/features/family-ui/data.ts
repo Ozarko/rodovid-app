@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getBrowserClient } from '../auth/browser-client'
 import { graphOf, pages } from './graph'
 import { useMember } from './member'
+import { learn } from './tradition'
 import { hiddenOf } from './shared-reads'
 
 export function useGraph() {
@@ -25,10 +26,12 @@ export function useGraph() {
         ),
         client.query(hiddenOf(userId)),
       ])
-      return graphOf(
+      const graph = graphOf(
         people.filter(({ id }) => !hidden.person.has(id)),
         links.filter(({ person_id }) => !hidden.person.has(person_id)),
       )
+      learn(graph)
+      return graph
     },
   })
 }

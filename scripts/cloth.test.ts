@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { circleOf, hiddenKin, roomy } from '../src/features/family-ui/circle.ts'
+import { circleOf, clanOf, hiddenKin, roomy } from '../src/features/family-ui/circle.ts'
 import { match } from '../src/features/family-ui/graft.ts'
 import { tie } from '../src/features/family-ui/braid.ts'
 import { weave as sewn } from '../src/features/family-ui/sew.ts'
@@ -9,9 +9,10 @@ import { graphOf, heart, kinHint, type Graph } from '../src/features/family-ui/g
 import { livesOf, photoOf, yearOf, yearsOf } from '../src/features/family-ui/life.ts'
 import { beside, layout, radius, row } from '../src/features/family-ui/layout.ts'
 import { stitch } from '../src/features/family-ui/stitch.ts'
+import { avenue } from '../src/features/family-ui/lash.ts'
 import { boughs } from '../src/features/family-ui/boughs.ts'
 import { along, spineOf } from '../src/features/family-ui/travel.ts'
-import type { Tradition } from '../src/features/family-ui/tradition.ts'
+import { sideOf, type Tradition } from '../src/features/family-ui/tradition.ts'
 
 const traditions: Tradition[] = ['opillia', 'lemko']
 /** A synthetic family: every couple has `kids` children and every first child marries. */
@@ -335,4 +336,43 @@ void test('a bough runs out thin, and a thread that is not a bough keeps its wid
   assert.ok((bough.at(-1) ?? 2) < 0.6)
   assert.ok(bough.every((width, i) => !i || width <= (bough[i - 1] ?? 0)))
   assert.ok(widths(line('rail|0')).every((width) => width === 2))
+})
+
+/** Two lines meet in a couple. One has an uncle with a wife, and she has a father of her own. */
+const joined = () =>
+  graphOf(
+    ['grandfather', 'father', 'uncle', 'aunt', 'her-father', 'cousin', 'me', 'wife', 'wife-father', 'wife-sister', 'child'].map((id) => ({ id, display_name: id })),
+    [
+      ['a', 'grandfather', 'husband'], ['a', 'father', 'child'], ['a', 'uncle', 'child'],
+      ['b', 'uncle', 'husband'], ['b', 'aunt', 'wife'], ['b', 'cousin', 'child'],
+      ['c', 'her-father', 'husband'], ['c', 'aunt', 'child'],
+      ['d', 'father', 'husband'], ['d', 'me', 'child'],
+      ['e', 'wife-father', 'husband'], ['e', 'wife', 'child'], ['e', 'wife-sister', 'child'],
+      ['f', 'me', 'husband'], ['f', 'wife', 'wife'], ['f', 'child', 'child'],
+    ].map(([family_id = '', person_id = '', role = '']) => ({ family_id, person_id, role })),
+  )
+void test('the whole clan has uncles, cousins and those they married, but not the family of an in-law', () => {
+  const graph = joined()
+  const me = graph.get('me')
+  assert.ok(me)
+  const clan = clanOf(graph, me)
+  assert.deepEqual([...clan.keys()].sort(), ['aunt', 'child', 'cousin', 'father', 'grandfather', 'me', 'uncle', 'wife'])
+  assert.equal(clan.get('aunt')?.parents.size, 0)
+  assert.equal(hiddenKin(graph, clan, 'aunt'), 1)
+  assert.equal(graph.get('aunt')?.parents.size, 1)
+})
+void test('a long bough of a wide family runs between the rows and never through the people of its row', () => {
+  for (const lean of [-35, 0, 35])
+    for (const x of [-4000, 4000]) {
+      const [from, to]: [Spot, Spot] = [[0, 0], [x, -340]]
+      const way = avenue(from, to, lean)
+      assert.deepEqual([way[0], way.at(-1)], [from, to])
+      const between = way.filter(([at]) => Math.abs(at) > 250 && Math.abs(at - x) > 250)
+      assert.ok(between.length > 4)
+      for (const [, y] of between) assert.ok(y > to[1] + 50 && y < from[1] - 20, String([lean, x, y]))
+    }
+})
+void test('a line of the family is everybody on one side of a couple', () => {
+  assert.deepEqual([...sideOf(joined(), 'wife')].sort(), ['wife', 'wife-father', 'wife-sister'])
+  assert.equal(sideOf(joined(), 'stranger').size, 0)
 })

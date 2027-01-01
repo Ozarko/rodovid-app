@@ -6,6 +6,9 @@ import type { Thread } from './strand'
 /** Between two rows a bough needs room for a wide bend, also above the large name of the chosen person. */
 export const row = 380
 export const beside = 190
+/** With more people than this on one cloth the boughs are long, so they need taller rows, and the rest is drawn lightly. */
+export const many = 150
+const tall = 520
 const apart = 220
 const aside = 150
 /** Radius of a portrait. It is one for everybody: the chosen person is told apart by the name and the place. */
@@ -189,6 +192,7 @@ function clothOf(graph: Graph, id: string): Cloth {
 export function layout(graph: Graph, current: Node): Network {
   const { depth, at, lift } = clothOf(graph, current.id)
   const kin = closeKin(graph, current)
+  const high = depth.size > many ? tall : row
   const level = depth.get(current.id) ?? 0
   const middle = at.get(current.id) ?? 0
   const ids = [current.id, ...[...depth.keys()].filter((id) => id !== current.id)]
@@ -202,7 +206,7 @@ export function layout(graph: Graph, current: Node): Network {
         p,
         generation: d - level,
         x: x + (d === level ? Math.sign(x) * aside : 0),
-        y: id === current.id ? 0 : (level - d) * row + (lift.get(id) ?? 0) - (lift.get(current.id) ?? 0),
+        y: id === current.id ? 0 : (level - d) * high + (lift.get(id) ?? 0) - (lift.get(current.id) ?? 0),
         near: kin.has(id),
       },
     ]

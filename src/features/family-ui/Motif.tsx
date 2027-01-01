@@ -15,7 +15,7 @@ function Paths({ rows }: { rows: Stitches[] }) {
 }
 /** The stitched sign of one person. `sew` plays the stitches from the centre out. */
 export const Motif = memo(function Motif({ id, sew = false }: { id: string; sew?: boolean }) {
-  const tradition = useTradition()
+  const tradition = useTradition(id)
   return (
     <svg
       key={sew ? tradition : 'still'}

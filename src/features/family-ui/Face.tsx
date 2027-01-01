@@ -16,7 +16,7 @@ export const Face = memo(function Face({
   chosen?: boolean
 }) {
   const [broken, setBroken] = useState<string>()
-  const dyes = threadOf(id, useTradition()).join(' ')
+  const dyes = threadOf(id, useTradition(id)).join(' ')
   const pictured = photo && photo !== broken
   return (
     <span className="face" data-dyes={dyes} data-photo={pictured ? true : undefined} data-past={past || undefined}>

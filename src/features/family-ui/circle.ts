@@ -9,8 +9,8 @@ const elders = 160
 function climb(graph: Graph, ids: Iterable<string>, side: 'parents' | 'children', steps: number) {
   const found = new Set(ids)
   let edge = [...found]
-  for (let i = 0; i < steps; i++) {
-    edge = edge.flatMap((id) => [...(graph.get(id)?.[side] ?? [])]).filter((id) => !found.has(id))
+  for (let i = 0; i < steps && edge.length; i++) {
+    edge = [...new Set(edge.flatMap((id) => [...(graph.get(id)?.[side] ?? [])]))].filter((id) => !found.has(id))
     edge.forEach((id) => found.add(id))
   }
   return found
@@ -46,6 +46,16 @@ export function circleOf(graph: Graph, current: Node): Graph {
   let circle = closest(graph, current, generations)
   for (let down = generations - 1; down > 0 && circle.size > roomy; down--) circle = closest(graph, current, down)
   lineOf(graph, current.id).forEach((id) => circle.add(id))
+  return within(graph, circle)
+}
+/** Everyone who shares an elder with this person, and those they married. */
+export function clanOf(graph: Graph, current: Node): Graph {
+  const blood = climb(graph, climb(graph, [current.id], 'parents', Infinity), 'children', Infinity)
+  const clan = new Set(blood)
+  for (const id of blood) graph.get(id)?.partners.forEach((other) => clan.add(other))
+  return within(graph, clan)
+}
+function within(graph: Graph, circle: Set<string>): Graph {
   const only = (ids: Set<string>) => new Set([...ids].filter((id) => circle.has(id)))
   return new Map(
     [...circle].flatMap((id): [string, Node][] => {

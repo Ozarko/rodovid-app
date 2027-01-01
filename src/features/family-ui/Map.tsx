@@ -21,7 +21,9 @@ import { useGlide } from './glide'
 import type { Graph, Node } from './graph'
 import { radius, row, type Point } from './layout'
 import { useLife } from './lives'
+import { useReach } from './reach'
 import { sheetOf } from './sheet'
+import { useSight } from './onscreen'
 import { SceneContext } from './Wood'
 
 const directions: Record<string, readonly [number, number]> = {
@@ -75,11 +77,13 @@ function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[]
   )
 }
 export function MapView({ graph, current, pick, grows, stand }: MapProps) {
-  const { circle, network, points } = useMemo(() => sheetOf(graph, current), [graph, current])
-  const { field, move, home, show, size } = useCamera(current, points, stand)
+  const reach = useReach()
+  const { circle, network, points } = useMemo(() => sheetOf(graph, current, reach), [graph, current, reach])
+  const { field, move, home, show, size } = useCamera(current, points, { ...stand, reach })
   const scene = useContext(SceneContext)
   const life = useLife()
-  const { here, wait } = useArrival(points, grows)
+  const { here: come, wait } = useArrival(points, grows)
+  const here = useSight(field, points, come)
   useGlide(field, points, here, current.id)
   useLayoutEffect(() => {
     if (field.current) return scene.bind(network, field.current)
@@ -246,6 +250,8 @@ const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, 
 function PlainThreads({ threads }: { threads: Thread[] }) {
   // One path per dye: a path per thread would make every choice slow.
   const dyes = useMemo(() => {
+    // Thousands of threads are written out only where nothing else draws them.
+    if (threads.length > 3000 && document.querySelector<HTMLElement>('.wood canvas')?.dataset.renderer !== 'static') return []
     const paths = new Map<string, string>()
     for (const { points, color } of threads)
       paths.set(color, (paths.get(color) ?? '') + 'M' + points.map((spot) => spot.map(Math.round).join(' ')).join('L'))

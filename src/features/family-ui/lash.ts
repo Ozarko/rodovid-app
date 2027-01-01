@@ -22,6 +22,20 @@ export function limb(from: Spot, to: Spot, lean: number) {
     1 + 0.25 * wide,
   )
 }
+/** From here on a limb of a wide family goes its own way between two rows, and crosses nobody. */
+export const faraway = 900
+/** Up from the fork, along the free space between the rows and up again to the child. Its lean, from -35 to 35, gives every bough a height of its own. */
+export function avenue(from: Spot, to: Spot, lean: number): Spot[] {
+  const side = Math.sign(to[0] - from[0])
+  const level = to[1] + 150 + lean * 2.5
+  const turn: Spot = [from[0] + side * 300, level]
+  const end: Spot = [to[0] - side * 260, level]
+  return [
+    ...bezier([from, [from[0], (from[1] + level) / 2], [from[0] + side * 60, level], turn], 8),
+    ...bezier([turn, turn, end, end], 7).slice(1, -1),
+    ...bezier([end, [to[0] - side * 50, level], [to[0], (to[1] + level) / 2], to], 8),
+  ]
+}
 /** How flat a limb lies: 0 goes straight up, 1 reaches far aside. */
 const flat = (dx: number, rise: number) => Math.min(1, Math.abs(dx) / Math.max(1, Math.abs(rise)) / 4)
 /** Where a limb comes to a portrait: from below, or from the nearer side if it lies flat. */
