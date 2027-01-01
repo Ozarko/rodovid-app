@@ -47,7 +47,7 @@ void test('a note without the headings is left alone', () => {
 })
 void test('an explanation stands after the words, and a sentence is no heading', () => {
   const lore = loreIn(
-    'Спогади родини\nЗі слів Ганни Зразко, записав Петро Зразко, 1 січня 2027:\n«Був там» (про ліс)\nЗі слів Ганни Зразко, він співав.',
+    'Спогади родини\nЗі слів Ганни Зразко, записав Петро Зразко, 1 січня 2027:\n«Був там» (про ліс)\nЗі слів Ганни Зразко, він співав.\nЗі слів бабусі (котрої, не записано):\n«Так»',
   )
   assert.deepEqual(lore?.memories, [
     {
@@ -57,6 +57,7 @@ void test('an explanation stands after the words, and a sentence is no heading',
         { words: 'Зі слів Ганни Зразко, він співав.', quoted: false },
       ],
     },
+    { head: 'Зі слів бабусі (котрої, не записано)', lines: [{ words: 'Так', quoted: true }] },
   ])
 })
 void test('the mark of proof is found wherever it stands, and an edit keeps it', () => {
@@ -89,5 +90,8 @@ void test('the teller is found by the name in the genitive, a wife by the name o
   assert.equal(tellerOf(graph, 'Зі слів Олександри Зразківської')?.id, 'sky')
   assert.equal(tellerOf(graph, 'Зі слів Олександра Зразківського')?.id, 'man')
   assert.equal(tellerOf(graph, 'Зі слів Івана Двійника'), undefined)
+  graph.set(...person('second', 'Ганна Третяк', 'F', ['husband']))
+  assert.equal(tellerOf(graph, 'Зі слів Ганни Зразко, 1 січня 2027'), undefined)
+  assert.equal(tellerOf(graph, 'Зі слів Ганни Зразко (з Третяків), записав Петро Зразко')?.id, 'second')
   assert.equal(tellerOf(graph, 'Зі слів родини'), undefined)
 })

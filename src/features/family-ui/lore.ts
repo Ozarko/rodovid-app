@@ -31,7 +31,7 @@ function linesOf(line: string): Memory['lines'] {
 }
 function remember(memories: Memory[], line: string) {
   const head = bare(line)
-  if (teller.test(head)) memories.push({ head, lines: [] })
+  if (teller.test(head) || /^Зі слів [^«»]+:$/.test(line)) memories.push({ head, lines: [] })
   else {
     if (!memories.length) memories.push({ head: '', lines: [] })
     memories.at(-1)?.lines.push(...linesOf(line))
@@ -62,13 +62,18 @@ const given = { F: /^[иії]$/, M: /^[аяу]$/ }
 const family = { F: /^(|[аоя]|ої)$/, M: /^(|[аяу]|ого)$/ }
 const surname = (person: Node | undefined) => person?.display_name.split(/\s+/).at(-1) ?? ''
 
+/** "(з Третяків)" after the name tells which house she was born in. */
+const houseIn = (head: string) => (/^[^,]*\(зі? (\p{Lu}\p{L}+)(?:ів|их)\)/u.exec(head)?.[1] ?? '').toLowerCase()
+
 /** Who told it. A wife may be called by the name of her husband. When several people fit, nobody is named. */
 export function tellerOf(graph: Graph, head: string): { id: string; name: string } | undefined {
   const name = /^Зі слів (\p{Lu}[\p{L}’'-]+(?: \p{Lu}[\p{L}’'-]+)+)/u.exec(head)?.[1]
   const words = name?.split(' ') ?? []
   const [first = '', last = ''] = [words[0], words.at(-1)]
   if (!name) return undefined
+  const house = houseIn(head)
   const fits = [...graph.values()].filter((person) => {
+    if (!surname(person).toLowerCase().startsWith(house)) return false
     const sex = person.sex === 'F' ? 'F' : 'M'
     if (!bends(first, person.display_name.split(/\s+/)[0] ?? '', given[sex])) return false
     const names = [person, ...[...person.partners].map((id) => graph.get(id))].map(surname)
