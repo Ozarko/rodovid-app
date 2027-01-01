@@ -1043,6 +1043,15 @@
       animation-delay: 160ms;
     }
   }
+  /* The story stands above the relatives. Until it is known they wait unseen, or it would push them down. */
+  .folio .memory .story {
+    > .kindred {
+      transition: opacity 340ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    &:not([data-ready]) > .kindred {
+      opacity: 0;
+    }
+  }
   /* Out of the tree the portrait comes first, and the words follow it while the frame is still growing. */
   body[data-passing] .folio .memory .story {
     .return,

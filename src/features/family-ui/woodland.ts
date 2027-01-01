@@ -245,7 +245,7 @@ class Woodland {
     else if (!this.flow.adopt(this.laid().cords, performance.now(), reads(this.mode))) this.thread()
     if (this.visible) this.draw()
   }
-  soon = afterPaint(this.settle, () => this.mode !== 'canopy' && this.way.standing() && !this.instant())
+  soon = afterPaint(this.settle, () => this.mode !== 'canopy' && this.way.pending() && !this.instant())
   preference = () => {
     this.gl.progress.value = 1
     this.gl.clock.value = 6

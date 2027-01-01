@@ -54,17 +54,48 @@ export function center(ring: Spot[]): Spot {
 /** Every third point and the last one are enough for a way that a thread only passes. */
 const thinned = (points: Spot[]) => points.filter((_, i) => i % 3 === 0 || i === points.length - 1)
 
-/** Along the ring of the portrait, by the shorter side, to the bough that leaves it. */
-function around(ring: Spot[], from: Spot, to: Spot): Spot[] {
+/** Which way round the ring a bough sets off: 1 or -1, or 0 when it leaves straight away from the portrait. */
+function sense(ring: Spot[], bough: Spot[]) {
+  const [[x, y], [a, b], [c, d]] = [center(ring), first(bough), bough[Math.min(3, bough.length - 1)] ?? first(bough)]
+  const [out, off] = [Math.hypot(a - x, b - y), Math.hypot(c - a, d - b)]
+  const aside = ((a - x) * (d - b) - (b - y) * (c - a)) / (out * off || 1)
+  return Math.abs(aside) < 0.5 ? 0 : Math.sign(aside)
+}
+/** Along the ring of the portrait to the bough that leaves it: the way the bough turns, so that no thread bends back, or else by the shorter side. */
+function around(ring: Spot[], from: Spot, to: Spot, side = 0): Spot[] {
   const [x, y] = center(ring)
   const radius = Math.sqrt(apart(first(ring), [x, y]))
   const angle = ([a, b]: Spot) => Math.atan2(b - y, a - x)
   const begin = angle(from)
-  const turn = Math.atan2(Math.sin(angle(to) - begin), Math.cos(angle(to) - begin))
-  return Array.from({ length: 9 }, (_, i): Spot => {
-    const a = begin + (turn * i) / 8
+  const short = Math.atan2(Math.sin(angle(to) - begin), Math.cos(angle(to) - begin))
+  const long = short + side * 2 * Math.PI
+  const turn = short * side < 0 && Math.abs(long) < 1.7 * Math.PI ? long : short
+  return Array.from({ length: 13 }, (_, i): Spot => {
+    const a = begin + (turn * i) / 12
     return [x + Math.cos(a) * radius, y + Math.sin(a) * radius]
   })
+}
+interface Ring {
+  middle: Spot
+  radius: number
+}
+/** Every portrait has its ring, and threads come to it from both sides. */
+function ringsOf(lines: { cord: Cord; points: Spot[] }[]): Ring[] {
+  const rings = new Map<string, Ring>()
+  for (const { cord, points } of lines) {
+    if (rings.has(stemOf(cord)) || !closed(points, twisted)) continue
+    const middle = center(points)
+    rings.set(stemOf(cord), { middle, radius: Math.sqrt(apart(first(points), middle)) })
+  }
+  return [...rings.values()]
+}
+/** From one side of a portrait to the other a thread goes along its ring, never straight across the face. */
+function beside(rings: Ring[], from: Spot, to: Spot): Spot[] {
+  const on = ({ middle, radius }: Ring, spot: Spot) => Math.abs(Math.sqrt(apart(spot, middle)) - radius) < radius * 0.2
+  const ring = rings.find((one) => on(one, from) && on(one, to))
+  if (!ring || apart(from, to) < (ring.radius * 0.5) ** 2) return []
+  const [x, y] = ring.middle
+  return around([[x + ring.radius, y], [x - ring.radius, y]], from, to)
 }
 interface Loose {
   key: string
@@ -81,8 +112,14 @@ function meet(one: Loose, stem: Stem) {
     if (far < one.far - 0.5) Object.assign(one, { far, at, from: stem, back })
   }
 }
+/** The way to a bough that leaves another one at the given point. */
+const along = ({ lead, line }: Stem, at: number, rings: Ring[]) => [
+  ...lead,
+  ...beside(rings, last(lead), first(line)),
+  ...thinned(line.slice(0, at + 1)),
+]
 /** Finds for every bough the one it grows from, beginning with the ring of the chosen person. */
-function grown(lines: Map<string, Spot[]>, heart: Spot[], hub: Spot, { deepest, most, bare }: Reach) {
+function grown(lines: Map<string, Spot[]>, heart: Spot[], hub: Spot, { deepest, most, bare, rings }: Reach & { rings: Ring[] }) {
   const stems = new Map<string, Stem>()
   const core: Stem = { line: heart, lead: [], depth: 0 }
   const gap = apart(first(heart), center(heart))
@@ -97,8 +134,8 @@ function grown(lines: Map<string, Spot[]>, heart: Spot[], hub: Spot, { deepest, 
     if (!best || best.far > gap) break
     const { key, from: parent } = best
     const line = best.back ? [...best.line].reverse() : best.line
-    const lead =
-      parent === core ? (bare ? [] : around(heart, hub, first(line))) : [...parent.lead, ...thinned(parent.line.slice(0, best.at + 1))]
+    const near = bare ? [] : around(heart, hub, first(line), sense(heart, line))
+    const lead = parent === core ? near : along(parent, best.at, rings)
     newest = { line, lead, depth: parent.depth + 1 }
     stems.set(key, newest)
   }
@@ -120,10 +157,17 @@ export function strandsFrom(hub: Spot, cords: Cord[], seen: (cord: Cord) => Spot
   if (!heart) return lines.map((one) => ({ cord: one.cord, ...own(one), lead: [], depth: 0 }))
   const known = new Map<string, Spot[]>()
   for (const { cord, points } of lines) if (!cord.heart && !known.has(stemOf(cord))) known.set(stemOf(cord), points)
-  const stems = grown(known, heart.points, hub, reach)
+  const rings = ringsOf(lines)
+  const stems = grown(known, heart.points, hub, { ...reach, rings })
   return lines.flatMap(({ cord, points }): Strand[] => {
     if (cord.heart) return [{ cord, ...facing(cord, points, hub), lead: [], depth: 0 }]
     const stem = stems.get(stemOf(cord))
-    return stem ? [{ cord, ...facing(cord, points, first(stem.line)), lead: stem.lead, depth: stem.depth }] : []
+    if (!stem) return []
+    const turned = facing(cord, points, first(stem.line))
+    const begin = first(turned.points)
+    // The threads of one bough part before a portrait, so each of them goes round it on its own side.
+    const lead =
+      stem.depth === 1 && !reach.bare ? around(heart.points, hub, begin, sense(heart.points, turned.points)) : [...stem.lead, ...beside(rings, last(stem.lead), begin)]
+    return [{ cord, ...turned, lead, depth: stem.depth }]
   })
 }

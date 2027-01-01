@@ -28,6 +28,8 @@ function leave(story: HTMLElement | null) {
     requestAnimationFrame(step)
   })
 }
+/** How much longer the page waits for the next story. A story that comes later would push the relatives down. */
+const patience = 400
 /** From one person to a relative: whoever is on both pages stays in sight and only changes place. */
 export function useStroll(graph: Graph, here: Node) {
   const [met] = useState(left)
@@ -50,12 +52,14 @@ export function useStroll(graph: Graph, here: Node) {
       if (walking.current) return
       walking.current = true
       // If this fails, the page itself asks again and tells about it.
-      cache.query(recordOf(userId, graph, person)).catch(() => undefined)
+      const read = cache.query(recordOf(userId, graph, person)).catch(() => undefined)
       left = circle(graph, here)
       go(id)
-      void leave(event.currentTarget.closest<HTMLElement>('.story')).then(() =>
-        navigate({ to: '/ui/person/$id', params: { id } }),
-      )
+      const story = event.currentTarget.closest<HTMLElement>('.story')
+      void leave(story)
+        .then(() => Promise.race([read, new Promise((done) => setTimeout(done, patience))]))
+        // Whoever has chosen another page meanwhile stays there.
+        .then(() => (story?.isConnected ? navigate({ to: '/ui/person/$id', params: { id } }) : undefined))
     },
   }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { strandsFrom } from '../src/features/family-ui/chain.ts'
 import { ahead, pass } from '../src/features/family-ui/graft.ts'
 import { flightTime } from '../src/features/family-ui/pace.ts'
 import { trail } from '../src/features/family-ui/trail.ts'
@@ -107,4 +108,29 @@ void test('a thread that holds by its end keeps its end', () => {
   const line = ring('a', 0)
   assert.deepEqual(rest(line, 0.5, true).points.at(-1), line.points.at(-1))
   assert.equal(rest(line, 0.5, true).points.length, 21)
+})
+
+void test('threads that come to a portrait from both sides go round it and never across the face', () => {
+  const half = Math.SQRT1_2 * 100
+  const strand = (key: string, [x, y]: Spot, [ax, ay]: Spot): Cord => ({
+    ...ring(key, 0),
+    points: Array.from({ length: 13 }, (_, i): Spot => [x + ((ax - x) * i) / 12, y + ((ay - y) * i) / 12]),
+  })
+  const far = { ...ring('two@0', 0), points: ring('', 0).points.map(([x, y]): Spot => [x + 600, y]) }
+  const cords = [
+    ring('one@0', 0, { heart: true }),
+    far,
+    strand('pair|0', [half, -half], [600 - half, -half]),
+    strand('pair|1', [half, half], [600 - half, half]),
+    // The next bough leaves the second portrait above and below it.
+    strand('next|0', [600, -100], [1000, -400]),
+    strand('next|1', [600, 100], [1000, 400]),
+  ]
+  const strands = strandsFrom([-100, 0], cords, ({ points }) => points, { deepest: 3, most: 60 })
+  assert.deepEqual(strands.map(({ cord }) => cord.key), ['one@0', 'pair|0', 'pair|1', 'next|0', 'next|1'])
+  for (const { lead, points } of strands)
+    [...lead, ...points].forEach(([x, y], i, way) => {
+      const [a, b] = way[i - 1] ?? [x, y]
+      for (const middle of [0, 600]) assert.ok(Math.hypot((x + a) / 2 - middle, (y + b) / 2) > 69, `${String(x)},${String(y)}`)
+    })
 })

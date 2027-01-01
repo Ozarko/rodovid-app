@@ -1,4 +1,4 @@
-import { framed } from './trellis'
+import { framed, seatOf } from './trellis'
 import { cord, type Spot } from './twine'
 import { fixed, page, type Cord } from './yarn'
 import { undyed } from './threads'
@@ -54,7 +54,7 @@ function headings(root: ParentNode) {
 }
 /** Where the trunk starts: at the portrait, or at the thread under the menu. */
 function rootOf(root: ParentNode, x: number): Spot[] {
-  const face = root.querySelector('main .identity .face')?.getBoundingClientRect()
+  const face = seatOf(root)?.getBoundingClientRect()
   if (!face?.width) return [[x, menuEdge() + 1]]
   const top = face.top + scrollY + face.height / 2
   const turn = Array.from({ length: 9 }, (_, i): Spot => {
@@ -66,10 +66,10 @@ function rootOf(root: ParentNode, x: number): Spot[] {
 /** A trunk runs beside the text, and a branch leaves it under every heading. */
 function limbs(root: ParentNode, colors: string[]): Cord[] {
   const frame = root.querySelector('main [data-frame]')
-  if (frame) return [...framed(frame, colors), ...ring(root.querySelector('main .identity .face'), scrollY, colors)]
+  if (frame) return [...framed(frame, colors), ...ring(seatOf(root), scrollY, colors)]
   const heads = headings(root)
   if (!heads.length) return []
-  const face = root.querySelector('main .identity .face')
+  const face = seatOf(root)
   const left = Math.min(...[...heads, ...(face ? [face] : [])].map((el) => el.getBoundingClientRect().left))
   const x = left > 60 ? left - 34 : Math.max(6, left - 10)
   const branches = heads

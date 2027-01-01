@@ -67,6 +67,8 @@ function garland([left, right]: [number, number], y: number, at: number, colors:
     })
   })
 }
+/** Where the portrait of a story stands. The face itself may still be on its way there, and its ring must not be tied to the air. */
+export const seatOf = (root: ParentNode) => root.querySelector('.identity .shot')
 /** The story of one person hangs between two trunks, and every chapter is parted by threads that join them. */
 export function framed(frame: Element, colors: string[]): Cord[] {
   const box = frame.getBoundingClientRect()
@@ -74,7 +76,7 @@ export function framed(frame: Element, colors: string[]): Cord[] {
   const top = (document.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0) - 2
   const bottom = box.bottom + down
   const strands = [...colors, undyed]
-  const face = frame.querySelector('.identity .face')?.getBoundingClientRect()
+  const face = seatOf(frame)?.getBoundingClientRect()
   const breaks = [...frame.querySelectorAll('[data-divide]')].map((part) => part.getBoundingClientRect().top + down)
   // The portrait hangs on the left trunk, and the first garland reaches over to the right one.
   const sides = [

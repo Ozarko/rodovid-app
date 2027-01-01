@@ -38,16 +38,21 @@ function trailed(out: Spot[], into: Spot[]): Spot[] {
   }
   return bezier([from, on(from, out.at(-4)), on(to, into[3]), to], links - 1)
 }
-/** A thread that is pulled rounds its corners. Its two ends stay where they are. */
-function rounded(points: Spot[], passes: number) {
-  let line = points
-  for (let pass = 0; pass < passes; pass++) {
-    line = line.map(([x, y], i, all): Spot => {
-      const [before, after] = [all[i - 1], all[i + 1]]
-      return before && after ? [(before[0] + 2 * x + after[0]) / 4, (before[1] + 2 * y + after[1]) / 4] : [x, y]
+/** A thread that is pulled rounds its corners, the wider the more points it takes together. Its two ends stay where they are. */
+function rounded(points: Spot[], wide: number) {
+  const mean = (line: Spot[]) => {
+    const sums: Spot[] = [[0, 0]]
+    for (const [x, y] of line) {
+      const [a, b] = sums.at(-1) ?? [0, 0]
+      sums.push([a + x, b + y])
+    }
+    return line.map((spot, i): Spot => {
+      const side = Math.min(wide, i, line.length - 1 - i)
+      const [from, to] = [sums[i - side] ?? spot, sums[i + side + 1] ?? spot]
+      return [(to[0] - from[0]) / (2 * side + 1), (to[1] - from[1]) / (2 * side + 1)]
     })
   }
-  return line
+  return mean(mean(points))
 }
 /** How far along the thread every point is, from 0 to 1. A page is long, and what lies below the screen takes little time. */
 function lengths(points: Spot[], screen?: Room['trailing']) {
@@ -67,7 +72,7 @@ function way(old: Strand, next: Strand, room: Room, name: string): Braid {
   const across = room.trailing ? trailed(out, into) : bend(ends, room, chance(name))
   const free = [...out, ...across.slice(1, -1)]
   const loose = [...free, ...into]
-  const tight = [...rounded(free, room.trailing ? 2 : 16), ...into]
+  const tight = [...rounded(free, room.trailing ? 1 : 8), ...into]
   const arc = lengths(loose.map(([x, y], i) => [(x + (tight[i]?.[0] ?? x)) / 2, (y + (tight[i]?.[1] ?? y)) / 2]), room.trailing)
   const here = loose.length - next.points.length
   return {

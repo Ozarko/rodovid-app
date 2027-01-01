@@ -157,7 +157,7 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
   const { data: record, isError } = useRecord(graph, person)
   const page = useMemo(() => record && { graph, person, record }, [graph, person, record])
   return (
-    <article className="story" data-frame>
+    <article className="story" data-frame data-ready={!!page || isError || undefined}>
       <Smooth />
       <Return />
       <PageContext value={page ?? null}>

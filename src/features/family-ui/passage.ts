@@ -78,10 +78,10 @@ export class Passage {
   private lone = (goal: Lens) => this.passing && Math.min(this.begin.ink, goal.ink) < 0.01
   eye = (goal: Lens, far: Eye, f: number) =>
     this.lone(goal) ? (f < 0.5 ? this.before : far) : between(this.before, far, f)
-  /** The nest comes last and goes first. The swallow itself is handed over to the family. */
+  /** The nest comes last, when its bough is already there, and goes first. The swallow itself is handed over to the family. */
   nest(f: number, canopy: boolean) {
     if (!canopy) return 1 - f * 5
-    return this.reshaping ? Math.max(0, f * 2.5 - 1.5) : 1
+    return this.reshaping ? Math.max(0, f * 16 - 15) : 1
   }
   /** The first tree draws itself only while it stands. In flight its own strands do it. */
   ink(goal: Lens, f: number, landing: boolean) {
