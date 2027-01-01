@@ -9,6 +9,7 @@ import { Contacts } from './Contacts'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
 import { Companion } from './Courier'
+import { FamilyTold } from './FamilyTold'
 import { Field } from './Field'
 import type { Graph, Node } from './graph'
 import { Kin } from './Kin'
@@ -24,6 +25,7 @@ import { Return } from './Return'
 import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
 import { Smooth } from './Smooth'
+import { toldIn } from './told'
 import './story.css'
 import { Portrait } from './Tree'
 import { EditButton, Waiting } from './Waiting'
@@ -77,7 +79,8 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
 type Section = ReturnType<typeof useSection>
 function About({ section }: { section: Section }) {
   const { person, record } = usePage()
-  const { proof, text } = standing(record.notes)
+  const { proof, text: notes } = standing(record.notes)
+  const { text, tales, talks } = toldIn(notes)
   if (section.open) return <AboutForm close={section.close} />
   return (
     <>
@@ -91,6 +94,7 @@ function About({ section }: { section: Section }) {
           )}
         </div>
       )}
+      <FamilyTold tales={tales} talks={talks} />
       <Waiting
         of={({ proposal, person_id }) =>
           person_id === person.id &&

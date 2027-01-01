@@ -34,6 +34,12 @@ export function clean(text: string | null | undefined) {
 
 const named: Record<string, string> = { TYPE: 'title', ADDR: 'address', CAUS: 'cause', AGE: 'age', QUAY: 'weight' }
 const apart = new Set(['DATE', 'PLAC', 'NOTE', 'SOUR', 'OBJE', 'PAGE', 'CONC', 'CONT'])
+/** What is written under a place, such as where it lies on a map. */
+function spotOf(node: JsonNode | null): Told {
+  const place = node?.children.find(({ tag }) => tag === 'PLAC')
+  const spot = clean(place?.children.map((child) => wordsOf(child)).join(' '))
+  return spot === null ? {} : { spot }
+}
 /** What is written in a record besides the parts that have their own columns. */
 function rest(node: JsonNode | null): Told {
   const is: Told = {}
@@ -59,6 +65,7 @@ const factOf = ({ id, kind, date_text, place, notes, gedcom_subtree }: EventRow,
     place: clean(place),
     note: clean(notes),
     value: clean((gedcom_subtree as JsonNode | null)?.value),
+    ...spotOf(gedcom_subtree),
     ...rest(gedcom_subtree),
   },
   sources,

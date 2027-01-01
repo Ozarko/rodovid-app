@@ -55,6 +55,6 @@ export function useLife() {
   const { lives, links } = useLives()
   return (id: string) => {
     const life = lives?.get(id)
-    return { years: life?.years, past: life?.past, photo: links?.get(smallCopy(life?.photo ?? '')) }
+    return { years: life?.years, past: life?.past, born: life?.born, photo: links?.get(smallCopy(life?.photo ?? '')) }
   }
 }

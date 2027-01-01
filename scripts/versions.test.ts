@@ -131,3 +131,10 @@ void test('an unsure year does not hide a double, and a second flaw is told besi
   assert.equal(newFlaws(book(...person('A', ...late)), book(...person('A', ...late, '1 OCCU швець', '2 DATE 1861'))).length, 1)
   assert.equal(spanOf('TO 1900')?.from, -Infinity)
 })
+void test('a place that gets its spot on a map is a change, and nothing else of it is', () => {
+  const birth = ['1 BIRT', '2 DATE 1900', '2 PLAC с. Село']
+  const spot = ['3 MAP', '4 LATI N49.1', '4 LONG E24.7', '3 NOTE Координати приблизні']
+  const [change, ...others] = between(book(...person('A', ...birth)), book(...person('A', ...birth, ...spot)))
+  assert.deepEqual(others, [])
+  assert.deepEqual(change?.fields, [{ name: 'spot', was: null, now: 'N49.1 E24.7 Координати приблизні' }])
+})

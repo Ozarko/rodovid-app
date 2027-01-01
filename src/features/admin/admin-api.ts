@@ -49,6 +49,7 @@ const refusals: Record<string, string> = {
   person_already_bound: 'Ця людина вже читає архів.',
   person_has_outstanding_invitation: 'Ця людина вже має запрошення. Відкличте його й спробуйте ще раз.',
   mail_not_ready: 'Пошту сайту ще не налаштовано, тому лист не пішов.',
+  letter_not_sent: 'Пошта сайту не прийняла лист, і запрошення вже відкликано. Якщо це повториться, перевірте адресу й пароль скриньки в налаштуваннях пошти Supabase.',
   mail_limit: 'За цю годину надіслано забагато листів. Спробуйте за годину.',
 }
 const refusal = z.object({ error: z.string() })

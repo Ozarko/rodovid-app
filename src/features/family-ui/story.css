@@ -127,6 +127,73 @@
     font-weight: 600;
   }
 }
+/* What the family tells stays apart from what the documents say. Word for word it opens on request. */
+.folio .memory .told {
+  max-width: 62ch;
+  margin-top: 26px;
+  font-size: 19px;
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .basis {
+    margin: 2px 0 12px;
+    font-size: 15px;
+    color: var(--quiet);
+  }
+  > p:not(.basis) {
+    margin: 0 0 12px;
+  }
+  details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    font-size: 17px;
+    color: var(--copper);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--copper);
+      outline-offset: 4px;
+    }
+  }
+  figure {
+    margin: 0;
+    padding: 14px 0 16px;
+    border-top: 1px solid var(--line);
+  }
+  blockquote {
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    font-size: 19px;
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--forest);
+    overflow-wrap: anywhere;
+    small {
+      display: block;
+      font-size: 15px;
+      color: var(--quiet);
+    }
+  }
+  figcaption {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--quiet);
+  }
+}
 /* Year and event. The eye runs down the years. */
 .folio .memory .passage {
   display: grid;

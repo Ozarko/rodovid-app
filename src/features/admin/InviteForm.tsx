@@ -5,6 +5,7 @@ import { Face } from '../family-ui/Face'
 import { Finder } from '../family-ui/Finder'
 import type { Graph, Node } from '../family-ui/graph'
 import { Hem } from '../family-ui/Hem'
+import { hasPassed } from '../family-ui/life'
 import { useLife } from '../family-ui/lives'
 import { useSection } from '../family-ui/page'
 import { Failed } from '../outage/Failed'
@@ -41,7 +42,7 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
     return (
       <Finder
         graph={graph}
-        people={[...graph.values()].filter((one) => !taken.has(one.id) && !life(one.id).past)}
+        people={[...graph.values()].filter((one) => !taken.has(one.id) && !hasPassed(one.id, (id) => graph.get(id)?.children ?? [], life))}
         close={search.close}
         pick={(found) => {
           choose(found)

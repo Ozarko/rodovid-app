@@ -193,7 +193,7 @@ void test('a face is a portrait, never a scanned paper', () => {
   assert.equal(photoOf([file('0', 'Метричний запис', 'a/0.png'), group]), 'a/1.webp')
   assert.equal(photoOf([file('3', 'Портрет', 'a/3.pdf'), file('4', null, null)]), undefined)
   const lives = livesOf([{ person_id: 'p', kind: 'BIRT', date_text: '1901' }], [group])
-  assert.deepEqual(lives.get('p'), { years: 'нар. 1901', photo: 'a/1.webp' })
+  assert.deepEqual(lives.get('p'), { years: 'нар. 1901', born: 1901, photo: 'a/1.webp', past: true })
 })
 
 /** How the cords are seen when nothing is zoomed or scrolled. */
