@@ -21,6 +21,11 @@ function wordsOf(text: string, bound: boolean) {
   if (day) return `${String(Number(day))} ${ofMonth[month] ?? ''} ${year}`
   return `${(bound ? ofMonth : months)[month] ?? ''} ${year}`
 }
+function stretchOf(text: string) {
+  const [, start, from, to] = /^(BET|FROM)\s+(.*?)\s+(?:AND|TO)\s+(.*)$/.exec(text) ?? []
+  if (!from || !to) return undefined
+  return start === 'BET' ? `між ${wordsOf(from, false)} і ${wordsOf(to, false)}` : `від ${wordsOf(from, true)} до ${wordsOf(to, true)}`
+}
 /** A GEDCOM date in plain words: "BEF 3 FEB 1890" is "до 3 лютого 1890". */
 export function dateInWords(date: string | null) {
   const text = (date ?? '')
@@ -28,8 +33,8 @@ export function dateInWords(date: string | null) {
     .toUpperCase()
     .trim()
   if (!point.test(text)) return undefined
-  const [, from, to] = /^BET\s+(.*?)\s+AND\s+(.*)$/.exec(text) ?? []
-  if (from && to) return `між ${wordsOf(from, false)} і ${wordsOf(to, false)}`
+  const two = stretchOf(text)
+  if (two) return two
   const doubt = doubts[/^[A-Z]+/.exec(text)?.[0] ?? '']
   return (doubt ?? '') + wordsOf(text, !!doubt)
 }
@@ -57,6 +62,10 @@ function pointFrom(text: string) {
   if (!code || (day && !valid(Number(day), month, Number(year)))) return undefined
   return [day && String(Number(day)), code, year].filter(Boolean).join(' ')
 }
+const stretches: [RegExp, string, string][] = [
+  [/^між (.+) (?:і|й|та) (.+)$/, 'BET', 'AND'],
+  [/^від (.+?)(?: року)? до (.+)$/, 'FROM', 'TO'],
+]
 /** The way back: "близько 1890" or "22.08.1993" as a GEDCOM date. Undefined when the words are not understood. */
 export function dateFrom(words: string): string | undefined {
   const text = words
@@ -64,10 +73,11 @@ export function dateFrom(words: string): string | undefined {
     .replace(/\s*(року|році|рік|р\.)$/, '')
     .replace(/\s+/g, ' ')
     .trim()
-  const [, from, to] = /^між (.+) (?:і|й|та) (.+)$/.exec(text) ?? []
-  if (from && to) {
+  for (const [both, start, middle] of stretches) {
+    const [, from, to] = both.exec(text) ?? []
+    if (!from || !to) continue
     const ends = [pointFrom(from), pointFrom(to)]
-    return ends[0] && ends[1] ? `BET ${ends[0]} AND ${ends[1]}` : undefined
+    return ends[0] && ends[1] ? `${start} ${ends[0]} ${middle} ${ends[1]}` : undefined
   }
   const [said, code] = spoken.find(([start]) => start.test(text)) ?? [/^/, '']
   const point = pointFrom(text.replace(said, ''))

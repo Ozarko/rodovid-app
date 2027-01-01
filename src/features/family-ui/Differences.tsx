@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { getBrowserClient } from '../auth/browser-client'
+import { Unread } from '../outage/Failed'
 import { count } from './books'
 import { useGraph } from './data'
 import { differencesOf, toldOf, type Differing } from './discord'
-import { hiddenRecords } from './extras'
+import type { Hidden } from './extras'
 import { pages, type Graph, type Node } from './graph'
 import { useMember } from './member'
 import { partnerIn } from './record'
+import { hiddenOf } from './shared-reads'
 import './requests.css'
 
 interface Told {
@@ -15,7 +17,7 @@ interface Told {
   words: string
 }
 /** The records that stand by births, weddings and deaths, with the events they stand by. */
-async function recordsOf(signal: AbortSignal) {
+async function recordsOf(away: Promise<Hidden>, signal: AbortSignal) {
   const db = getBrowserClient()
   const [events, rows, hidden] = await Promise.all([
     pages((a, b) =>
@@ -34,7 +36,7 @@ async function recordsOf(signal: AbortSignal) {
         .range(a, b)
         .abortSignal(signal),
     ),
-    hiddenRecords(signal),
+    away,
   ])
   return { events: events.filter(({ id }) => !hidden.event.has(id)), rows }
 }
@@ -97,14 +99,15 @@ function List({ told }: { told: Told[] }) {
 /** Where the records and the tree part. Nothing is corrected here, and nobody is said to be right. */
 export function Differences() {
   const { userId } = useMember()
-  const graph = useGraph().data
+  const { data: graph, dataUpdatedAt } = useGraph()
   const { data, isError } = useQuery({
-    queryKey: ['differences', userId, graph],
+    // A map cannot be part of a key, so the tree is told apart by when it was read.
+    queryKey: ['differences', userId, dataUpdatedAt],
     enabled: !!graph,
     retry: false,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       if (!graph) return { ages: [], notes: [] }
-      const records = await recordsOf(signal)
+      const records = await recordsOf(client.query(hiddenOf(userId)), signal)
       const [ages, notes] = await Promise.all([
         ofTheDeparted(agesApart(graph, records), signal),
         ofTheDeparted(remarks(graph, records), signal),
@@ -112,8 +115,7 @@ export function Differences() {
       return { ages, notes }
     },
   })
-  if (isError) return <p role="alert">Не вдалося звірити записи з деревом. Спробуйте пізніше.</p>
-  if (!data) return <p role="status">Звіряю записи з деревом…</p>
+  if (!data) return <Unread failed={isError}>Звіряю записи з деревом…</Unread>
   const { ages, notes } = data
   return (
     <section className="apart" data-divide>

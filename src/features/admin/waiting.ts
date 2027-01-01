@@ -1,5 +1,6 @@
 import { count } from '../family-ui/books.ts'
 import type { FamilyInvite } from './admin-api'
+import { endsSoon, lasting } from './growth.ts'
 import { isNoticed, isTight, spaceInWords, type Space } from './limits.ts'
 
 export interface Errand {
@@ -13,7 +14,9 @@ export interface Known {
   pending?: { created_at: string }[] | undefined
   invites?: FamilyInvite[] | undefined
   members?: { user_id: string; person_id: string | null }[] | undefined
-  spaces?: Space[] | undefined
+  spaces?: (Space & { left?: number | undefined })[] | undefined
+  /** The database takes nothing new. */
+  readOnly?: boolean | undefined
   nameOf: (person: string) => string
 }
 
@@ -64,12 +67,16 @@ function nameless({ members = [] }: Known): Errand[] {
   const words = count(n, ['акаунт не має', 'акаунти не мають', 'акаунтів не мають'])
   return n ? [{ key: 'nameless', text: `${words} людини в дереві`, to: '/ui/admin/people' }] : []
 }
-const room = (spaces: Space[]): Errand[] =>
-  spaces.map((space) => ({
-    key: space.key,
-    text: `${isTight(space) ? 'Місця лишилося мало. ' : ''}${spaceInWords(space)}`,
-    to: '/ui/admin/storage',
-  }))
+function room(spaces: Known['spaces'] = []): Errand[] {
+  return spaces.map((space) => {
+    const over = space.used >= space.limit
+    const before = over ? 'Межу перевищено. ' : isTight(space) ? 'Місця лишилося мало. ' : ''
+    const after = endsSoon(space) ? `, вистачить приблизно на ${lasting(space.left ?? 0)}` : ''
+    return { key: space.key, text: `${before}${spaceInWords(space)}${after}`, to: '/ui/admin/storage' }
+  })
+}
+const closed = (readOnly: boolean | undefined): Errand[] =>
+  readOnly ? [{ key: 'readonly', text: 'База працює лише для читання: зберегти нічого не вийде', to: '/ui/admin/storage' }] : []
 
 /** What waits for the administrator, the most urgent first. */
 export function waiting(known: Known): Errand[] {
@@ -77,12 +84,13 @@ export function waiting(known: Known): Errand[] {
   const letters = invitations(known)
   const begins = (word: string) => letters.filter(({ text }) => text.startsWith(word))
   return [
+    ...closed(known.readOnly),
     ...room(spaces.filter(isTight)),
     ...begins('Лист'),
     ...proposals(known),
     ...begins('Запрошення спливає'),
     ...begins('Запрошення минуло'),
-    ...room(spaces.filter((one) => isNoticed(one) && !isTight(one))),
+    ...room(spaces.filter((one) => (isNoticed(one) || endsSoon(one)) && !isTight(one))),
     ...nameless(known),
   ]
 }

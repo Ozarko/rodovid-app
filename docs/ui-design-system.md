@@ -16,7 +16,7 @@ TanStack Start generates `src/routeTree.gen.ts` from `src/routes`. Each new rout
 | /ui/admin/proposals | Proposals that wait, decided ones, the table for export |
 | /ui/admin/people | Readers, former readers, invitations |
 | /ui/admin/records | Where records and the tree part, and what was put away |
-| /ui/admin/storage | Room that is taken against the limits of the free plan (`limits.ts`), accounts, and what only Supabase can tell |
+| /ui/admin/storage | Whether the archive fits the free plan, in one sentence (`growth.ts`), the room that is taken and how fast it fills, what only Supabase can tell, and what happens beyond a limit |
 
 To try moderation, add a fictional correction in the account screen, follow the admin link, approve it and open versions. Approval records the proposal without rewriting the genealogy. For invitations choose a person, create an invitation and follow its verification link. The demo code is public and has no security meaning. Leaving the UI parent or reloading clears session changes.
 
@@ -42,6 +42,15 @@ For integration introduce an authorized route loader and inject its validated fa
 - An opened section grows to its height (`useSection`), and the page threads follow in the same frame (`Flow.follow`).
 - Every portrait in the tree has one size (`radius` in `layout.ts`).
 - Deleting hides a record (`hidden_records`); an administrator can bring it back.
+
+## When the archive does not answer
+
+- `outage/trouble.ts` is the only place that decides what happened, from a status, a code or a thrown error. What it does not know is `unknown`; nothing is guessed. Its words are in `words.ts`.
+- `listening` (`watch.ts`) hears every answer on its way to the Supabase client. It also turns a 402, 540 or 544 on the way to sign-in into a 503, because otherwise the client would sign everybody out.
+- Nothing read yet: `Outage` takes the place of the page. Something read already: it stays, and `Line` says it at the bottom. Both keep trying with growing pauses and go on by themselves.
+- Beside a form: `Failed` and `Sending`. What was written stays in the form. Beside one part of a page: `Unread`.
+- A missing page is `Gone`, an error in the code or a part of an older version is `Broken`.
+- The reason and the way to Supabase are shown to an administrator, and to somebody unknown only as "if you keep the archive". A known relative does not see them.
 
 ## Graph and motion
 

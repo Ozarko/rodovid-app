@@ -4,6 +4,7 @@ import { Act } from '../family-ui/Act'
 import { count } from '../family-ui/books'
 import type { Graph } from '../family-ui/graph'
 import { useSection } from '../family-ui/page'
+import { Failed } from '../outage/Failed'
 import { Changes, type Done } from './Changes'
 import { restoreMember, type Former, type Reader } from './members'
 import { Row } from './Row'
@@ -96,7 +97,7 @@ function Gone({ graph, former, done }: { graph: Graph; former: Former; done: Don
     <Row graph={graph} id={former.person_id} name={former.email ?? nobody}>
       <p className="fine">{`Доступ забрано ${onDate(former.left_at, new Date())}`}</p>
       <Act sign="add" className="quiet" disabled={restore.isPending} onClick={() => { restore.mutate() }}>Повернути доступ</Act>
-      {restore.isError && <p role="alert">Не вдалося повернути доступ. Спробуйте ще раз.</p>}
+      {restore.isError && <Failed>Не вдалося повернути доступ. Спробуйте ще раз.</Failed>}
     </Row>
   )
 }

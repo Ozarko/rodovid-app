@@ -17,6 +17,8 @@ import { useLife } from './lives'
 import { TreeSelection } from './member'
 import { Notice } from './Notice'
 import { PageContext, usePage, useSection } from './page'
+import { Unread } from '../outage/Failed'
+import { Awaited } from '../outage/Outage'
 import { useRecord } from './record'
 import { Return } from './Return'
 import { SectionForm } from './SectionForm'
@@ -34,8 +36,7 @@ export function Profile() {
   useLayoutEffect(() => {
     if (graph.data?.has(id)) select?.(id)
   }, [graph.data, id, select])
-  if (graph.isError) return <Notice title="Дерево не відкрилося">Оновіть сторінку або спробуйте трохи пізніше.</Notice>
-  if (!graph.data) return <p role="status">Завантаження…</p>
+  if (!graph.data) return <Awaited failed={graph.isError}>Завантаження…</Awaited>
   const person = graph.data.get(id)
   if (!person) return <Notice title="Такої людини немає">Можливо, її сторінку прибрали або посилання неповне.</Notice>
   return <Story key={id} graph={graph.data} person={person} years={life(id).years} />
@@ -159,8 +160,7 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
         <Identity person={person} years={years} ready={!!page} />
         <Answers person={person.id} />
         <Kin graph={graph} person={person} />
-        {isError && <p role="alert">Не вдалося прочитати сторінку. Оновіть її або спробуйте пізніше.</p>}
-        {!isError && !page && <p role="status">Завантаження…</p>}
+        {!page && <Unread failed={isError} />}
         {page && <Addresses />}
         {page && <Chronicle />}
       </PageContext>

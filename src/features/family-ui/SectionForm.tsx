@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Failed, Sending } from '../outage/Failed'
 import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
@@ -126,8 +127,8 @@ export function SectionForm({ label, children, after, read, bare, close, proven,
       <div className="foot">
         <Buttons {...{ removing, remove, removal, close }} busy={send.isPending} />
         {idle && <p role="status">{idle}</p>}
-        {send.isPending && <p role="status">Надсилаю…</p>}
-        {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
+        {send.isPending && <Sending />}
+        {send.isError && <Failed kept>Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</Failed>}
       </div>
       <Afterwards />
     </form>

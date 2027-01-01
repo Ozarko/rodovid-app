@@ -5,6 +5,7 @@ import { useDwelling } from './dwellers'
 import type { Deed, Dwelling } from './dwelling'
 import type { Graph } from './graph'
 import { Proofs, type Citation } from './Moment'
+import { Awaited } from '../outage/Outage'
 import { Notice } from './Notice'
 import { Return } from './Return'
 import { Smooth } from './Smooth'
@@ -16,8 +17,7 @@ type Told = Deed<Citation>
 export function House() {
   const { village, number } = useParams({ from: '/ui/house/$village/$number' })
   const { graph, dwelling, failed } = useDwelling(village, number)
-  if (failed) return <Notice title="Сторінка не відкрилася">Оновіть її або спробуйте трохи пізніше.</Notice>
-  if (!graph || !dwelling) return <p role="status">Завантаження…</p>
+  if (!graph || !dwelling) return <Awaited failed={failed}>Завантаження…</Awaited>
   if (!dwelling.sure.length && !dwelling.unsure.length)
     return <Notice title="Такої хати немає">У прочитаних записах цього села її номера не знайшлося.</Notice>
   return <Dwelt key={`${village} ${number}`} {...{ graph, dwelling, village, number }} />

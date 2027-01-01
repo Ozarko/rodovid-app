@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBrowserClient } from '../auth/browser-client'
-import { hiddenRecords } from './extras'
 import { graphOf, pages } from './graph'
 import { useMember } from './member'
+import { hiddenOf } from './shared-reads'
 
 export function useGraph() {
   const { userId } = useMember()
   return useQuery({
     queryKey: ['graph', userId],
     retry: false,
-    staleTime: 60000,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       const db = getBrowserClient()
       const [people, links, hidden] = await Promise.all([
         pages((a, b) => db.from('people').select('id,display_name,sex').order('id').range(a, b).abortSignal(signal)),
@@ -24,7 +23,7 @@ export function useGraph() {
             .range(a, b)
             .abortSignal(signal),
         ),
-        hiddenRecords(signal),
+        client.query(hiddenOf(userId)),
       ])
       return graphOf(
         people.filter(({ id }) => !hidden.person.has(id)),

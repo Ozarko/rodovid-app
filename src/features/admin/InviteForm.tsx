@@ -7,6 +7,7 @@ import type { Graph, Node } from '../family-ui/graph'
 import { Hem } from '../family-ui/Hem'
 import { useLife } from '../family-ui/lives'
 import { useSection } from '../family-ui/page'
+import { Failed } from '../outage/Failed'
 import { createInvite } from './admin-api'
 import { MailForm } from './mail-form'
 
@@ -73,7 +74,7 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
           {invite.isPending ? 'Готую посилання…' : 'Передайте посилання самі'}
         </button>
       </p>
-      {invite.isError && <p role="alert">Не вдалося створити запрошення. Спробуйте ще раз.</p>}
+      {invite.isError && <Failed>Не вдалося створити запрошення. Спробуйте ще раз.</Failed>}
     </Guest>
   )
 }

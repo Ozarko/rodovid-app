@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useDeferredValue, useMemo, useState } from 'react'
+import { Awaited } from '../outage/Outage'
 import { count, library, search, type Library } from './books'
 import { useGraph } from './data'
 import { useMember } from './member'
@@ -98,8 +99,7 @@ export function Archive() {
   const [term, set] = useState('')
   const sought = useDeferredValue(term.trim())
   const found = useMemo(() => groups && search(groups, sought), [groups, sought])
-  if (failed) return <p role="alert">Не вдалося прочитати архів. Оновіть сторінку або спробуйте пізніше.</p>
-  if (!found) return <p role="status">Завантаження…</p>
+  if (!found) return <Awaited failed={failed}>Завантаження…</Awaited>
   const books = found.flatMap((group) => group.books)
   const total = books.reduce((sum, book) => sum + book.entries.length, 0)
   return (

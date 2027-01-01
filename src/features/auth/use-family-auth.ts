@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { keepFor } from '../family-ui/keeping'
 import { arrival } from './arrival'
 import { getBrowserClient } from './browser-client'
 
@@ -41,6 +42,22 @@ async function getMembership(userId: string | undefined, signal: AbortSignal) {
  */
 let last: Session | null | undefined
 
+/** Whoever leaves by themselves needs no word about it. */
+export const parting = { asked: false }
+/** The browser still keeps a session, even when it could not be renewed. */
+export const remembered = () =>
+  typeof window !== 'undefined' && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))
+/** Asked before the client starts, because it puts away what is spent. */
+const kept = remembered()
+let over = false
+function ends(event: string, next: Session | null) {
+  // What the browser kept matters only at the first answer. Later pages ask again, also after somebody has left.
+  const held = event === 'INITIAL_SESSION' ? kept && last === undefined : !!last
+  if (next) over = false
+  else if (held) over = !parting.asked
+  return over
+}
+
 export function useFamilyAuth(checkMembership = true) {
   const cache = useQueryClient()
   const [ready, setReady] = useState(last !== undefined)
@@ -48,6 +65,7 @@ export function useFamilyAuth(checkMembership = true) {
   const [passwordSetup, setPasswordSetup] = useState(arrival.fresh)
   const [failed, setFailed] = useState(false)
   const [invalidPasswordLink, setInvalidPasswordLink] = useState(false)
+  const [lapsed, setLapsed] = useState(over)
 
   useEffect(() => {
     try {
@@ -59,6 +77,8 @@ export function useFamilyAuth(checkMembership = true) {
         data: { subscription },
       } = getBrowserClient().auth.onAuthStateChange((event, nextSession) => {
         if (!nextSession || last?.user.id !== nextSession.user.id) cache.clear()
+        setLapsed(ends(event, nextSession))
+        keepFor(nextSession)
         last = nextSession
         setSession(nextSession)
         if (event === 'PASSWORD_RECOVERY') setPasswordSetup(true)
@@ -87,11 +107,12 @@ export function useFamilyAuth(checkMembership = true) {
     queryFn: ({ signal }) => getMembership(userId, signal),
     retry: false,
     refetchOnWindowFocus: true,
+    staleTime: 0,
     // Access is checked again on every page, but the page does not wait for the same answer.
     gcTime: 60_000,
   })
 
-  return { ready, session: validSession, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership }
+  return { ready, session: validSession, failed, invalidPasswordLink, lapsed: lapsed || session !== validSession, passwordSetup, setPasswordSetup, membership }
 }
 
 function useValidSession(session: Session | null) {
@@ -103,6 +124,7 @@ function useValidSession(session: Session | null) {
       () => {
         setExpired(session)
         cache.clear()
+        keepFor(null)
       },
       Math.max(0, session.expires_at * 1000 - Date.now()),
     )

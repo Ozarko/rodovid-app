@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import type { Photograph } from './chapters'
+import { Check } from './Check'
 import { Decision } from './Decision'
 import type { Extras } from './extras'
 import { Gallery } from './Gallery'
@@ -77,7 +78,12 @@ export function One({ request, told: { names, person, author, photos }, done }: 
       {!waits && <Verdict status={request.status} kind={proposal.kind} />}
       <Lines request={request} proposal={proposal} names={names} />
       {pictures.length > 0 && <Gallery name={person.name} photos={pictures} />}
-      {waits && <Decision request={request} own={own} done={done} />}
+      {waits && (
+        <>
+          <Check person={request.person_id} proposal={proposal} />
+          <Decision request={request} own={own} done={done} />
+        </>
+      )}
     </section>
   )
 }

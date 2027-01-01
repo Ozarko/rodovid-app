@@ -6,6 +6,7 @@ import { useMember } from './member'
 import { papersAmong } from './papers'
 import type { Changes } from './proposal'
 import type { Sent } from './send'
+import { refresh } from './shared-reads'
 
 /** What documents of the living the archive takes. None, until it has learned to. */
 export function usePapers() {
@@ -97,6 +98,7 @@ export function useReach() {
       if (error) throw new Error('Submission failed')
       return 'sent'
     },
-    onSuccess: () => cache.invalidateQueries(),
+    // A refusal may mean that the contact has changed since it was read.
+    onSettled: () => refresh(cache),
   })
 }

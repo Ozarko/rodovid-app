@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState, type RefObject } from 'react'
+import { Failed } from '../outage/Failed'
 import { Act } from './Act'
 import { reason, useDecision } from './Decision'
 import { useNames } from './known'
@@ -95,7 +96,7 @@ function Item({ one, say }: { one: Pending; say: (what: string) => void }) {
           </Act>
         )}
       </div>
-      {back.isError && <p role="alert">Не вдалося відкликати. Можливо, зміну вже перевірили.</p>}
+      {back.isError && <Failed>Не вдалося відкликати. Можливо, зміну вже перевірили.</Failed>}
     </li>
   )
 }
@@ -116,7 +117,7 @@ function Verdict({ one, say }: { one: Pending; say: (what: string) => void }) {
         Схвалити
       </Act>
       {!one.mine && <Link to="/ui/admin/proposals">Відхилити з відповіддю</Link>}
-      {decision.isError && <p role="alert">{reason(decision.error, true)}</p>}
+      {decision.isError && <Failed>{reason(decision.error, true)}</Failed>}
     </>
   )
 }

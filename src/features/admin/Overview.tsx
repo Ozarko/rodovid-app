@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useGraph } from '../family-ui/data'
 import { usePending } from '../family-ui/send'
-import { spacesOf } from './limits'
+import { roomsOf } from './growth'
 import { useInvites, useOverview, useReaders } from './members'
 import { waiting } from './waiting'
 import './admin.css'
@@ -21,7 +21,8 @@ function useErrands() {
       // Without the readers it is not known who has already come, and without the tree nobody has a name.
       invites: readers.isPending || graph.isPending ? undefined : invites.data,
       members: readers.data,
-      spaces: overview.data ? spacesOf(overview.data) : undefined,
+      spaces: overview.data ? roomsOf(overview.data, new Date()) : undefined,
+      readOnly: overview.data?.read_only,
       nameOf: (person) => graph.data?.get(person)?.display_name ?? 'людина не в дереві',
     }),
     lost: Object.entries(asked).flatMap(([what, { isError }]) => (isError ? [what] : [])),

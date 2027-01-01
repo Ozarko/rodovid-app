@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Act } from '../family-ui/Act'
 import { count } from '../family-ui/books'
 import type { Graph } from '../family-ui/graph'
+import { Failed } from '../outage/Failed'
 import { revokeInvite, sendInvite } from './admin-api'
 import type { FamilyInvite } from './admin-api'
 import { Row } from './Row'
@@ -81,8 +82,8 @@ function Invite(props: InviteProps) {
         </Act>}
         {isOpen(invitation) && <Act sign="cancel" className="quiet" disabled={busy} onClick={() => { revoke.mutate() }}>Відкликати</Act>}
       </div>
-      {revoke.isError && <p role="alert">Не вдалося відкликати запрошення. Спробуйте ще раз.</p>}
-      {anew.isError && <p role="alert">Не вдалося запросити знову. Спробуйте ще раз.</p>}
+      {revoke.isError && <Failed>Не вдалося відкликати запрошення. Спробуйте ще раз.</Failed>}
+      {anew.isError && <Failed>Не вдалося запросити знову. Спробуйте ще раз.</Failed>}
     </Row>
   )
 }

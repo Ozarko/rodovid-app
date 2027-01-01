@@ -83,13 +83,17 @@ export function dateText(date: string | null) {
   return date ?? 'Дата невідома'
 }
 
+/** How many rows are asked for at once. */
+const page = 500
 export async function pages<T>(read: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const rows: T[] = []
   for (;;) {
-    const { data, error } = await read(rows.length, rows.length + 499)
+    const { data, error } = await read(rows.length, rows.length + page - 1)
     if (error || !data) throw new Error('Read failed', { cause: error })
-    if (!data.length) return rows
     rows.push(...data)
+    // A server may be set to give less at once than was asked, and it stops at a round number.
+    // Any other short answer is the end, so there is no need to ask whether more follows.
+    if (!data.length || data.length % 10 !== 0) return rows
   }
 }
 

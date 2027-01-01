@@ -1,5 +1,5 @@
 import { getBrowserClient } from '../auth/browser-client'
-import { albumOf, extras, ifThere, stories } from './extras'
+import { albumOf, ifThere, stories, type Extras } from './extras'
 import { inTime } from './homes'
 import { vowed } from './chapters'
 import { pages } from './graph'
@@ -75,8 +75,13 @@ async function hasPassed(id: string, signal: AbortSignal) {
   if (error) throw new Error('Read failed', { cause: error })
   return [data]
 }
+interface Whose {
+  id: string
+  families: string[]
+  near: Near
+}
 /** Everything told about one person. The events of a family count only where the person founded it. */
-export async function profile(id: string, families: string[], near: Near, signal: AbortSignal) {
+export async function profile({ id, families, near }: Whose, extras: Promise<Extras>, signal: AbortSignal) {
   const db = getBrowserClient()
   const happened = (owner: 'person_id' | 'family_id', ids: string[]) =>
     pages((a, b) =>
@@ -98,7 +103,7 @@ export async function profile(id: string, families: string[], near: Near, signal
     happened('family_id', families),
     quoted('person_id', [id]),
     quoted('family_id', families),
-    extras(signal),
+    extras,
     ifThere(
       pages((a, b) =>
         db

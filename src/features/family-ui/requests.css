@@ -26,6 +26,28 @@
     text-decoration-color: var(--copper);
   }
 }
+/* What the tree itself says about a change, before anybody decides. */
+.folio .memory .request .check {
+  max-width: 62ch;
+  margin: 18px 0 0;
+  h4 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 6px 0;
+    overflow-wrap: anywhere;
+  }
+  [data-tone='good'] strong {
+    color: inherit;
+  }
+}
 .folio .memory .decided {
   margin: 18px 0 0;
   padding: 0;

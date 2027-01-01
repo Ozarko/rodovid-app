@@ -1,0 +1,168 @@
+/* Two ends of a thread, and under them why there is nothing to read. */
+.folio .memory section.outage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 62svh;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--forest);
+  text-align: center;
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+  }
+  p {
+    max-width: 42ch;
+    margin: 18px 0 26px;
+    color: inherit;
+  }
+  small {
+    color: #635c56;
+  }
+  > button,
+  > .pill {
+    margin: 0 0 12px;
+  }
+  .parted {
+    width: min(320px, 78vw);
+    margin-bottom: 26px;
+    color: var(--copper);
+  }
+}
+.folio .memory.cover section.outage {
+  justify-items: start;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  p {
+    margin: 10px 0 16px;
+  }
+}
+.outage-hint {
+  display: block;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.5;
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: #9e4229;
+    text-underline-offset: 4px;
+  }
+}
+/* The way out stands under it. */
+.folio .memory .outage + button {
+  display: flex;
+  margin-inline: auto;
+}
+/* The words never lie over the big tree. On the first screen they stand beside it. */
+body:has(.outage):not(:has(.cover)) .wood {
+  clip-path: inset(50%);
+}
+/* Where there is a menu, its own thread runs to the heading. */
+.folio .memory:has(.rail) .outage .parted {
+  display: none;
+}
+.folio .memory .unsaved {
+  max-width: 62ch;
+  margin-top: 12px;
+  button {
+    margin-top: 10px;
+  }
+}
+/* Under what has already been read: one line on the same linen, with the thread above it. */
+.outage-line > p {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 18px;
+  margin: 0;
+  padding: 6px 5vw calc(6px + env(safe-area-inset-bottom));
+  border-top: 2px solid #9e4229;
+  background: #f4eee2;
+  color: #232428;
+  font:
+    16px/1.4 'Fixel Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #9e4229;
+    text-underline-offset: 5px;
+    cursor: pointer;
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    &:focus-visible {
+      outline: 3px solid #9e4229;
+      outline-offset: 3px;
+    }
+  }
+}
+/* What stands at the bottom moves up by as much as the line takes. */
+body:has(.outage-line > p) {
+  padding-bottom: var(--outage, 0px);
+  &:has(.explore) {
+    padding-bottom: 0;
+  }
+  .explore .controls {
+    margin-bottom: var(--outage, 0px);
+  }
+}
+/* The page already says it. */
+body:has(.outage) {
+  padding-bottom: 0;
+  .outage-line {
+    display: none;
+  }
+}
+/* On a phone the menu lies at the bottom, and the line stands on it. */
+@media (max-width: 850px) {
+  body:has(.rail) .outage-line > p {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .outage-line > p {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outage .parted g {
+    transform-origin: 0 50%;
+    animation: parted 7s ease-in-out infinite alternate;
+    + g {
+      transform-origin: 100% 50%;
+      animation-delay: -3s;
+    }
+  }
+}
+@keyframes parted {
+  from {
+    rotate: -1.6deg;
+  }
+  to {
+    rotate: 1.6deg;
+  }
+}

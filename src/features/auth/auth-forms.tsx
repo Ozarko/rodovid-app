@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { z } from 'zod'
 import { getBrowserClient } from './browser-client'
+import { watch } from '../outage/watch'
+import { words } from '../outage/words'
 
 const credentials = z.object({ email: z.email(), password: z.string().min(1) })
 const newPassword = z.string().min(12)
@@ -9,7 +11,11 @@ const inputClasses = 'w-full rounded-lg border border-line bg-white/10 px-3 py-2
 const buttonClasses = 'rounded-lg border border-line bg-white/10 px-4 py-2 font-semibold'
 
 const wrongEmail = 'Перевірте електронну пошту, наприклад name@example.com.'
-const offline = 'Не вдалося з’єднатися. Перевірте інтернет і спробуйте ще раз.'
+/** Why signing in did not work, when it is not the password. */
+function unreached() {
+  const { outage } = watch.now()
+  return outage ? `${words[outage].title}. ${words[outage].text}` : 'Не вдалося з’єднатися. Перевірте інтернет і спробуйте ще раз.'
+}
 const resetMessage = 'Якщо для цієї адреси є акаунт, на пошту надійде посилання. Перевірте також спам або спробуйте пізніше.'
 
 function passwordResetRedirect() {
@@ -93,9 +99,9 @@ function EmailPasswordForm({ email, setEmail, onForgot }: EmailProps & { onForgo
       const { error } = await getBrowserClient().auth.signInWithPassword(parsed.data)
       if (!error) return
       // The address and the password are never told apart, so nobody learns who has an account.
-      setMessage(error.status === 400 ? 'Пошта або пароль не підходять. Перевірте їх чи відновіть пароль.' : offline)
+      setMessage(error.status === 400 ? 'Пошта або пароль не підходять. Перевірте їх чи відновіть пароль.' : unreached())
     } catch {
-      setMessage(offline)
+      setMessage(unreached())
     } finally { setBusy(false) }
   }
   return (

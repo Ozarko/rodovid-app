@@ -77,7 +77,8 @@ begin
     raise exception 'People are counted wrong: %', v_told;
   end if;
   select b into v_bucket from jsonb_array_elements(v_told -> 'buckets') b where b ->> 'id' = 'synthetic-overview';
-  if v_bucket is distinct from '{"id":"synthetic-overview","files":5,"bytes":1500,"unsized":3}'::jsonb then
+  -- How fast the files grow is checked in usage_over_time_security.sql.
+  if v_bucket - 'month_bytes' - 'since' is distinct from '{"id":"synthetic-overview","files":5,"bytes":1500,"unsized":3}'::jsonb then
     raise exception 'Files are counted wrong: %', v_bucket;
   end if;
   if not exists (

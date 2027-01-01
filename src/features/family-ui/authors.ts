@@ -47,6 +47,7 @@ export function useAuthors(enabled: boolean) {
   const graph = useGraph().data
   const people = useQuery({
     queryKey: ['authors', userId],
+    staleTime: 0,
     enabled,
     retry: false,
     queryFn: async ({ signal }) => {

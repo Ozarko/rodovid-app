@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { keepFor } from '../family-ui/keeping'
 import { Membership } from '../family-ui/member'
 import { LoginForm, PasswordSetup } from './auth-forms'
 import { getBrowserClient } from './browser-client'
-import { useFamilyAuth } from './use-family-auth'
+import { Awaited, Outage } from '../outage/Outage'
+import { useWatch } from '../outage/return'
+import { parting, remembered, useFamilyAuth } from './use-family-auth'
 import { arrival } from './arrival'
 import { Invited } from './invited'
 import { JoinForm, useJoinLink } from './join-form'
@@ -15,12 +18,16 @@ export function SignOut() {
   async function signOut() {
     setFailed(false)
     setBusy(true)
+    parting.asked = true
     try {
       const { error } = await getBrowserClient().auth.signOut()
       if (error) setFailed(true)
       else queryClient.clear()
     } catch { setFailed(true) }
-    finally { setBusy(false) }
+    finally {
+      parting.asked = false
+      setBusy(false)
+    }
   }
   return (
     <>
@@ -30,8 +37,9 @@ export function SignOut() {
   )
 }
 
-function SignedOut({ invalidPasswordLink }: { invalidPasswordLink: boolean }) {
+function SignedOut({ invalidPasswordLink, lapsed }: { invalidPasswordLink: boolean; lapsed: boolean }) {
   return <>
+    {lapsed && !invalidPasswordLink && <p role="status">Сеанс завершився. Увійдіть ще раз.</p>}
     {invalidPasswordLink && <p role="alert">Посилання вже не діє. Увійдіть або попросіть нове, через «Забули пароль?».</p>}
     <LoginForm />
   </>
@@ -50,8 +58,7 @@ function Occupied({ onBack }: { onBack: () => void }) {
 
 function JoinGate({ token, onBack }: { token: string; onBack: () => void }) {
   const { ready, session, failed } = useFamilyAuth(false)
-  if (!ready) return <p role="status">Завантаження…</p>
-  if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
+  if (!ready || failed) return <Awaited failed={failed}>Завантаження…</Awaited>
   if (session) return <Occupied onBack={onBack} />
   return <JoinForm token={token} onBack={onBack} />
 }
@@ -60,8 +67,7 @@ function JoinGate({ token, onBack }: { token: string; onBack: () => void }) {
 function InvitedGate({ token, onBack }: { token: string; onBack: () => void }) {
   const { ready, session, failed } = useFamilyAuth(false)
   const [accepting, accept] = useState(false)
-  if (!ready) return <p role="status">Завантаження…</p>
-  if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
+  if (!ready || failed) return <Awaited failed={failed}>Завантаження…</Awaited>
   if (session && !accepting) return <Occupied onBack={onBack} />
   return <Invited token={token} accept={accept} onBack={onBack} />
 }
@@ -80,18 +86,37 @@ export function FamilyGate({children, away}:GateProps) {
 
 function AuthenticatedFamilyGate({children, away}:GateProps) {
   const queryClient = useQueryClient()
-  const { ready, session, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership } = useFamilyAuth()
-  if (!ready) return <p role="status">Завантаження…</p>
-  if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
-  if (!session) return away ?? <SignedOut invalidPasswordLink={invalidPasswordLink} />
+  const { ready, session, failed, invalidPasswordLink, lapsed, passwordSetup, setPasswordSetup, membership } = useFamilyAuth()
+  const { outage } = useWatch()
+  if (!ready || failed) return <Awaited failed={failed}>Завантаження…</Awaited>
+  // A session that could not be renewed is still kept, and it comes back together with the archive.
+  if (!session) return outage && remembered() ? <Outage /> : away ?? <SignedOut {...{ invalidPasswordLink, lapsed }} />
   if (passwordSetup) return <PasswordSetup welcome={arrival.welcome(session.user.user_metadata)} onComplete={() => { arrival.done(); setPasswordSetup(false) }} onCancel={async () => {
     arrival.done()
+    parting.asked = true
     const { error } = await getBrowserClient().auth.signOut()
+    parting.asked = false
     if (error) throw error
     queryClient.clear()
   }} />
-  if (membership.isPending) return <p role="status">Перевіряємо доступ…</p>
-  if (membership.isError) return <><p role="alert">Не вдалося перевірити доступ.</p><SignOut /></>
-  if (membership.data === null) return away ?? <><p role="status">У вас немає активного запрошення до сімейного архіву. Зверніться до адміністратора.</p><SignOut /></>
-  return <Membership.Provider key={session.user.id} value={{userId: session.user.id,...membership.data}}>{children}</Membership.Provider>
+  return <Admitted {...{ membership, away }} userId={session.user.id}>{children}</Admitted>
+}
+
+interface AdmittedProps extends GateProps {
+  membership: ReturnType<typeof useFamilyAuth>['membership']
+  userId: string
+}
+function Admitted({ membership, userId, away, children }: AdmittedProps) {
+  const cache = useQueryClient()
+  const refused = membership.data === null
+  useEffect(() => {
+    if (!refused) return
+    // Nothing that was read stays with somebody who may not read it any more.
+    cache.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'family-membership' })
+    keepFor(null)
+  }, [refused, cache])
+  // Once somebody is let in, a later check that gets no answer takes nothing away from them.
+  if (membership.data === undefined) return <><Awaited failed={membership.isError}>Перевіряємо доступ…</Awaited>{membership.isError && <SignOut />}</>
+  if (membership.data === null) return away ?? <><p role="status">Доступу до архіву зараз немає: запрошення ще не підтверджене або доступ забрано. Напишіть тому, хто веде архів.</p><SignOut /></>
+  return <Membership.Provider key={userId} value={{userId: userId,...membership.data}}>{children}</Membership.Provider>
 }

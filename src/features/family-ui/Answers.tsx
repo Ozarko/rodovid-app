@@ -4,6 +4,7 @@ import { useNames } from './known'
 import { useMember } from './member'
 import { proposalOf, rowsOf } from './proposal'
 import { onDay } from './Request'
+import { minute } from './shared-reads'
 
 const month = 30 * 24 * 60 * 60 * 1000
 /** What was refused is told to its author on the page it was about, for a month. */
@@ -11,6 +12,7 @@ export function Answers({ person }: { person: string }) {
   const { userId } = useMember()
   const { data = [] } = useQuery({
     queryKey: ['requests', userId, 'refused', person],
+    staleTime: minute,
     retry: false,
     queryFn: async ({ signal }) => {
       const { data, error } = await getBrowserClient()

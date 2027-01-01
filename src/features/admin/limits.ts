@@ -14,18 +14,28 @@ export const limits = {
   cachedTraffic: 5 * GB,
   activeInMonth: 50_000,
   functionCalls: 500_000,
+  logs: GB,
+  /** From this part of a limit on it is time to act. */
+  tight: 0.8,
 }
-/** Where traffic and function calls are really counted. */
-export const usagePage = 'https://supabase.com/dashboard/org/_/usage'
 
 const whole = z.number().nonnegative()
 export const overviewSchema = z.object({
   database_bytes: whole,
-  buckets: z.array(z.object({ id: z.string(), files: whole, bytes: whole, unsized: whole })),
+  buckets: z.array(
+    z.object({
+      ...{ id: z.string(), files: whole, bytes: whole, unsized: whole },
+      ...{ month_bytes: whole.optional(), since: z.string().nullish() },
+    }),
+  ),
   accounts: whole,
   members: whole,
   without_access: whole,
   signed_in_this_month: whole,
+  /** What follows is known once the migration usage_over_time has been applied. */
+  signed_in_30_days: whole.optional(),
+  database_days: z.array(z.object({ day: z.string(), bytes: whole })).optional(),
+  read_only: z.boolean().optional(),
 })
 export type Overview = z.infer<typeof overviewSchema>
 
@@ -39,9 +49,8 @@ export function sizeOf(bytes: number) {
   return bytes >= MB / 10 ? `${number.format(bytes / MB)} МБ` : 'менше 0,1 МБ'
 }
 
-/** From here on a space is worth a word, and from here on it is time to act. */
+/** From here on a space is worth a word. */
 const NOTICED = 0.7
-const TIGHT = 0.8
 export interface Space {
   key: 'files' | 'database'
   name: string
@@ -52,6 +61,6 @@ export const spacesOf = ({ buckets, database_bytes }: Overview): Space[] => [
   { key: 'files', name: 'Файли', used: buckets.reduce((sum, { bytes }) => sum + bytes, 0), limit: limits.files },
   { key: 'database', name: 'База', used: database_bytes, limit: limits.database },
 ]
-export const isTight = ({ used, limit }: Space) => used >= TIGHT * limit
+export const isTight = ({ used, limit }: Space) => used >= limits.tight * limit
 export const isNoticed = ({ used, limit }: Space) => used >= NOTICED * limit
 export const spaceInWords = ({ name, used, limit }: Space) => `${name}: ${sizeOf(used)} із ${sizeOf(limit)}`

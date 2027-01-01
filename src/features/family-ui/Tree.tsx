@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useContext, useState } from 'react'
 
+import { Awaited } from '../outage/Outage'
 import { useGraph } from './data'
 import { TreeSelection, useMember } from './member'
 import { focus, heart } from './graph'
@@ -18,8 +19,7 @@ import './cloth.css'
 export function Tree() {
   const query = useGraph()
   const { person_id } = useMember()
-  if (query.isError) return <p role="alert">Не вдалося завантажити або перевірити зв’язки.</p>
-  if (!query.data) return <p role="status">Завантаження…</p>
+  if (!query.data) return <Awaited failed={query.isError}>Завантаження…</Awaited>
   if (!query.data.size) return <p>У дереві ще немає людей.</p>
   return <Explorer graph={query.data} initial={person_id} key={person_id} />
 }

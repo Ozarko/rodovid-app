@@ -5,6 +5,7 @@ import { ifThere } from './extras'
 import { useMember } from './member'
 import { propose, withdraw } from './pictures'
 import { proposalOf, uploadsOf, type Changes, type Kind, type Proposal } from './proposal'
+import { minute, refresh } from './shared-reads'
 
 export type Sent = 'sent'
 export type Letter = { [K in Kind]: { kind: K; person: string; changes: Changes<K> } }[Kind]
@@ -51,7 +52,8 @@ export function useSend() {
       }
       return 'sent'
     },
-    onSuccess: () => cache.invalidateQueries(),
+    // A refusal may mean that the record has changed since it was read.
+    onSettled: () => refresh(cache),
   })
 }
 export interface Pending {
@@ -64,9 +66,11 @@ export interface Pending {
 }
 /** What waits for a decision. The whole family sees it, with the name of whoever proposed it. */
 export function usePending() {
-  const { userId } = useMember()
+  const { userId, role } = useMember()
   return useQuery({
     queryKey: ['pending', userId],
+    // Whoever decides must see at once what waits.
+    staleTime: role === 'admin' ? 0 : minute,
     retry: false,
     queryFn: async ({ signal }): Promise<Pending[]> => {
       const rows = await ifThere(
@@ -89,6 +93,6 @@ export function useTakeBack() {
       if (error) throw new Error('Withdrawal failed')
       await withdraw(uploadsOf(proposal))
     },
-    onSettled: () => cache.invalidateQueries(),
+    onSettled: () => refresh(cache),
   })
 }

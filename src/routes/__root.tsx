@@ -1,4 +1,6 @@
 import { World } from '../features/family-ui/Wood'
+import { BrokenSite, GoneSite } from '../features/outage/Broken'
+import { Line } from '../features/outage/Line'
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
 
 import appCss from '../styles.css?url'
@@ -37,8 +39,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   component: () => (
     <World>
       <Outlet />
+      <Line />
     </World>
   ),
+  notFoundComponent: GoneSite,
+  errorComponent: BrokenSite,
   shellComponent: RootDocument,
 })
 

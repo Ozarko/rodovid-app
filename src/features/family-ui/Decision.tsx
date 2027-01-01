@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getBrowserClient } from '../auth/browser-client'
+import { Failed } from '../outage/Failed'
 import { Act } from './Act'
 import type { Request } from './ledger'
 import { withdraw } from './pictures'
 import { proposalOf, uploadsOf, type Proposal } from './proposal'
+import { refresh } from './shared-reads'
 
 interface Verdict {
   approve: boolean
@@ -39,7 +41,7 @@ export function useDecision({ id, proposal }: { id: string; proposal: Proposal }
       // Pictures nobody approved do not take up room.
       if (!approve) await withdraw(uploadsOf(proposal))
     },
-    onSettled: () => cache.invalidateQueries(),
+    onSettled: () => refresh(cache),
   })
 }
 interface DecisionProps {
@@ -87,7 +89,7 @@ export function Decision({ request, own, done }: DecisionProps) {
           Відхилити
         </Act>
       </div>
-      {decision.isError && <p role="alert">{reason(decision.error, decision.variables.approve)}</p>}
+      {decision.isError && <Failed>{reason(decision.error, decision.variables.approve)}</Failed>}
     </>
   )
 }

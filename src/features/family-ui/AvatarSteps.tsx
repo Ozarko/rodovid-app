@@ -1,13 +1,14 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Failed, Sending } from '../outage/Failed'
 import { Act } from './Act'
 import type { Photograph } from './chapters'
 import { Cropper } from './Cropper'
 import { startOf } from './crop'
 import { cut, usePicture, type Picture, type Source } from './darkroom'
 import { smallCopy } from './life'
-import { sign } from './lives'
 import { useMember } from './member'
+import { useLinks } from './links'
 import { useSend, type Parcel, type Sent } from './send'
 
 export type Stage = Source | 'choice' | 'removal'
@@ -31,17 +32,9 @@ export interface Step {
   cancel: () => void
 }
 export function Choice({ photos, removable, go, cancel }: Step & { photos: Photograph[]; removable: boolean }) {
-  const { userId } = useMember()
   const pictures = photos.filter(({ photo }) => photo?.kind !== 'document')
   const paths = pictures.map(({ path }) => smallCopy(path))
-  const links = useQuery({
-    queryKey: ['photos', userId, paths],
-    enabled: paths.length > 0,
-    // The links live for an hour.
-    staleTime: 45 * 60_000,
-    retry: false,
-    queryFn: () => sign(paths),
-  }).data
+  const links = useLinks(paths)
   return (
     <>
       {pictures.length > 0 && (
@@ -208,8 +201,8 @@ function Progress({ work: { busy, failed } }: { work: Delivery }) {
   const own = useMember().role === 'admin'
   return (
     <>
-      {busy && <p role="status">Надсилаю…</p>}
-      {failed && <p role="alert">Не вдалося зберегти. Усе лишилося як було, спробуйте ще раз.</p>}
+      {busy && <Sending />}
+      {failed && <Failed>Не вдалося зберегти. Усе лишилося як було, спробуйте ще раз.</Failed>}
       {!own && <p className="fine">Спершу зміну перевірить адміністратор. До того вона матиме позначку «очікує».</p>}
     </>
   )

@@ -3,7 +3,7 @@ import type { Database as GeneratedDatabase, Json } from './database.gen'
 type PublicSchema = GeneratedDatabase['public']
 type StageArgs = PublicSchema['Functions']['stage_research_update']['Args']
 
-/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings, place_stories, papers_of_the_living, contacts_of_the_living, admin_overview and members_come_and_go. The generated file learns them once they are applied.
+/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings, place_stories, papers_of_the_living, contacts_of_the_living, admin_overview, members_come_and_go and usage_over_time. The generated file learns them once they are applied.
    Members only read these tables; every change goes through a proposal. */
 interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Row: Row
@@ -115,6 +115,7 @@ interface ProposalFunctions {
   keep_person_contact: { Args: { p_person_id: string; p_changes: NonNullable<Json> }; Returns: undefined }
   remove_own_contact: { Args: { p_contact_id: string }; Returns: undefined }
   admin_overview: { Args: Record<PropertyKey, never>; Returns: NonNullable<Json> }
+  note_usage: { Args: Record<PropertyKey, never>; Returns: undefined }
   admin_members: {
     Args: Record<PropertyKey, never>
     Returns: {

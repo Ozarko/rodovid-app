@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { getBrowserClient } from '../auth/browser-client'
+import { Unread } from '../outage/Failed'
 import { useAuthors, useWho, type Who } from './authors'
 import { count } from './books'
 import { useGraph } from './data'
@@ -19,6 +20,8 @@ function useRequests() {
   const { userId } = useMember()
   return useQuery({
     queryKey: ['requests', userId],
+    // Whoever decides must see what has just come.
+    staleTime: 0,
     retry: false,
     queryFn: ({ signal }) =>
       pages((a, b) =>
@@ -84,8 +87,7 @@ function Export({ requests, knowing }: { requests: Request[]; knowing: Knowing }
 /** Everything the family proposed, for the administrator. */
 export function Requests() {
   const { data, isError } = useRequests()
-  if (isError) return <p role="alert">Не вдалося прочитати правки. Оновіть сторінку або спробуйте пізніше.</p>
-  if (!data) return <p role="status">Завантаження…</p>
+  if (!data) return <Unread failed={isError} />
   return <List requests={data} />
 }
 function List({ requests }: { requests: Request[] }) {

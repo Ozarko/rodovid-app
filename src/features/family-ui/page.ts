@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Graph, Node } from './graph'
+import { useMember } from './member'
 import type { useRecord } from './record'
 import type { Sent } from './send'
+import { compare } from './shared-reads'
 
 /** A date field that nobody could read. */
 export const unread = 'Дату не вдалося прочитати. Напишіть, наприклад, «22 серпня 1993», «1890» або «близько 1890».'
@@ -37,6 +40,8 @@ function bringBack(part: HTMLElement) {
 }
 /** One part of a page that opens for editing. When it closes, the keyboard returns to its button. */
 export function useSection() {
+  const { userId } = useMember()
+  const cache = useQueryClient()
   const [open, set] = useState(false)
   const [sent, tell] = useState<Sent>()
   const button = useRef<HTMLButtonElement>(null)
@@ -56,9 +61,11 @@ export function useSection() {
     ...{ open, sent, button },
     edit: (event?: { currentTarget: Element }) => {
       part.current = event?.currentTarget.closest<HTMLElement>(parts) ?? null
-      tall.current = part.current?.offsetHeight ?? 0
       tell(undefined)
-      set(true)
+      void compare(cache, userId).then(() => {
+        tall.current = part.current?.offsetHeight ?? 0
+        set(true)
+      })
     },
     close: (outcome?: Sent) => {
       tall.current = part.current?.offsetHeight ?? 0

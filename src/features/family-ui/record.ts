@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { founded } from './chapters'
 import type { Graph, Node } from './graph'
 import { useMember } from './member'
 import { profile } from './records'
 import { closest } from './shared'
+import { extrasOf } from './shared-reads'
 
 /** How a record is asked for, also ahead of its page. */
 export function recordOf(userId: string, graph: Graph, person: Node) {
@@ -12,7 +13,8 @@ export function recordOf(userId: string, graph: Graph, person: Node) {
   const near = closest(graph, person)
   return {
     queryKey: ['profile', userId, person.id, families, near],
-    queryFn: ({ signal }: { signal: AbortSignal }) => profile(person.id, families, near, signal),
+    queryFn: ({ client, signal }: { client: QueryClient; signal: AbortSignal }) =>
+      profile({ id: person.id, families, near }, client.query(extrasOf(userId)), signal),
     retry: false as const,
   }
 }

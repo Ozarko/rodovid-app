@@ -2,16 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { getBrowserClient } from '../auth/browser-client'
 import { nameOf } from './chapters'
 import { useGraph } from './data'
-import { extras } from './extras'
 import { pages } from './graph'
 import { yearOf } from './life'
 import { useMember } from './member'
 import type { Names, Proposal } from './proposal'
+import { extrasOf } from './shared-reads'
 
 /** Descriptions of photographs, chosen portraits and what is put away, for the whole family tree. */
 export function useExtras() {
   const { userId } = useMember()
-  return useQuery({ queryKey: ['extras', userId], retry: false, queryFn: ({ signal }) => extras(signal) })
+  return useQuery(extrasOf(userId))
 }
 const eventsOf = ({ kind, changes }: Proposal) =>
   kind === 'photo' ? [...(changes.was?.events ?? []), ...(changes.to?.events ?? [])] : []

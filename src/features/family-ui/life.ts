@@ -34,7 +34,8 @@ export function yearOf(date: string | null) {
   const text = (date ?? '').replace(/@#[^@]*@/g, ' ').toUpperCase()
   const [first, second] = text.match(/\b\d{3,4}\b/g) ?? []
   if (!first) return undefined
-  if (second && second !== first) return `${first}/${second}`
+  // A stretch of years is no doubt between two of them.
+  if (second && second !== first) return first + (/^\s*FROM/.test(text) ? '–' : '/') + second
   return (about[/^\s*([A-Z]+)/.exec(text)?.[1] ?? ''] ?? '') + first
 }
 export function yearsOf(birth: string | null, death: string | null) {

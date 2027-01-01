@@ -22,7 +22,7 @@ export function Invited({ token, accept, onBack }: InvitedProps) {
     arrival.begin()
     const error = await getBrowserClient()
       .auth.verifyOtp({ token_hash: token, type: 'invite' })
-      .then(({ error }) => error && (error.status ? spent : offline), () => offline)
+      .then(({ error }) => error && (error.status && error.status < 500 ? spent : offline), () => offline)
     if (!error) {
       onBack()
       return

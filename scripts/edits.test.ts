@@ -39,6 +39,8 @@ void test('dates survive the way into words and back', () => {
     '22 AUG 1993',
     'NOV 1810',
     'BET 1890 AND 1895',
+    'FROM 1835 TO 1843',
+    'FROM 3 MAY 1835 TO JUN 1843',
   ])
     assert.equal(dateFrom(dateInWords(date) ?? ''), date, date)
   assert.equal(dateInWords('22 AUG 1993'), '22 серпня 1993')

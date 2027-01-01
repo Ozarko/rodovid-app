@@ -44,16 +44,20 @@ async function everyone(signal: AbortSignal): Promise<Reader[]> {
 }
 function useAdmin<T>(what: string, queryFn: (context: { signal: AbortSignal }) => Promise<T>) {
   const { userId } = useMember()
-  return useQuery({ queryKey: ['family-admin', userId, what], queryFn, retry: false })
+  return useQuery({ queryKey: ['family-admin', userId, what], queryFn, retry: false, staleTime: 0 })
 }
 export const useInvites = () => useAdmin('invites', listInvites)
 export const useReaders = () => useAdmin('members', ({ signal }) => everyone(signal))
 export const useFormers = () =>
   useAdmin('former', ({ signal }) => ask(getBrowserClient().rpc('admin_former_members').abortSignal(signal), formers))
 export const useOverview = () =>
-  useAdmin('overview', ({ signal }): Promise<Overview | null> =>
-    ask(getBrowserClient().rpc('admin_overview').abortSignal(signal), overviewSchema),
-  )
+  useAdmin('overview', async ({ signal }): Promise<Overview | null> => {
+    const told = await ask(getBrowserClient().rpc('admin_overview').abortSignal(signal), overviewSchema)
+    const today = new Date().toISOString().slice(0, 10)
+    // The first look of the day writes the size down, so the growth can be told later. Nobody waits for it.
+    if (told?.database_days?.every(({ day }) => day !== today)) void getBrowserClient().rpc('note_usage').then()
+    return told
+  })
 /** Whoever comes or goes changes more than this page. */
 export function useRefresh() {
   const cache = useQueryClient()

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { getBrowserClient } from '../auth/browser-client'
+import { Failed, Unread } from '../outage/Failed'
 import { Act } from './Act'
 import { byIds, useAuthors, useWho, type Who } from './authors'
 import { nameOf } from './chapters'
@@ -12,6 +13,7 @@ import { yearOf } from './life'
 import { useMember } from './member'
 import { inWords } from './proposal'
 import { onDay } from './Request'
+import { refresh } from './shared-reads'
 import './requests.css'
 import './story.css'
 
@@ -88,11 +90,11 @@ export function Hidden() {
   const { userId } = useMember()
   const { data, isError } = useQuery({
     queryKey: ['put away', userId],
+    staleTime: 0,
     retry: false,
     queryFn: ({ signal }) => putAway(signal),
   })
-  if (isError) return <p role="alert">Не вдалося прочитати, що прибрано з дерева. Спробуйте пізніше.</p>
-  return data ? <List away={data} /> : <p role="status">Завантаження…</p>
+  return data ? <List away={data} /> : <Unread failed={isError} />
 }
 function List({ away }: { away: Away }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -141,7 +143,7 @@ function useRestore({ record_kind, record_id }: Stored, done: () => void) {
       if (error) throw new Error('Not restored', { cause: error })
     },
     onSuccess: done,
-    onSettled: () => cache.invalidateQueries(),
+    onSettled: () => refresh(cache),
   })
 }
 interface ItemProps {
@@ -171,7 +173,7 @@ function Item({ record, name, author, path, done }: ItemProps) {
       >
         Повернути
       </Act>
-      {restore.isError && <p role="alert">Не вдалося повернути. Спробуйте ще раз.</p>}
+      {restore.isError && <Failed>Не вдалося повернути. Спробуйте ще раз.</Failed>}
     </li>
   )
 }

@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Act } from '../family-ui/Act'
 import { Finder } from '../family-ui/Finder'
 import type { Graph } from '../family-ui/graph'
+import { Failed } from '../outage/Failed'
 import { bindPerson } from './admin-api'
 import { revokeMember, setRole, type Reader } from './members'
 
@@ -33,7 +34,7 @@ export function Changes({ reader, name, graph, me, able, close, done }: ChangesP
   const back = () => { go(undefined) }
   if (step === 'find') return <>
     <Finder graph={graph} people={[...graph.values()]} close={back} pick={(id) => { bind.mutate(id) }} />
-    {bind.isError && <p role="alert">Не вдалося зберегти. Можливо, це місце вже має інший акаунт.</p>}
+    {bind.isError && <Failed>Не вдалося зберегти. Можливо, це місце вже має інший акаунт.</Failed>}
   </>
   if (step) return <Sure {...{ step, reader, name, back }} done={(what, gone) => { if (!gone) close(); done(what, gone) }} />
   return (
@@ -46,7 +47,7 @@ export function Changes({ reader, name, graph, me, able, close, done }: ChangesP
         <Act sign="back" className="quiet" onClick={close}>Закрити</Act>
       </div>
       <Limits mine={user === me} able={able} />
-      {bind.isError && <p role="alert">Не вдалося зберегти. Спробуйте ще раз.</p>}
+      {bind.isError && <Failed>Не вдалося зберегти. Спробуйте ще раз.</Failed>}
     </div>
   )
 }
@@ -95,7 +96,7 @@ function Sure({ step, reader, name, back, done }: SureProps) {
         <Act sign={step === 'leave' ? 'remove' : 'save'} disabled={act.isPending || act.isSuccess} onClick={() => { act.mutate() }}>{yes}</Act>
         <Act ref={toFocus} sign="cancel" className="quiet" disabled={act.isPending} onClick={back}>Скасувати</Act>
       </div>
-      {act.isError && <p role="alert">Не вдалося зберегти. Оновіть сторінку й спробуйте ще раз.</p>}
+      {act.isError && <Failed>Не вдалося зберегти. Оновіть сторінку й спробуйте ще раз.</Failed>}
     </div>
   )
 }

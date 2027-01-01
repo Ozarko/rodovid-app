@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Failed, Sending } from '../outage/Failed'
 import { Act } from './Act'
 import { contactFrom, contactKinds, contactWords, isContactKind, type Contact, type ContactKind } from './contact'
 import { Field } from './Field'
@@ -101,7 +102,8 @@ export function ContactForm({ contact, close }: { contact: Contact | undefined; 
       />
       <div className="foot">
         <Buttons known={!!contact} {...{ busy, close, remove }} />
-        {failed && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
+        {busy && <Sending />}
+        {failed && <Failed kept>Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</Failed>}
       </div>
       <Afterwards />
     </form>
