@@ -67,7 +67,7 @@ begin
   if found then raise exception 'Editor directly updated canonical person'; end if;
   delete from public.people where id='synthetic_editor';
   if found then raise exception 'Editor directly deleted canonical person'; end if;
-  v_request := public.submit_family_change_request('person_update','synthetic_editor','{"display_name":"Proposed edit"}');
+  v_request := public.submit_family_change_request('edit','synthetic_editor','{"evidence":"Synthetic","person":{"display_name":{"was":"Synthetic editor","to":"Proposed edit"}}}');
   if not exists(select 1 from public.family_change_requests where id=v_request and status='pending') then
     raise exception 'Editor cannot see own proposal';
   end if;
@@ -85,7 +85,7 @@ declare
   v_request uuid;
 begin
   if exists(select 1 from public.family_change_requests) then raise exception 'Viewer read another member proposal'; end if;
-  v_request := public.submit_family_change_request('person_update','synthetic_viewer','{"display_name":"Viewer proposal"}');
+  v_request := public.submit_family_change_request('edit','synthetic_viewer','{"evidence":"Synthetic","person":{"display_name":{"was":"Synthetic viewer","to":"Viewer proposal"}}}');
   if not exists(select 1 from public.family_change_requests where id=v_request and status='pending') then
     raise exception 'Viewer cannot submit own proposal';
   end if;
@@ -103,7 +103,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.submit_family_change_request('person_update','synthetic_expired','{}');
+    perform public.submit_family_change_request('edit','synthetic_expired','{"evidence":"Synthetic","person":{"display_name":{"was":"Synthetic expired","to":"Denied"}}}');
     raise exception 'Nonmember submitted proposal';
   exception when insufficient_privilege then null;
   end;
@@ -147,8 +147,8 @@ begin
   if not exists(select 1 from public.family_change_requests where id=v_request and status='approved') then
     raise exception 'Review missing';
   end if;
-  if not exists(select 1 from public.people where id='synthetic_editor' and display_name='Synthetic editor') then
-    raise exception 'Review incorrectly auto-applied proposal';
+  if not exists(select 1 from public.people where id='synthetic_editor' and display_name='Proposed edit') then
+    raise exception 'Approved proposal was not applied';
   end if;
   update public.people set display_name='Applied separately' where id='synthetic_editor';
   if not found then raise exception 'Admin cannot edit canonical person'; end if;
