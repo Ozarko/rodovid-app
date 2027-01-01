@@ -67,9 +67,15 @@ function rendererFor(canvas: HTMLCanvasElement) {
     return null
   }
 }
+/** Tells the page whether the threads are drawn here or have to be plain lines. */
+export function mark(drawn: boolean) {
+  document.documentElement.dataset.threads = drawn ? 'drawn' : 'plain'
+  window.dispatchEvent(new Event('threads'))
+}
 export function setup(canvas: HTMLCanvasElement, threads: Mesh) {
   const renderer = rendererFor(canvas)
   canvas.dataset.renderer = renderer ? String(++instances) : 'static'
+  mark(!!renderer)
   const scene = new Scene()
   const progress = { value: 1 }
   const clock = { value: 6 }

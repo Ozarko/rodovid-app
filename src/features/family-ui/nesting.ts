@@ -14,6 +14,7 @@ export class Twin {
   private room: SVGGElement | undefined
   private render: ReturnType<typeof drawing> | undefined
   private perch: Perch | undefined
+  chasing = false
   private map: DOMMatrix | undefined
   constructor(private readonly bird: SVGGElement) {}
   /** How far the page has moved away under it since it was last drawn. */
@@ -24,8 +25,9 @@ export class Twin {
   get aloft() {
     return !!this.room
   }
-  /** Without a perch it only crosses from one page to another. */
-  rise(perch?: Perch) {
+  /** Without a perch it only crosses from one page to another, or chases the camera over the words at the top of the tree. */
+  rise(perch?: Perch, chasing = false) {
+    this.chasing = chasing
     const room = document.querySelector<SVGGElement>('.sky [data-twin]')
     const [thread, bird] = [room?.querySelector<SVGPathElement>('path'), room?.querySelector<SVGGElement>('g')]
     if (!room || !thread || !bird) return

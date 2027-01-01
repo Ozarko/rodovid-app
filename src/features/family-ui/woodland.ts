@@ -1,7 +1,7 @@
 import { flight } from './Swallow'
 import { paint } from './still'
 import { afterPaint, destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
-import { crownCords, discard, refit, setup } from './branches'
+import { crownCords, discard, mark, refit, setup } from './branches'
 import { Flow } from './flow'
 import type { Cord } from './yarn'
 import { cordsFor, moveOf, reads, underway } from './cords'
@@ -199,7 +199,8 @@ class Woodland {
     this.canvas.dataset.scene = this.mode
     this.host.style.opacity = veil(this.mode, !!this.gl.renderer && !this.lost)
     this.soon(this.thread)
-    this.draw()
+    // A choice lets one family go and takes the next in one breath. Nothing is seen in between.
+    if (!this.idle()) this.draw()
   }
   /** Between two choices the map lets go of one family and takes the next. The threads just wait. */
   idle = () => this.mode === 'tree' && !this.view.network && !this.way.pending()
@@ -256,6 +257,7 @@ class Woodland {
   hold = (lost: boolean) => {
     this.canvas.dataset.lost = String(lost)
     this.lost = lost
+    mark(!!this.gl.renderer && !lost)
     this.change(this.view)
     this.resize()
     this.preference()

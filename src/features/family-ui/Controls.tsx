@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useLives } from './lives'
 import { Menu } from './Menu'
-import { reaches, useReach, widen, type Reach } from './reach'
+import { reaches, type Reach } from './reach'
 
 const Sign = ({ d }: { d: string }) => (
   <svg
@@ -21,13 +22,30 @@ const signs: Record<Reach, string> = {
   all: 'M9 2.5v13M9 9.5L4 5M9 9.5L14 5M9 13l-6-2.5M9 13l6-2.5',
 }
 const options = (Object.keys(reaches) as Reach[]).map((key) => ({ key, label: reaches[key], sign: <Sign d={signs[key]} /> }))
-export function Controls({ move, home }: { move: (k: number) => void; home: () => void }) {
-  const reach = useReach()
+interface ControlsProps {
+  reach: Reach
+  widen: (next: Reach) => Promise<boolean>
+  move: (k: number) => void
+  home: () => void
+}
+export function Controls({ reach, widen, move, home }: ControlsProps) {
+  // The list answers at once. The family follows as soon as it is laid out.
+  const [asked, ask] = useState<Reach>()
   const { isError } = useLives()
   return (
     <div className="controls">
       {isError && <small role="status">Роки й фото не завантажилися</small>}
-      <Menu label="Кого показує дерево" options={options} value={reach} pick={widen} />
+      <Menu
+        label="Кого показує дерево"
+        options={options}
+        value={asked ?? reach}
+        pick={(next) => {
+          ask(next)
+          void widen(next).then((wanted) => {
+            if (!wanted) ask(undefined)
+          })
+        }}
+      />
       <button onClick={home}>Оглянути все</button>
       <button
         aria-label="Зменшити"

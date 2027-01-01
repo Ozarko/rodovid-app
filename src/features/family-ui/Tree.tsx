@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useContext, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 
 import { Awaited } from '../outage/Outage'
 import { useGraph } from './data'
@@ -13,6 +13,7 @@ import { Lookup } from './Lookup'
 import { useForesight } from './record'
 import { hero, together } from './pace'
 import { usePlace } from './Return'
+import { prepare } from './sheet'
 import { SceneContext } from './Wood'
 import './cloth.css'
 
@@ -29,7 +30,17 @@ function Explorer({ graph, initial }: { graph: Graph; initial: string | null }) 
   if (!selection) throw new Error('Tree workspace required')
   const scene = useContext(SceneContext)
   const [grows] = useState(() => scene.growing())
-  const { chosen: id, pick: set, standAt } = usePlace(selection, grows)
+  const { chosen: id, pick, standAt } = usePlace(selection, grows)
+  const set = useCallback(
+    (next: string) => {
+      const person = graph.get(next)
+      if (!person) return
+      void prepare(graph, person).then((wanted) => {
+        if (wanted) pick(next)
+      })
+    },
+    [graph, pick],
+  )
   // Without a linked profile the tree still opens, on its best connected person.
   const current = focus(graph, id) ?? heart(graph)
   useForesight(graph, current)

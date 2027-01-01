@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import { surfaced, useArrival } from './arrival'
@@ -23,8 +24,8 @@ import { useGlide } from './glide'
 import type { Graph, Node } from './graph'
 import { radius, row, type Point } from './layout'
 import { useLife } from './lives'
-import { useReach } from './reach'
-import { sheetOf } from './sheet'
+import { useReach, widen, type Reach } from './reach'
+import { prepare, sheetOf } from './sheet'
 import { useSight } from './onscreen'
 import { SceneContext } from './Wood'
 
@@ -77,6 +78,12 @@ function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[]
     },
     [field],
   )
+}
+/** Shows more or less of the family once it is laid out. Answers whether that was still wanted. */
+async function spread(graph: Graph, current: Node, next: Reach) {
+  const wanted = await prepare(graph, current, next)
+  if (wanted) widen(next)
+  return wanted
 }
 export function MapView({ graph, current, pick, grows, stand }: MapProps) {
   const reach = useReach()
@@ -134,7 +141,7 @@ export function MapView({ graph, current, pick, grows, stand }: MapProps) {
         <div className="journey" aria-hidden />
       </div>
       <Era points={points} field={field} />
-      <Controls move={move} home={home} />
+      <Controls reach={reach} widen={(next) => spread(graph, current, next)} move={move} home={home} />
     </>
   )
 }
@@ -253,17 +260,25 @@ const Card = memo(function Card({ id, name, near, unsure, r, chosen, more, years
     </button>
   )
 })
+const living = () => document.documentElement.dataset.threads === 'drawn'
+function watchThreads(look: () => void) {
+  window.addEventListener('threads', look)
+  return () => {
+    window.removeEventListener('threads', look)
+  }
+}
 /** Shown only when the browser cannot draw the living branches. */
 function PlainThreads({ threads }: { threads: Thread[] }) {
+  const drawn = useSyncExternalStore(watchThreads, living, () => true)
   // One path per dye: a path per thread would make every choice slow.
   const dyes = useMemo(() => {
-    // Thousands of threads are written out only where nothing else draws them.
-    if (threads.length > 3000 && document.querySelector<HTMLElement>('.wood canvas')?.dataset.renderer !== 'static') return []
+    // Nobody sees these lines where the living ones are drawn, and writing them out takes time at every choice.
+    if (drawn) return []
     const paths = new Map<string, string>()
     for (const { points, color } of threads)
       paths.set(color, (paths.get(color) ?? '') + 'M' + points.map((spot) => spot.map(Math.round).join(' ')).join('L'))
     return [...paths]
-  }, [threads])
+  }, [threads, drawn])
   return (
     <g className="plain" aria-hidden fill="none" strokeWidth="1.4">
       {dyes.map(([color, d]) => (

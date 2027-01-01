@@ -552,8 +552,8 @@ g:nth-of-type(4) > [data-chick] {
   transform: translateY(-4px);
 }
 
-/* Authenticated rail and tree */
-.folio .memory:has(.rail) {
+/* Authenticated rail and tree. The mark is set by hand: with :has every new face made the browser restyle the whole page. */
+.folio .memory[data-menu] {
   padding-top: 64px;
   --accent: var(--copper);
   .rail, .destinations, .utilities, .tools {
@@ -572,7 +572,7 @@ g:nth-of-type(4) > [data-chick] {
   .utilities {border-left:1px solid var(--rule); padding-left:18px;gap:14px}
 }
 @media(max-width:850px){
-  .folio .memory:has(.rail) {
+  .folio .memory[data-menu] {
     padding-top:52px; padding-bottom:80px;
     .rail {height:52px; padding:0 12px; justify-content:space-between;gap:6px}
     .brand {gap:14px}

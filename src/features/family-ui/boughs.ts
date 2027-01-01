@@ -2,6 +2,7 @@ import { broodsOf, household, nameOf } from './broods.ts'
 import type { Network, Point } from './layout'
 import { beside, many, radius } from './layout.ts'
 import { avenue, faraway, foot, lash, lashed, limb, slack, wound } from './lash.ts'
+import { taken } from './rooms.ts'
 import { bezier, chance, dye, wander, type Spot, type Thread } from './strand.ts'
 import { swayOf, type Hinge } from './sway.ts'
 import type { Perch } from './yarn.ts'
@@ -13,18 +14,6 @@ const together = ([a, b]: Point[]) =>
 
 /** The ring of a person, where threads that come to them go on. */
 const nestOf = ({ x, y }: Point, random: () => number) => ({ x, y, ring: radius + 4 + random() * 2.5 })
-/** Room that belongs to a face and a name, where no twig may grow. */
-function taken(points: Point[]) {
-  const rooms = points.map((point) => ({ ...point, r: radius, wide: point.generation || point.x ? 84 : 150 }))
-  return ([x, y]: Spot) =>
-    rooms.some((room) => {
-      const dx = Math.abs(x - room.x)
-      const dy = y - room.y
-      return (
-        Math.hypot(dx, dy) < room.r + 8 || (dx < room.wide && dy < 0 && dy > -room.r - (room.wide > 100 ? 118 : 58) - (room.p.tie ? 18 : 0))
-      )
-    })
-}
 interface Shoot {
   key: string
   at: Spot
@@ -272,7 +261,8 @@ class Grove {
       }
   }
 }
-export function boughs({ points, links }: Pick<Network, 'points' | 'links'>) {
+/** Grows the family person by person, so that whoever asks may stop for breath in between. */
+export function* growing({ points, links }: Pick<Network, 'points' | 'links'>): Generator<undefined, Thread[]> {
   const grove = new Grove(points)
   const families = household(links)
   const broods = broodsOf(families)
@@ -281,16 +271,27 @@ export function boughs({ points, links }: Pick<Network, 'points' | 'links'>) {
     if (point.generation === grove.eldest) grove.root(point)
     else if (elders.has(point) && !families.has(point)) grove.root(point, 0.34)
   })
+  yield
   for (const { source, target, partner } of links)
     if (partner && !broods.has(nameOf([source, target]))) grove.tie([source, target])
   for (const [child, parents] of families) {
+    yield
     const brood = broods.get(nameOf(parents)) ?? []
     parents.sort((a, b) => a.x - b.x)
     grove.bough(child, parents, brood.indexOf(child), brood.length)
   }
   for (const point of points) {
+    yield
     grove.nest(point)
     if (!elders.has(point) && !grove.bare(point)) grove.bud(point)
   }
   return grove.threads
 }
+/** Runs such work to its end without a stop. */
+export function finish<T>(work: Generator<undefined, T>): T {
+  for (;;) {
+    const step = work.next()
+    if (step.done) return step.value
+  }
+}
+export const boughs = (cloth: Pick<Network, 'points' | 'links'>) => finish(growing(cloth))

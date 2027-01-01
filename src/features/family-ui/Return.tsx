@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import type { ZoomTransform } from 'd3'
-import { useContext, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { startTransition, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { Sign } from './Act'
 import { TreeSelection, useMember } from './member'
 import { atlas } from './places'
@@ -20,12 +20,19 @@ export function usePlace(selection: [string | null, (id: string) => void], fresh
   useLayoutEffect(() => {
     if (back) set(back)
   }, [back, set])
+  const pick = useCallback(
+    (id: string) => {
+      // The new family is laid out in pieces, so the finger is answered and the swallow keeps moving.
+      startTransition(() => {
+        forget(undefined)
+        set(id)
+      })
+    },
+    [set],
+  )
   return {
     chosen: back ?? id,
-    pick: (id: string) => {
-      forget(undefined)
-      set(id)
-    },
+    pick,
     standAt: (id: string) => ({
       start: place?.id === id ? place.camera : undefined,
       leave: (camera: ZoomTransform) => {

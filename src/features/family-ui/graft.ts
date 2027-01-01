@@ -41,11 +41,13 @@ const mean = (cords: Cord[], axis: 0 | 1) => {
   return spots.reduce((sum, point) => sum + point[axis], 0) / spots.length
 }
 /** The end that is nearer to the portrait holds the thread. A twig always holds on to its bough. */
-function holds(cord: Cord, hearts: Cord[]) {
-  if (!hearts.length || cord.perch) return {}
+function holder(hearts: Cord[]) {
   const [x, y] = [mean(hearts, 0), mean(hearts, 1)]
   const far = ([a, b]: Spot = [0, 0]) => Math.hypot(a - x, b - y)
-  return far(cord.points.at(-1)) < far(cord.points[0]) ? { order: backwards } : {}
+  return (cord: Cord) => {
+    if (!hearts.length || cord.perch) return {}
+    return far(cord.points.at(-1)) < far(cord.points[0]) ? { order: backwards } : {}
+  }
 }
 export const underMenu = ({ key }: Cord) => /^(rail|open)/.test(key)
 /** Between the tree and a page nothing crosses the words: only the ring travels, everything else is drawn in and out. */
@@ -60,12 +62,13 @@ export function pass(before: Cord[], after: Cord[], pinned: (ring: Cord) => Cord
   const [here, there] = [loose, fresh].map((cords) => cords.filter((cord) => cord.heart)) as [Cord[], Cord[]]
   const both = here.length > 0 && there.length > 0
   const own = (cord: Cord) => both && cord.heart
+  const [left, right] = [holder(here), holder(there)]
   const ring = both
     ? mate(here, there).map(({ from, to }) => ({ from: turned(pinned(from), to), to, order: ahead }))
     : []
   return [
-    ...loose.filter((cord) => !own(cord)).map((from) => ({ from, to: drawnOut(from), ...holds(from, here) })),
-    ...fresh.filter((cord) => !own(cord)).map((to) => ({ from: drawnOut(to), to, ...holds(to, there) })),
+    ...loose.filter((cord) => !own(cord)).map((from) => ({ from, to: drawnOut(from), ...left(from) })),
+    ...fresh.filter((cord) => !own(cord)).map((to) => ({ from: drawnOut(to), to, ...right(to) })),
     ...ring,
     ...stay,
   ]

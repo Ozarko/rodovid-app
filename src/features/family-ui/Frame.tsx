@@ -186,6 +186,11 @@ function Workspace() {
       clearTimeout(soon)
     }
   }, [path])
+  useLayoutEffect(() => {
+    const main = document.querySelector('main')
+    main?.setAttribute('data-menu', '')
+    return () => main?.removeAttribute('data-menu')
+  }, [])
   const fast = !!useReducedMotion() || path.startsWith('/ui/admin')
   const within = /^\/ui\/(person|house|village|places)(\/|$)/.test(path)
   const active = within ? '/ui/tree' : path

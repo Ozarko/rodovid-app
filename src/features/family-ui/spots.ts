@@ -6,12 +6,17 @@ import { clamp, drawn, rest, smooth, type Seat, type Side, type Stance } from '.
 /** The swallow is this many units long from beak to tail. */
 const long = 80
 const measure = (bird: SVGGElement) => (bird.parentElement as SVGGElement | null)?.getScreenCTM()
+/** The name of the generation and the paper under it lie over the top of the tree. A swallow sitting there would be covered. */
+function lidOf() {
+  const [rail, era] = ['.rail', '.explore .era'].map((name) => document.querySelector(name)?.getBoundingClientRect())
+  return Math.max(rail?.bottom ?? 0, era ? era.top + 32 : 0)
+}
 /** Whether its place is on the screen, clear of the menu above and of the bar below on a phone. */
 export function inSight(bird: SVGGElement, seat: Seat, spare = 0) {
   const map = measure(bird)
   if (!map) return false
   const { x, y } = new DOMPoint(rest(seat).x, rest(seat).y).matrixTransform(map)
-  const top = (document.querySelector('.rail')?.getBoundingClientRect().bottom ?? 0) + 14 + spare
+  const top = lidOf() + 14 + spare
   const bottom = innerHeight - (innerWidth <= 850 ? 62 : 8) - spare
   return x > 10 + spare && x < innerWidth - 10 - spare && y > top && y < bottom
 }

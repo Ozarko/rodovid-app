@@ -414,7 +414,7 @@ body .folio .memory:has(.explore) {
   border-radius: 50%;
 }
 /* Without WebGL the branches are drawn as plain lines. */
-body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .memory .explore .plain {
+html[data-threads='plain'] .folio .memory .explore .plain {
   display: inline;
 }
 @media (max-width: 850px) {
@@ -533,7 +533,8 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
   outline: none;
 }
 /* Where the threads are drawn, they replace the plain lines. */
-body:has(.wood canvas[data-renderer]:not([data-renderer='static'], [data-lost='true'])) .folio .memory {
+/* The mark is repeated so that it outweighs the rules of the single pages. With :has every new face restyled everybody. */
+html[data-threads='drawn'][data-threads][data-threads] .folio .memory {
   &:not(.cover) h2,
   h2 + section {
     border-color: transparent;

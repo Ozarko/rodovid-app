@@ -4,6 +4,8 @@ import Lenis from 'lenis'
 import { cancelFrame, frame, useReducedMotion } from 'motion/react'
 import type { Point } from './layout'
 
+/** Lenis gives weight to a wheel. A phone has none, and there it would only measure the page over and over. */
+export const wheeled = () => matchMedia('(any-hover: hover)').matches
 type Transform = typeof zoomIdentity
 /** The path of the family line: the middle of the chosen person's close kin in every generation. */
 export function spineOf(points: Point[]) {
@@ -97,6 +99,6 @@ export function useTravel(field: React.RefObject<HTMLDivElement | null>, points:
   useLayoutEffect(() => {
     const el = field.current
     const content = el?.closest('.canvas')?.querySelector<HTMLElement>('.journey')
-    if (el && content && height) return journey(el, content, road, go)
+    if (el && content && height && wheeled()) return journey(el, content, road, go)
   }, [field, height, road, go])
 }

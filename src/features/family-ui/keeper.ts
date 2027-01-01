@@ -106,6 +106,7 @@ export class Keeper {
   follow(dx: number, dy: number, time: number) {
     if (this.gone) return
     const from = { ...this.now, x: this.now.x + dx, y: this.now.y + dy, thread: 0 }
+    this.twin.rise(undefined, true)
     this.travel(kept(this.bird, from, passage(from, this.nearest(from), time)), from)
   }
   /** Leaves everything and sits down quietly on the nearer side. */
@@ -242,7 +243,7 @@ export class Keeper {
     }
     if (this.bird.style.visibility === 'hidden' || inSight(this.bird, this.seat)) return false
     // The camera itself may still be on its way to a person just chosen.
-    if (this.phase === 'away' && !this.twin.aloft) return false
+    if (this.phase === 'away' && (!this.twin.aloft || this.twin.chasing)) return false
     this.leave()
     return true
   }
