@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { circleOf, hiddenKin, roomy } from '../src/features/family-ui/circle.ts'
 import { match } from '../src/features/family-ui/graft.ts'
 import { tie } from '../src/features/family-ui/braid.ts'
-import { isFurled, world, type Cord, type Spot } from '../src/features/family-ui/yarn.ts'
+import { weave as sewn } from '../src/features/family-ui/sew.ts'
+import { isFurled, taper, world, type Cord, type Spot } from '../src/features/family-ui/yarn.ts'
 import { graphOf, heart, kinHint, type Graph } from '../src/features/family-ui/graph.ts'
 import { livesOf, photoOf, yearOf, yearsOf } from '../src/features/family-ui/life.ts'
 import { beside, layout, radius, row } from '../src/features/family-ui/layout.ts'
@@ -312,4 +313,26 @@ void test('branches keep their names when another person is chosen', () => {
       .sort()
   assert.deepEqual(names('s0000'), names('s0012'))
   assert.equal(new Set(names('s0000')).size, names('s0000').length)
+})
+
+void test('a bough runs out thin, and a thread that is not a bough keeps its width', () => {
+  assert.equal(taper(0), 1)
+  assert.ok(taper(1) < 0.3)
+  const line = (key: string, tapers?: boolean): Cord => ({
+    key,
+    points: Array.from({ length: 21 }, (_, i): Spot => [i, 0]),
+    color: '#000',
+    width: 2,
+    space: world,
+    tapers,
+  })
+  const widths = (cord: Cord) => {
+    const cloth = sewn([{ from: cord, to: cord }]).getAttribute('cord')
+    return Array.from({ length: cloth.count }, (_, i) => cloth.getZ(i))
+  }
+  const bough = widths(line('crown0|0', true))
+  assert.equal(bough[0], 2)
+  assert.ok((bough.at(-1) ?? 2) < 0.6)
+  assert.ok(bough.every((width, i) => !i || width <= (bough[i - 1] ?? 0)))
+  assert.ok(widths(line('rail|0')).every((width) => width === 2))
 })

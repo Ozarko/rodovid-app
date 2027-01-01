@@ -55,7 +55,8 @@ export function target(view: View, { w, h, clear }: Room, home: Lens): Lens {
 /** On every other page the tree stands beyond the text, and its roots go under the fold. */
 function beside(w: number, h: number, clear: number): Lens {
   const scale = h / 760
-  const foot = Math.max(w * 0.86, clear + 500 * scale)
+  // Its longest twig ends short of the frame around the text.
+  const foot = Math.max(w * 0.86, clear + 535 * scale)
   // A phone has no room beside the text, so the tree is only a hint there.
   return { x: 450 - (foot - w / 2) / scale, y: 540 - h / 2 / scale, scale, ink: w > 1100 ? 0.6 : 0.06 }
 }

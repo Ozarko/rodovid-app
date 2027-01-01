@@ -385,6 +385,9 @@ body:has(.folio .memory),
   pointer-events: none;
 }
 .wood { background-size: 100% 100% }
+/* The nest fades over the whole window. Mixed into the picture with the threads below it, that stops some Intel graphics
+   drivers, and the page stands still until they start again. A layer of its own avoids it. */
+.wood svg { will-change: opacity }
 .wood[data-cover="true"] {
   position: absolute;
   mask-image: linear-gradient(90deg, transparent 39%, black 49%), linear-gradient(transparent 74%, #0009 92%);

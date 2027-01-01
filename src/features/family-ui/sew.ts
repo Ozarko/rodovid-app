@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three'
 import type { Sway } from './sway.ts'
-import { fixed, still, type Braid, type Cord, type Pair, type Spot } from './yarn.ts'
+import { fixed, still, taper, type Braid, type Cord, type Pair, type Spot } from './yarn.ts'
 
 // A tree has some fifty thousand points and is sewn anew at every choice, between two frames.
 // So nothing here makes an object for a point: numbers go straight into the buffers.
@@ -150,6 +150,13 @@ function mark(slide: Float32Array, { arc, gone, here }: Braid, { start, count }:
     slide[at + 3] = on
   }
 }
+/** How much of its width a cord has at one point. On a long way the old bough lies at the start and the new one at the end. */
+function left({ tapers, points }: Cord, i: number, count: number, side?: 'start' | 'end') {
+  if (!tapers) return 1
+  if (!side) return taper(i / (count - 1))
+  const at = side === 'start' ? points.length - 1 - i : i - count + points.length
+  return taper(at / (points.length - 1))
+}
 /** Writes one cord into the shared buffers. */
 function sew(work: Work, pair: Pair, order: number) {
   const { from, to, braid } = pair
@@ -167,8 +174,9 @@ function sew(work: Work, pair: Pair, order: number) {
   for (let at = rows.start * 4; at < end; at += 8) {
     cloth.cord[at] = -1
     cloth.cord[at + 4] = 1
-    cloth.cord[at + 1] = cloth.cord[at + 5] = from.width
-    cloth.cord[at + 2] = cloth.cord[at + 6] = to.width
+    const i = at / 8 - rows.start / 2
+    cloth.cord[at + 1] = cloth.cord[at + 5] = from.width * left(from, i, rows.count, braid && 'start')
+    cloth.cord[at + 2] = cloth.cord[at + 6] = to.width * left(to, i, rows.count, braid && 'end')
     cloth.cord[at + 3] = cloth.cord[at + 7] = order
     borrow(cloth.lead, at)
   }

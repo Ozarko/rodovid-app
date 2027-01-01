@@ -1,4 +1,4 @@
-import { world, type Cord } from './yarn'
+import { taper, world, type Cord } from './yarn'
 import type { Network } from './scene'
 import { boughs } from './boughs'
 import { air, type Sway } from './sway'
@@ -25,14 +25,15 @@ export function ribbons(strands: Strand[], scale: number) {
     arms: number[] = [],
     seeds: number[] = [],
     indices: number[] = []
-  for (const { points, color, size, start, end, sway } of strands) {
+  for (const { points, color, size, start, end, sway, perch } of strands) {
     const tint = new Color(color)
     points.forEach((p, i) => {
       const a = points[Math.max(0, i - 1)] ?? p,
         b = points[Math.min(points.length - 1, i + 1)] ?? p
       const dx = b.x - a.x,
         dy = b.y - a.y
-      const radius = Math.max(0.83 / scale, size) / (2 * Math.max(0.01, Math.hypot(dx, dy)))
+      const wide = perch ? size : size * taper((i - fork) / (points.length - 1 - fork))
+      const radius = Math.max(0.83 / scale, wide) / (2 * Math.max(0.01, Math.hypot(dx, dy)))
       const index = times.length
       for (const sign of [-1, 1]) {
         arms.push(...(sway?.arms[i] ?? [0, 0, 0, 0]))
@@ -153,7 +154,7 @@ export function crownCords(strands: Strand[]): Cord[] {
         shade: shade.slice(0, fork + 1).reverse(),
         ...look,
       },
-      { key: `crown${name}`, points: spots.slice(fork), shade: shade.slice(fork), ...look },
+      { key: `crown${name}`, points: spots.slice(fork), shade: shade.slice(fork), tapers: true, ...look },
     ]
   })
 }

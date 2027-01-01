@@ -3,19 +3,31 @@ import { undyed } from './threads'
 import { cord, type Spot } from './twine'
 import { page, type Cord } from './yarn'
 
-/** A trunk is alive, so it is never quite straight. */
+/** A trunk is alive, so it is never quite straight. Whatever is tied to it has to know how far it leans. */
+const lean = (y: number, side: number) => side * (4 * Math.sin(y / 97) + 2.5 * Math.sin(y / 41 + side))
 function trunk(x: number, [top, bottom]: [number, number], side: number): Spot[] {
   const steps = Math.max(2, Math.round(Math.abs(bottom - top) / 28))
   return Array.from({ length: steps + 1 }, (_, i): Spot => {
     const y = top + ((bottom - top) * i) / steps
-    return [x + side * (4 * Math.sin(y / 97) + 2.5 * Math.sin(y / 41 + side)), y]
+    return [x + lean(y, side), y]
   })
+}
+/** Near the ground the strands of a trunk come together, so that its roots grow out of it and the rope is not cut off. */
+function gathered(strands: Cord[]): Cord[] {
+  const middle = (i: number, axis: 0 | 1) => strands.reduce((sum, { points }) => sum + (points[i]?.[axis] ?? 0), 0) / strands.length
+  return strands.map((strand) => ({
+    ...strand,
+    points: strand.points.map(([x, y], i, { length }): Spot => {
+      const loose = Math.min(1, 0.4 + (length - 1 - i) / 26)
+      return loose === 1 ? [x, y] : [middle(i, 0) + (x - middle(i, 0)) * loose, middle(i, 1) + (y - middle(i, 1)) * loose]
+    }),
+  }))
 }
 /** A trunk begins where a thread reaches it and goes up and down from there, so the whole frame is one branching thread. */
 function post(x: number, [top, joint, bottom]: [number, number, number], side: number, colors: string[]) {
   const part = (key: string, end: number) =>
     cord(trunk(x, [joint, end], side), { key: `${key}${String(side)}`, space: page, colors })
-  return [...(joint > top ? part('bole', top) : []), ...part('trunk', bottom)]
+  return [...(joint > top ? part('bole', top) : []), ...gathered(part('trunk', bottom))]
 }
 /** The two trunks part into roots under the last words. */
 function roots(x: number, bottom: number, side: number, colors: string[]) {
@@ -25,27 +37,28 @@ function roots(x: number, bottom: number, side: number, colors: string[]) {
     const fall = 70 + random() * 46
     const path = Array.from({ length: 13 }, (_, n): Spot => {
       const t = n / 12
-      return [x + reach * t * t, bottom - 6 + fall * (1 - (1 - t) ** 2)]
+      return [x + lean(bottom, side) + reach * t * t, bottom - 10 + fall * (1 - (1 - t) ** 2)]
     })
     return cord(path, {
       key: `foot${String(side)}${String(i)}`,
       space: page,
       colors: [colors[i % colors.length] ?? undyed],
-    })
+    }).map((root) => ({ ...root, tapers: true }))
   }).flat()
 }
 /** A garland tied to both trunks. It parts two chapters without a ruled line. */
 function garland([left, right]: [number, number], y: number, at: number, colors: string[]) {
   const random = chance(`garland${String(at)}`)
-  const width = right - left
+  const start = left + lean(y - 26, -1)
+  const width = right + lean(y - 26, 1) - start
   return [0, 1].flatMap((strand) => {
     const phase = random() * 6.3
-    const steps = Math.max(12, Math.round(width / 18))
+    const steps = Math.max(12, Math.round(width / 6))
     const path = Array.from({ length: steps + 1 }, (_, i): Spot => {
       const x = (width * i) / steps
       const lift = 26 * (Math.exp(-x / 16) + Math.exp(-(width - x) / 16))
       const wave = Math.sin(x / 74 + phase) * 3 + Math.sin(x / 29 + phase) * 1.2
-      return [left + x, y - lift + wave * Math.min(1, x / 60, (width - x) / 60)]
+      return [start + x, y - lift + wave * Math.min(1, x / 60, (width - x) / 60)]
     })
     return cord(path, {
       key: `garland${String(at)}${String(strand)}`,
@@ -73,7 +86,8 @@ export function framed(frame: Element, colors: string[]): Cord[] {
         Array.from({ length: 9 }, (_, i): Spot => {
           const t = i / 8
           const y = face.top + down + face.height / 2
-          return [box.left + (face.left - 7 - box.left) * t, y - 46 * (1 - t) ** 2]
+          const from = box.left + lean(y - 46, -1)
+          return [from + (face.left - 7 - from) * t, y - 46 * (1 - t) ** 2]
         }),
         { key: 'holder', space: page, colors },
       )

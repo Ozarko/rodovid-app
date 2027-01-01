@@ -165,6 +165,7 @@ export function slid({ from, to, braid }: Pair, [tail, head]: readonly [number, 
   })
   const kept: Cord = { ...to, color: m < 0.5 ? from.color : to.color, points, width: widths[0] + (widths[1] - widths[0]) * m, space: fixed }
   delete kept.shade
+  delete kept.tapers
   delete kept.heart
   return points.length > 1 ? kept : { ...kept, points: [[0, 0], [0, 0]], space: world }
 }

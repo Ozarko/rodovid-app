@@ -164,7 +164,8 @@ export function weave([left, right, bottom]: [number, number, number], spread = 
         x + offset * (1 - k * 0.21) + random() * 5,
         y + offset * 0.67 + random() * 7,
       ])
-      const line = thread([...foot, ...upper], [color, 1 + random() * 1.55, start, 0.76 + start, 132])
+      // One strand carries the twigs to the very end. The others let go before it, each in its own place.
+      const line = thread([...foot, ...(j === 3 ? upper : loosened(upper, scatter(i * 8 + j, 5)))], [color, 1 + random() * 1.55, start, 0.76 + start, 132])
       if (spread) rootlets(line, [i, j], (knots, look, perch) => thread(knots, [color, ...look], undefined, { perch }))
       if (j !== 3) continue
       for (let k = 85; k <= 132; k += 5) {
@@ -182,6 +183,13 @@ export function weave([left, right, bottom]: [number, number, number], spread = 
     }
   })
   return strands
+}
+/** A strand that ends a little earlier, somewhere between the last two knots of its bough. */
+function loosened(knots: Knot[], by: number): Knot[] {
+  const [before, last] = knots.slice(-2)
+  if (!before || !last) return knots
+  const f = 0.3 + 0.6 * by
+  return [...knots.slice(0, -1), [before[0] + (last[0] - before[0]) * f, before[1] + (last[1] - before[1]) * f]]
 }
 function warmArm(i: number, random: () => number) {
   return i % 3 === 1 || random() < 0.27

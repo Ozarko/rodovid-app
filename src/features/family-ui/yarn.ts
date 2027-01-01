@@ -24,6 +24,8 @@ export interface Cord {
   /** In scene units for the world, in pixels elsewhere. */
   width: number
   space: typeof world | typeof fixed | typeof page
+  /** A bough grows thinner towards its end. Everything else is as wide as it began. */
+  tapers?: boolean | undefined
   root?: boolean | undefined
   perch?: Perch | undefined
   /** The ring around the portrait that opens a story. It stays with the portrait on the way. */
@@ -62,6 +64,11 @@ export function step<T>(list: readonly T[], i: number, count: number, mix: (a: T
 }
 export const number = (a: number, b: number, t: number) => a + (b - a) * t
 export const spot = (a: Spot, b: Spot, t: number): Spot => [number(a[0], b[0], t), number(a[1], b[1], t)]
+/** How much is left of the width of a bough: nothing is cut off, it runs out like a brush stroke that is lifted. */
+export function taper(f: number) {
+  const t = Math.min(1, Math.max(0, (f - 0.45) / 0.55))
+  return 1 - 0.72 * t * t * (3 - 2 * t)
+}
 export const still: Arm = [0, 0, 0, 0]
 /** The cord lies where it lay, but none of it is left: it was drawn out like a thread, or is not drawn in yet. */
 export const drawnOut = (cord: Cord): Cord => ({ ...cord, width: -cord.width })
