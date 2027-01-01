@@ -1,4 +1,5 @@
 import { useId, useState, type InvalidEvent } from 'react'
+import { inSight } from './keyboard'
 
 interface FieldProps {
   name: string
@@ -18,7 +19,12 @@ type Input = HTMLInputElement | HTMLTextAreaElement
 export function unfilled(event: InvalidEvent<Input>) {
   event.preventDefault()
   const first = event.currentTarget.form?.querySelector<Input>('input:invalid, textarea:invalid')
-  if (first === event.currentTarget) first.focus()
+  if (first !== event.currentTarget) return
+  first.focus({ preventScroll: true })
+  // The remark appears under the field a moment later.
+  requestAnimationFrame(() => {
+    inSight(first.closest<HTMLElement>('.field') ?? first)
+  })
 }
 /** Whether the field was left empty when the form was sent. Writing into it takes the remark away. */
 function useEmpty() {

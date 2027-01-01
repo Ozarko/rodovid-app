@@ -32,6 +32,7 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
     onSuccess: onChanged,
   })
   const person = graph.get(guest ?? '')
+  const [flown, fly] = useState<Flown>()
   const start = () => {
     invite.reset()
     say('')
@@ -50,6 +51,7 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
         }}
       />
     )
+  if (flown && !person) return <Gone {...flown} again={() => { fly(undefined); start() }} done={() => { fly(undefined) }} />
   if (!person)
     return (
       <Act ref={search.button} sign="add" type="submit" onClick={start}>
@@ -62,7 +64,8 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
       <MailForm
         person={person.id}
         sent={(email) => {
-          say(`Запрошення полетіло на ${email}. Лист діє одну добу.`)
+          say('')
+          fly({ name: person.display_name, email })
           choose(undefined)
           onChanged()
         }}
@@ -77,6 +80,26 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
       </p>
       {invite.isError && <Failed>Не вдалося створити запрошення. Спробуйте ще раз.</Failed>}
     </Guest>
+  )
+}
+interface Flown {
+  name: string
+  email: string
+}
+/** The letter is on its way: what the relative will see, and what to do if it does not come. */
+function Gone({ name, email, again, done }: Flown & { again: () => void; done: () => void }) {
+  return (
+    <div className="letter">
+      <Hem />
+      <h3 tabIndex={-1} ref={(title) => { title?.focus() }}>Запрошення надіслано</h3>
+      <p>Лист для людини «{name}» пішов на <strong>{email}</strong>.</p>
+      <p>У листі є кнопка «Прийняти запрошення». Після неї людина придумає пароль і відразу потрапить у дерево. Лист діє одну добу.</p>
+      <p className="fine">Лист не прийшов? Нехай людина гляне у «Спам». Якщо немає й там, натисніть «Запросити знову» у списку нижче. Помилилися в адресі? Там само відкличте запрошення й надішліть нове.</p>
+      <div className="actions">
+        <Act sign="save" type="submit" onClick={done}>Готово</Act>
+        <Act sign="add" onClick={again}>Запросити ще когось</Act>
+      </div>
+    </div>
   )
 }
 /** Whoever is being invited, so that nobody writes to the wrong one. */

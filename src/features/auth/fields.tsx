@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import '../family-ui/door.css'
+import { inSight } from '../family-ui/keyboard'
 
 export const wrongEmail = 'Перевірте електронну пошту, наприклад name@example.com.'
 export const buttonClasses = 'rounded-lg border border-line bg-white/10 px-4 py-2 font-semibold'
@@ -17,8 +18,9 @@ export function useFault() {
     setFault({ at, text })
     requestAnimationFrame(() => {
       const field = form.querySelector<HTMLElement>(`[name=${at}]`)
-      field?.focus()
-      field?.closest('.field')?.scrollIntoView({ block: 'center' })
+      field?.focus({ preventScroll: true })
+      const part = field?.closest<HTMLElement>('.field')
+      if (part) inSight(part)
     })
   }
   return { fault, blame, clear: () => { setFault(undefined) } }
@@ -31,7 +33,7 @@ interface FieldProps extends React.ComponentProps<'input'> {
   /** Something beside the label. */
   aside?: React.ReactNode
 }
-/** The fault stands above the line that is written in, because the keyboard of a phone hides what is below. */
+/** The fault stands right under the line that is written in. */
 export function Field({ label, name, fault, aside, ...rest }: FieldProps) {
   const id = useId()
   const wrong = fault?.at === name ? fault.text : ''
@@ -41,8 +43,8 @@ export function Field({ label, name, fault, aside, ...rest }: FieldProps) {
         <label htmlFor={id}>{label}</label>
         {aside}
       </div>
-      <p className="fault" id={id + 'fault'} role="alert">{wrong}</p>
       <input className={inputClasses} id={id} name={name} aria-invalid={!!wrong} aria-describedby={wrong ? id + 'fault' : undefined} {...rest} />
+      <p className="fault" id={id + 'fault'} role="alert">{wrong}</p>
     </div>
   )
 }

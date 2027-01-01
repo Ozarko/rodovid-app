@@ -98,7 +98,7 @@ function Steps({ graph, start, leave }: { graph: Graph; start: Node; leave: () =
   )
 }
 const told: Record<Sent, string> = {
-  sent: 'Людину запропоновано. Вона з’явиться в дереві, щойно пропозицію схвалять.',
+  sent: 'Людину запропоновано. Адміністратор перегляне пропозицію, і щойно схвалить, людина з’явиться в дереві.',
 }
 function Outcome({ sent, again, leave }: { sent: Sent; again: () => void; leave: () => void }) {
   const words = useRef<HTMLParagraphElement>(null)

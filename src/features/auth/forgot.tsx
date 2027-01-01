@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { z } from 'zod'
 import { getBrowserClient } from './browser-client'
 import { EmailField, buttonClasses, useFault, wrongEmail, type EmailProps } from './fields'
+import { LetterSent } from './letter-sent'
 import { unreached } from './unreached'
 
 /** A second letter to the same address is refused for a minute. */
@@ -57,22 +58,17 @@ function Sent({ email, onChange, onBack }: SentProps) {
     setBusy(false)
   }
   return (
-    <div className="sent mt-6 max-w-md">
-      <h2 className="text-lg font-semibold" tabIndex={-1} ref={(title) => { title?.focus() }}>Лист надіслано</h2>
-      <p>Він піде на <strong>{email}</strong>, якщо ця адреса є в архіві.</p>
-      <ol>
-        <li>Відкрийте лист «Новий пароль до «Родоводу»».</li>
-        <li>Натисніть у ньому «Встановити пароль».</li>
-        <li>Придумайте новий пароль і збережіть його.</li>
-      </ol>
-      <p>Листа немає кілька хвилин? Гляньте у «Спам» і перевірте адресу.</p>
-      <p role="status">{message}</p>
-      <div className="ways">
-        <button type="button" disabled={busy || seconds > 0} onClick={() => { void again() }}>{seconds > 0 ? `Надіслати ще раз за ${String(seconds)} с` : 'Надіслати ще раз'}</button>
-        <button className="underline" type="button" disabled={busy} onClick={onChange}>Змінити адресу</button>
-        <button className="underline" type="button" disabled={busy} onClick={onBack}>Повернутися до входу</button>
-      </div>
-    </div>
+    <LetterSent
+      email={email}
+      provided="ця адреса є в архіві"
+      steps={['Відкрийте лист «Новий пароль до «Родоводу»».', 'Натисніть у ньому «Встановити пароль».', 'Придумайте новий пароль і збережіть його.']}
+      otherwise="Листа немає кілька хвилин? Гляньте у «Спам» і перевірте адресу."
+      message={message}
+    >
+      <button type="button" disabled={busy || seconds > 0} onClick={() => { void again() }}>{seconds > 0 ? `Надіслати ще раз за ${String(seconds)} с` : 'Надіслати ще раз'}</button>
+      <button className="underline" type="button" disabled={busy} onClick={onChange}>Змінити адресу</button>
+      <button className="underline" type="button" disabled={busy} onClick={onBack}>Повернутися до входу</button>
+    </LetterSent>
   )
 }
 

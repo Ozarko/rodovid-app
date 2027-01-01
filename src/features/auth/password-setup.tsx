@@ -80,7 +80,7 @@ function Saved({ invited, onComplete }: { invited: boolean; onComplete: () => vo
   return (
     <div className="sent mt-6 max-w-md">
       <h2 className="text-lg font-semibold" tabIndex={-1} ref={(title) => { title?.focus() }}>{invited ? 'Пароль збережено' : 'Пароль змінено'}</h2>
-      <p>Відтепер входьте своєю поштою й цим паролем.</p>
+      <p>Ви вже ввійшли. Наступного разу входьте своєю поштою й цим паролем.</p>
       <div className="ways">
         <button className="onward" type="button" onClick={onComplete}>Відкрити дерево</button>
       </div>

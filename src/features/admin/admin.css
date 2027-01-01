@@ -204,6 +204,16 @@
       overflow-wrap: anywhere;
       user-select: all;
     }
+    h3 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 600;
+      outline: none;
+    }
+    h3 ~ p {
+      margin: 0 0 12px;
+      overflow-wrap: anywhere;
+    }
     .actions button.quiet {
       margin: 0 0 0 8px;
     }

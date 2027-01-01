@@ -5,6 +5,7 @@ import type { Draft, Read } from './draft'
 import { Field } from './Field'
 import { Ground } from './Ground'
 import { useMember } from './member'
+import { inSight } from './keyboard'
 import { useSend, type Paper, type Parcel, type Sent } from './send'
 import { forsake, useEscape, useUnsaved, write } from './unsaved'
 import { webFrom } from './web'
@@ -59,7 +60,9 @@ function useAttention(removing: boolean, wrong: string[]) {
     form.current?.querySelector<HTMLElement>('[name]')?.focus({ preventScroll: true })
   }, [removing])
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
+    const first = form.current?.querySelector<HTMLElement>('[aria-invalid]')
+    first?.focus({ preventScroll: true })
+    if (first) inSight(first.closest<HTMLElement>('.field') ?? first)
   }, [wrong])
   return form
 }

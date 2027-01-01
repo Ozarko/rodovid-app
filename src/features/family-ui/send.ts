@@ -23,6 +23,8 @@ export interface Parcel {
   /** Files get their places in the archive first, and the proposal names them. */
   letter: (paths: string[]) => Letter
 }
+/** What has just been sent from this page, until it is shown there. */
+export const justSent = new Set<string>()
 /** Whoever changes something only proposes it, an administrator too: the record stays until somebody approves. */
 export function useSend() {
   const { userId } = useMember()
@@ -50,6 +52,7 @@ export function useSend() {
         await withdraw(paths)
         throw new Error('Submission failed')
       }
+      justSent.add(data)
       return 'sent'
     },
     // A refusal may mean that the record has changed since it was read.

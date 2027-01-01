@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Failed } from '../outage/Failed'
 import { Act } from './Act'
 import { reason, useDecision } from './Decision'
@@ -10,7 +10,7 @@ import { useLinks } from './links'
 import { useMember } from './member'
 import { outcomes } from './page'
 import { evidenceOf, rowsOf, uploadsOf } from './proposal'
-import { usePending, useTakeBack, type Pending, type Sent } from './send'
+import { justSent, usePending, useTakeBack, type Pending, type Sent } from './send'
 
 /** Changes that wait for a decision, right where they will appear. */
 export function Waiting({ of }: { of: (one: Pending) => boolean }) {
@@ -49,15 +49,35 @@ function Brought({ paths }: { paths: string[] }) {
     return src && <img key={path} src={src} alt="Запропоноване зображення" />
   })
 }
+/** A proposal that has just been sent is brought into sight, and says so itself. */
+function useArrival(id: string) {
+  const place = useRef<HTMLLIElement>(null)
+  const [fresh] = useState(() => justSent.has(id))
+  useEffect(() => {
+    if (!justSent.delete(id)) return
+    const { top, bottom } = place.current?.getBoundingClientRect() ?? { top: 0, bottom: 0 }
+    if (top < 90 || bottom > innerHeight) place.current?.scrollIntoView({ block: 'center' })
+  }, [id])
+  return { place, fresh }
+}
+/** What happens to a proposal from here on, for whoever made it. */
+const Afterwards = () => (
+  <p className="fine">
+    {useMember().role === 'admin'
+      ? 'Поки ви її не схвалите, у записі все лишається як було.'
+      : 'Адміністратор її перегляне. Якщо схвалить, запис оновиться; якщо відхилить, його відповідь буде на цій сторінці. Доти в записі все лишається як було.'}
+  </p>
+)
 function Item({ one, say }: { one: Pending; say: (what: string) => void }) {
   const own = useMember().role === 'admin'
   const back = useTakeBack()
   const names = useNames([one.proposal])
   const evidence = evidenceOf(one.proposal)
+  const { place, fresh } = useArrival(one.id)
   return (
-    <li>
+    <li ref={place}>
       <p>
-        <strong>Запропонована зміна.</strong> {one.mine ? 'Від вас' : `Від: ${one.author ?? 'хтось із родини'}`}, чекає схвалення
+        <strong>{fresh ? 'Зміну надіслано.' : 'Запропонована зміна.'}</strong> {one.mine ? 'Від вас' : `Від: ${one.author ?? 'хтось із родини'}`}, чекає схвалення
       </p>
       <dl>
         {rowsOf(one.proposal, names).map(({ what, was, to }) => (
@@ -77,6 +97,7 @@ function Item({ one, say }: { one: Pending; say: (what: string) => void }) {
       </dl>
       <Brought paths={uploadsOf(one.proposal)} />
       {evidence && <p className="fine">Звідки відомо: <Linked text={evidence} /></p>}
+      {one.mine && <Afterwards />}
       <div className="actions">
         {own && <Verdict one={one} say={say} />}
         {one.mine && (
@@ -147,7 +168,7 @@ export function EditButton({ section: { sent, button, edit }, children, what, si
     </div>
   )
 }
-/** What became of the last change, for those who listen. Everyone else sees the proposal itself. */
+/** What became of the last change, for those who listen. Everyone else is led to the proposal itself. */
 export const Outcome = ({ section: { sent } }: { section: { sent: Sent | undefined } }) =>
   sent && (
     <p role="status" className="heard">

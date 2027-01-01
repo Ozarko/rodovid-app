@@ -62,7 +62,7 @@ function useAgain({ invitation, onChanged, say, choose }: InviteProps) {
     },
     onSuccess: (remark) => {
       if (!email) choose(person_id)
-      say(remark ?? (email ? `Запрошення полетіло на ${email}. Лист діє одну добу.` : ''))
+      say(remark ?? (email ? `Запрошення надіслано на ${email} ще раз. Діє лише посилання з нового листа, одну добу.` : ''))
     },
     // The old one may be gone even when the new one did not go.
     onSettled: onChanged,
