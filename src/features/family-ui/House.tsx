@@ -4,11 +4,13 @@ import { nameOf } from './chapters'
 import { useDwelling } from './dwellers'
 import type { Deed, Dwelling } from './dwelling'
 import type { Graph } from './graph'
+import { useLand } from './land'
 import { Proofs, type Citation } from './Moment'
 import { Awaited } from '../outage/Outage'
 import { Notice } from './Notice'
 import { Return } from './Return'
 import { Smooth } from './Smooth'
+import { villageName } from './villages'
 import './story.css'
 import './house.css'
 
@@ -35,7 +37,7 @@ function Dwelt({ graph, dwelling: { sure, unsure, elsewhere }, village, number }
       <Return otherwise="До дерева" />
       <header>
         <h1>Хата {number}</h1>
-        <p className="where">{village}</p>
+        <Where village={village} />
         <Foreword deeds={sure} />
       </header>
       <Deeds deeds={sure} graph={graph} village={village} />
@@ -59,6 +61,22 @@ function Dwelt({ graph, dwelling: { sure, unsure, elsewhere }, village, number }
         </section>
       )}
     </article>
+  )
+}
+/** The village leads to its page, where there is one. */
+function Where({ village }: { village: string }) {
+  const settlements = useLand().data?.settlements.values() ?? []
+  const settlement = [...settlements].find((one) => villageName(one) === village)
+  return (
+    <p className="where">
+      {settlement ? (
+        <Link to="/ui/village/$village" params={{ village: settlement.name }}>
+          {village}
+        </Link>
+      ) : (
+        village
+      )}
+    </p>
   )
 }
 /** How long the records know the number, and how far to trust that it was one and the same house. */

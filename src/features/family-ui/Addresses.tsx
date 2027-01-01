@@ -2,6 +2,7 @@ import { yearsAt, type Address } from './homes'
 import { nameOf, placesOf } from './chapters'
 import { addressFrom, movedOut } from './draft'
 import { Field } from './Field'
+import { Lands } from './Lands'
 import { yearOf } from './life'
 import { unread, usePage, useSection } from './page'
 import { inWords } from './proposal'
@@ -123,6 +124,7 @@ export function Addresses() {
           ))}
         </ul>
       )}
+      <Lands events={record.events} person={person.id} />
       <Waiting of={about((id) => !id, person.id)} />
       {adding.open ? (
         <AddressForm close={adding.close} />

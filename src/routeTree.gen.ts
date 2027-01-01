@@ -15,6 +15,7 @@ import { Route as UiRouteImport } from './routes/ui'
 import { Route as DemoTanstackQueryRouteImport } from './routes/demo/tanstack-query'
 import { Route as UiIndexRouteImport } from './routes/ui.index'
 import { Route as UiAdminRouteImport } from './routes/ui.admin'
+import { Route as UiPlacesRouteImport } from './routes/ui.places'
 import { Route as UiTreeRouteImport } from './routes/ui.tree'
 import { Route as UiAdminIndexRouteImport } from './routes/ui.admin.index'
 import { Route as UiAdminPeopleRouteImport } from './routes/ui.admin.people'
@@ -22,6 +23,7 @@ import { Route as UiAdminProposalsRouteImport } from './routes/ui.admin.proposal
 import { Route as UiAdminRecordsRouteImport } from './routes/ui.admin.records'
 import { Route as UiAdminStorageRouteImport } from './routes/ui.admin.storage'
 import { Route as UiPersonIdRouteImport } from './routes/ui.person.$id'
+import { Route as UiVillageVillageRouteImport } from './routes/ui.village.$village'
 import { Route as UiHouseVillageNumberRouteImport } from './routes/ui.house.$village.$number'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +54,11 @@ const UiIndexRoute = UiIndexRouteImport.update({
 const UiAdminRoute = UiAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => UiRoute,
+} as any)
+const UiPlacesRoute = UiPlacesRouteImport.update({
+  id: '/places',
+  path: '/places',
   getParentRoute: () => UiRoute,
 } as any)
 const UiTreeRoute = UiTreeRouteImport.update({
@@ -89,6 +96,11 @@ const UiPersonIdRoute = UiPersonIdRouteImport.update({
   path: '/person/$id',
   getParentRoute: () => UiRoute,
 } as any)
+const UiVillageVillageRoute = UiVillageVillageRouteImport.update({
+  id: '/village/$village',
+  path: '/village/$village',
+  getParentRoute: () => UiRoute,
+} as any)
 const UiHouseVillageNumberRoute = UiHouseVillageNumberRouteImport.update({
   id: '/house/$village/$number',
   path: '/house/$village/$number',
@@ -101,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
   '/ui/admin': typeof UiAdminRouteWithChildren
+  '/ui/places': typeof UiPlacesRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
   '/ui/admin/people': typeof UiAdminPeopleRoute
@@ -108,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/ui/admin/records': typeof UiAdminRecordsRoute
   '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/village/$village': typeof UiVillageVillageRoute
   '/ui/admin/': typeof UiAdminIndexRoute
   '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
@@ -115,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design-system': typeof DesignSystemRoute
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
+  '/ui/places': typeof UiPlacesRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui': typeof UiIndexRoute
   '/ui/admin/people': typeof UiAdminPeopleRoute
@@ -122,6 +137,7 @@ export interface FileRoutesByTo {
   '/ui/admin/records': typeof UiAdminRecordsRoute
   '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/village/$village': typeof UiVillageVillageRoute
   '/ui/admin': typeof UiAdminIndexRoute
   '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
@@ -132,6 +148,7 @@ export interface FileRoutesById {
   '/ui': typeof UiRouteWithChildren
   '/demo/tanstack-query': typeof DemoTanstackQueryRoute
   '/ui/admin': typeof UiAdminRouteWithChildren
+  '/ui/places': typeof UiPlacesRoute
   '/ui/tree': typeof UiTreeRoute
   '/ui/': typeof UiIndexRoute
   '/ui/admin/people': typeof UiAdminPeopleRoute
@@ -139,6 +156,7 @@ export interface FileRoutesById {
   '/ui/admin/records': typeof UiAdminRecordsRoute
   '/ui/admin/storage': typeof UiAdminStorageRoute
   '/ui/person/$id': typeof UiPersonIdRoute
+  '/ui/village/$village': typeof UiVillageVillageRoute
   '/ui/admin/': typeof UiAdminIndexRoute
   '/ui/house/$village/$number': typeof UiHouseVillageNumberRoute
 }
@@ -150,6 +168,7 @@ export interface FileRouteTypes {
     | '/ui'
     | '/demo/tanstack-query'
     | '/ui/admin'
+    | '/ui/places'
     | '/ui/tree'
     | '/ui/'
     | '/ui/admin/people'
@@ -157,6 +176,7 @@ export interface FileRouteTypes {
     | '/ui/admin/records'
     | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/village/$village'
     | '/ui/admin/'
     | '/ui/house/$village/$number'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +184,7 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/demo/tanstack-query'
+    | '/ui/places'
     | '/ui/tree'
     | '/ui'
     | '/ui/admin/people'
@@ -171,6 +192,7 @@ export interface FileRouteTypes {
     | '/ui/admin/records'
     | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/village/$village'
     | '/ui/admin'
     | '/ui/house/$village/$number'
   id:
@@ -180,6 +202,7 @@ export interface FileRouteTypes {
     | '/ui'
     | '/demo/tanstack-query'
     | '/ui/admin'
+    | '/ui/places'
     | '/ui/tree'
     | '/ui/'
     | '/ui/admin/people'
@@ -187,6 +210,7 @@ export interface FileRouteTypes {
     | '/ui/admin/records'
     | '/ui/admin/storage'
     | '/ui/person/$id'
+    | '/ui/village/$village'
     | '/ui/admin/'
     | '/ui/house/$village/$number'
   fileRoutesById: FileRoutesById
@@ -242,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiAdminRouteImport
       parentRoute: typeof UiRoute
     }
+    '/ui/places': {
+      id: '/ui/places'
+      path: '/places'
+      fullPath: '/ui/places'
+      preLoaderRoute: typeof UiPlacesRouteImport
+      parentRoute: typeof UiRoute
+    }
     '/ui/tree': {
       id: '/ui/tree'
       path: '/tree'
@@ -291,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UiPersonIdRouteImport
       parentRoute: typeof UiRoute
     }
+    '/ui/village/$village': {
+      id: '/ui/village/$village'
+      path: '/village/$village'
+      fullPath: '/ui/village/$village'
+      preLoaderRoute: typeof UiVillageVillageRouteImport
+      parentRoute: typeof UiRoute
+    }
     '/ui/house/$village/$number': {
       id: '/ui/house/$village/$number'
       path: '/house/$village/$number'
@@ -322,17 +360,21 @@ const UiAdminRouteWithChildren =
 
 interface UiRouteChildren {
   UiAdminRoute: typeof UiAdminRouteWithChildren
+  UiPlacesRoute: typeof UiPlacesRoute
   UiTreeRoute: typeof UiTreeRoute
   UiIndexRoute: typeof UiIndexRoute
   UiPersonIdRoute: typeof UiPersonIdRoute
+  UiVillageVillageRoute: typeof UiVillageVillageRoute
   UiHouseVillageNumberRoute: typeof UiHouseVillageNumberRoute
 }
 
 const UiRouteChildren: UiRouteChildren = {
   UiAdminRoute: UiAdminRouteWithChildren,
+  UiPlacesRoute: UiPlacesRoute,
   UiTreeRoute: UiTreeRoute,
   UiIndexRoute: UiIndexRoute,
   UiPersonIdRoute: UiPersonIdRoute,
+  UiVillageVillageRoute: UiVillageVillageRoute,
   UiHouseVillageNumberRoute: UiHouseVillageNumberRoute,
 }
 

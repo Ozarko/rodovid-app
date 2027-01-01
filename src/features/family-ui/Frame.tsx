@@ -187,7 +187,7 @@ function Workspace() {
     }
   }, [path])
   const fast = !!useReducedMotion() || path.startsWith('/ui/admin')
-  const within = path.startsWith('/ui/person/') || path.startsWith('/ui/house/')
+  const within = /^\/ui\/(person|house|village|places)(\/|$)/.test(path)
   const active = within ? '/ui/tree' : path
   return (
     <TreeSelection.Provider value={selection}>

@@ -3,7 +3,7 @@ import type { Database as GeneratedDatabase, Json } from './database.gen'
 type PublicSchema = GeneratedDatabase['public']
 type StageArgs = PublicSchema['Functions']['stage_research_update']['Args']
 
-/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings, place_stories, papers_of_the_living, contacts_of_the_living, admin_overview, members_come_and_go and usage_over_time. The generated file learns them once they are applied.
+/* Tables and functions of the migrations member_edits, ground_for_the_departed, readings, place_stories, papers_of_the_living, contacts_of_the_living, admin_overview, members_come_and_go, usage_over_time and villages. The generated file learns them once they are applied.
    Members only read these tables; every change goes through a proposal. */
 interface ReadOnly<Row, Relationships extends unknown[] = []> {
   Row: Row
@@ -52,6 +52,43 @@ interface Proposals {
     story: string
     source_name: string
     source_url: string
+  }>
+  village_maps: ReadOnly<{
+    id: string
+    title: string
+    old_title: string | null
+    old_path: string | null
+    now_path: string
+    width: number
+    height: number
+    marks: (string | null)[]
+    credit: string
+    overview: number | null
+  }>
+  villages: ReadOnly<{ name: string; places: string[]; title: string | null; map_id: string | null }>
+  village_points: ReadOnly<{
+    id: string
+    village: string
+    title: string
+    kind: string
+    house: number | null
+    latitude: number | null
+    longitude: number | null
+    precision_kind: string
+    radius_m: number | null
+    years: string
+    about: string
+    source: string
+    proof: string
+    links: string[]
+    note: string
+  }>
+  village_people: ReadOnly<{
+    point_id: string
+    person_id: string
+    years: string
+    doings: string[]
+    certainty: string
   }>
   readings: ReadOnly<{ id: string; languages: string[]; original: string; translation: string; note: string | null }>
   reading_details: ReadOnly<

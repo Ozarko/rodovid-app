@@ -1,0 +1,263 @@
+/* The land of the family: a map then and now, and the places on it. */
+.folio .memory .atlas {
+  margin: 0 0 36px;
+  padding: 0;
+  border: 0;
+  .land {
+    overflow: hidden;
+    /* The whole map and its slider fit the screen together. */
+    max-width: min(1076px, calc(74svh * var(--ratio)));
+    background: var(--sage);
+    border: 1px solid var(--rule);
+    &[data-near] {
+      overflow: auto;
+      max-height: 80svh;
+      overscroll-behavior: contain;
+      .sheet {
+        width: 240%;
+      }
+    }
+    &:focus-visible {
+      outline: 3px solid var(--copper);
+      outline-offset: 4px;
+    }
+  }
+  .sheet {
+    position: relative;
+    img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      max-height: none;
+    }
+    .old {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 calc(100% - var(--border)) 0 0);
+    }
+    i {
+      position: absolute;
+      inset: 0 auto 0 var(--border);
+      width: 2px;
+      margin-left: -1px;
+      background: var(--copper);
+    }
+  }
+  .hands {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 28px;
+    max-width: min(1076px, max(300px, calc(74svh * var(--ratio))));
+    label {
+      display: flex;
+      flex: 1 1 280px;
+      align-items: center;
+      gap: 14px;
+      min-height: 44px;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    input {
+      flex: 1;
+      min-width: 60px;
+      height: 44px;
+      accent-color: var(--copper);
+      touch-action: pan-y;
+    }
+    button {
+      min-height: 44px;
+      padding: 0;
+      font-size: 16px;
+      color: var(--copper);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+  }
+  figcaption {
+    max-width: 90ch;
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--quiet);
+    overflow-wrap: anywhere;
+  }
+}
+.folio .memory .village {
+  .spots,
+  .cottages,
+  .towns,
+  .folk {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .spot {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 0 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    h3 {
+      margin: 3px 0 6px;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+    p {
+      max-width: 62ch;
+      margin: 0 0 6px;
+      overflow-wrap: anywhere;
+    }
+  }
+  /* The same shapes and colours as on the maps. */
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: #0b6b37;
+    border-radius: 50%;
+    &[data-precision='near'] {
+      background: #0c44ad;
+      border-radius: 0;
+    }
+    &[data-precision='told'] {
+      background: #b84d0b;
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+    &[data-precision='unknown'] {
+      background: none;
+      border: 2px dashed var(--quiet);
+    }
+  }
+  details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .with,
+  small {
+    font-size: 16px;
+    color: var(--quiet);
+  }
+  .folk li {
+    padding: 5px 0;
+    line-height: 1.4;
+  }
+  .cottages {
+    columns: 2;
+    column-gap: 48px;
+    margin-top: 20px;
+    li {
+      break-inside: avoid;
+    }
+    > li {
+      border-top: 1px solid var(--rule);
+    }
+    details[open] {
+      padding-bottom: 16px;
+    }
+    > li > details > summary {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 12px;
+      width: auto;
+      padding: 10px 0;
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      strong {
+        font-size: 24px;
+        color: var(--copper);
+      }
+      small {
+        display: block;
+      }
+    }
+  }
+  .towns {
+    columns: 3 240px;
+    column-gap: 40px;
+    li {
+      padding: 8px 0;
+      break-inside: avoid;
+    }
+    a {
+      font-size: 21px;
+      font-weight: 600;
+    }
+    small {
+      display: block;
+    }
+  }
+  a {
+    color: inherit;
+    text-decoration-color: var(--copper);
+    text-underline-offset: 4px;
+  }
+}
+.folio .memory .homes .lands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px;
+  max-width: 980px;
+  margin: 14px 0 26px;
+  > li {
+    padding: 0;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--copper);
+  }
+  > li > a:first-child {
+    display: block;
+    text-decoration: none;
+    &:hover strong {
+      text-decoration: underline;
+      text-decoration-color: var(--copper);
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule);
+  }
+  span {
+    display: block;
+    padding: 8px 0 2px;
+  }
+  small {
+    display: block;
+    font-size: 15px;
+    color: var(--quiet);
+  }
+  .spot-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-right: 18px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory .village .cottages {
+    columns: 1;
+  }
+  .folio .memory .homes .lands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+}
