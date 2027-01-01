@@ -68,12 +68,17 @@ export function inOrder(events: Happening[]) {
     .sort((a, b) => orderOf(a) - orderOf(b))
 }
 
-/** Places of a life in the order the person came to them. They tell where something happened, not where the home was. */
+/** Whoever was born, lived, moved or died there most likely had a home there. A wedding or a burial says nothing of it. */
+const moves = new Set(['Новий дім', 'Переїзд', 'Еміграція'])
+const atHome = ({ kind, title }: Happening) => ['BIRT', 'RESI', 'DEAT'].includes(kind) || moves.has(title ?? '')
+/** The name of a country alone tells of no home, and nobody lives in a church. */
+const nowhere = /^(Україна|Польща|США|Росія|Канада|Німеччина|Австрія)$|церкв|парафі|костел|собор|лікарн|цвинтар/i
+/** Places where the person probably lived, in the order they came to them. */
 export function placesOf(events: Happening[]) {
   const places = new Map<string, Happening[]>()
-  for (const event of inOrder(events)) {
+  for (const event of inOrder(events).filter(atHome)) {
     const place = placeInWords(event.place)
-    if (place) places.set(place, [...(places.get(place) ?? []), event])
+    if (place && !nowhere.test(place)) places.set(place, [...(places.get(place) ?? []), event])
   }
   return [...places].map(([place, events]) => ({ place, events }))
 }

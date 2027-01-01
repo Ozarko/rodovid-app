@@ -1,6 +1,7 @@
 import type { Node } from './graph'
 
-const plain = (text: string) => text.toLowerCase().replace(/[’'ʼ`]/g, '').replace(/ґ/g, 'г')
+/** Words as they sound, whatever apostrophe or letter they were written with. */
+export const plain = (text: string) => text.toLowerCase().replace(/[’'ʼ`]/g, '').replace(/ґ/g, 'г')
 /** Words in any order: some people write the surname first, and some last. A whole word counts more than its beginning. */
 export function found<T extends Pick<Node, 'display_name'>>(people: T[], term: string) {
   const words = plain(term).split(/\s+/).filter(Boolean)

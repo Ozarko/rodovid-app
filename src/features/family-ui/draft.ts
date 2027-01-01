@@ -52,25 +52,39 @@ function dated<K extends string>(was: Record<K, string | null>, keys: readonly K
 const kept = (old: string | null, said: string) => (same(old, said) ? old : blank(said))
 const differ = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b)
 
+/** A new event from the list already has its name. Later it can be told in other words. */
+export const named = ({ id, title }: Known) => (id ? undefined : title)
+const titleOf = (event: Known, read: Read) => named(event) ?? read('title').trim()
 /** An event of the record, or a new one, which has no id yet. */
 export function eventFrom(event: Known, read: Read): Draft<Pick<Changes<'edit'>, 'events'>> {
   const was = factOf(event)
   const { wrong, to: time } = dated(was, ['date_text'], read, () => 'date')
   const place = read('place')
-  const title = read('title').trim()
+  const own = event.kind === 'EVEN'
+  const title = titleOf(event, read)
   const to = {
-    ...(event.kind === 'EVEN' && { title: title || null }),
+    ...(own && { title: title || null }),
     ...time,
     place: place.trim() === flat(was.place) ? was.place : blank(place),
     notes: kept(was.notes, read('notes')),
     // Only the AI tells of the region. A relative's form carries it along untouched.
     region: was.region,
   }
-  if (event.kind === 'EVEN' && !title) wrong.unshift('title')
+  if (own && !title) wrong.unshift('title')
   const { id, kind, family_id } = event
   const known = id ? { id, kind, was, to } : { kind, to, ...(family_id && { family_id }) }
   // A new wedding or burial is worth telling even if nothing else is known of it.
   return { wrong, ...((!id || differ(was, to)) && { changes: { events: [known] } }) }
+}
+type Told = Pick<Changes<'edit'>, 'events'>
+/** A new event may bring a picture of itself, which needs a date like every other. The file gets its path last. */
+export function pictured({ wrong, changes }: Draft<Told>, description: string | undefined): Draft<(path: string) => Told> {
+  if (!changes || !description) return { wrong, ...(changes && { changes: () => changes }) }
+  const undated = changes.events?.some(({ to }) => !to?.date_text) && !wrong.includes('date')
+  return {
+    wrong: undated ? [...wrong, 'year'] : wrong,
+    changes: (path) => ({ events: changes.events?.map((event) => ({ ...event, picture: { path, description } })) }),
+  }
 }
 /** An event as it is: only the proof beside it is new. */
 export const unchanged = (event: Happening): Pick<Changes<'edit'>, 'events'> => ({

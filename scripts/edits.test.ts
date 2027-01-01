@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { count, library, search } from '../src/features/family-ui/books.ts'
-import { chronicle, placeInWords, standing } from '../src/features/family-ui/chapters.ts'
+import { chronicle, placeInWords, placesOf, standing } from '../src/features/family-ui/chapters.ts'
 import { dateFrom, dateInWords } from '../src/features/family-ui/dates.ts'
 import {
   aboutFrom,
@@ -10,6 +10,7 @@ import {
   flat,
   movedOut,
   photoFrom,
+  pictured,
   relativeFrom,
   unchanged,
   without,
@@ -17,6 +18,7 @@ import {
 import { inTime, yearsAt } from '../src/features/family-ui/homes.ts'
 import { evidenceOf, inWords, proposalOf, rowsOf, uploadsOf } from '../src/features/family-ui/proposal.ts'
 import { piecesOf, siteOf, webFrom } from '../src/features/family-ui/web.ts'
+import { occasions, ownName, sought } from '../src/features/family-ui/occasions.ts'
 import { notesFor } from '../src/features/family-ui/region.ts'
 
 const picture = (path: string, title: string | null, more: object = {}) => ({
@@ -99,6 +101,42 @@ void test('history is told only in its own year and land, and never repeats', ()
   assert.deepEqual(told(at('abroad', '1907', 'США'), at('nowhere', '1907', ''), at('east', '1907', 'Україна, Запоріжжя')), [])
 })
 
+void test('what happens once is offered once, and a life has more in it than dates', () => {
+  const offered = (...kinds: string[]) =>
+    occasions(
+      kinds.map((kind) => ({ kind, family_id: kind === 'MARR' ? 'f' : null })),
+      [{ family_id: 'f', partner: 'Вигадана Людина' }],
+    ).flatMap(({ all }) => all)
+  const labels = (...kinds: string[]) => offered(...kinds).map(({ label }) => label)
+  assert.ok(['Народження', 'Шлюб: Вигадана Людина', 'Навчання', 'Поховання'].every((one) => labels().includes(one)))
+  const rest = labels('BIRT', 'MARR', 'DEAT', 'EVEN')
+  assert.ok(!['Народження', 'Шлюб: Вигадана Людина', 'Смерть'].some((one) => rest.includes(one)) && rest.includes('Навчання'))
+  const parts = occasions([], [])
+  const find = (term: string) => sought(parts, term).flatMap(({ all }) => all.map(({ label }) => label))
+  assert.deepEqual([find('арм'), find('весілля'), find('служба вій')], [['Служба у війську'], [], ['Служба у війську']])
+  assert.equal(ownName(parts, ' навчання '), undefined)
+  assert.equal(ownName(parts, ' Грав  на скрипці ')?.title, 'Грав на скрипці')
+  const school = offered().find(({ label }) => label === 'Навчання')
+  assert.ok(school)
+  const { changes, wrong } = eventFrom(school, (key) => (key === 'date' ? '1924' : ''))
+  assert.deepEqual([wrong, changes?.events?.[0]?.to?.title, changes?.events?.[0]?.kind], [[], 'Навчання', 'EVEN'])
+})
+void test('a home is not a church, a wedding or a whole country', () => {
+  const at = (kind: string, place: string, title: string | null = null) => ({ ...event(kind + place, kind, '1900', place), title })
+  const homes = (...events: ReturnType<typeof at>[]) => placesOf(events).map(({ place }) => place)
+  assert.deepEqual(homes(at('BIRT', 'Україна'), at('MARR', 'Україна, с.Вигадане'), at('BIRT', 'Україна, церква, с.Вигадане')), [])
+  assert.deepEqual(homes(at('BIRT', 'Україна, с.Вигадане'), at('EVEN', 'м.Інше', 'Переїзд'), at('EVEN', 'Табір', 'Полон')), ['с. Вигадане', 'м. Інше'])
+})
+void test('a new event may bring a picture of itself, and then it needs a date', () => {
+  const event = { kind: 'EVEN', family_id: null, title: 'Навчання' }
+  const from = (date: string, words?: string) => pictured(eventFrom(event, (key) => (key === 'date' ? date : '')), words)
+  const changes = from('1924', 'Вигаданий клас').changes?.('proposals/a/b/full.webp')
+  assert.deepEqual(changes?.events?.[0]?.picture, { path: 'proposals/a/b/full.webp', description: 'Вигаданий клас' })
+  assert.deepEqual([from('', 'Вигаданий клас').wrong, from('').wrong], [['year'], []])
+  const proposal = proposalOf('edit', changes)
+  assert.deepEqual(uploadsOf(proposal), ['proposals/a/b/full.webp'])
+  assert.equal(from('1924').changes?.('').events?.[0]?.picture, undefined)
+})
 void test('the nearest story of the exact place and year is told, one for a year', () => {
   const place = 'Україна, с.Вигадане'
   const story = (scope: string, text: string, from = 1848, to = from) => ({

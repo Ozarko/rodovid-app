@@ -1,9 +1,10 @@
-import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Act } from './Act'
 import { count } from './books'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
 import { found } from './search'
+import { walk } from './walk'
 
 const most = 40
 interface LookupProps {
@@ -40,15 +41,6 @@ function Matches({ graph, people, term, pick }: Omit<LookupProps, 'current'> & {
 const Clear = ({ act }: { act: () => void }) => (
   <Act sign="cancel" className="clear" aria-label="Очистити пошук" onClick={act} />
 )
-/** The arrows walk from the field through the names and back. */
-function walk(event: KeyboardEvent<HTMLElement>, input: RefObject<HTMLInputElement | null>) {
-  const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-  if (!by) return
-  const stops = [input.current, ...event.currentTarget.querySelectorAll<HTMLElement>('.results button')]
-  const next = stops[stops.indexOf(document.activeElement as HTMLInputElement) + by]
-  event.preventDefault()
-  next?.focus()
-}
 /** Finds a person on the tree. Enter takes the first name, Escape puts the search away. */
 export function Lookup({ graph, current, pick }: LookupProps) {
   const [term, search] = useState('')

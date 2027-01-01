@@ -78,6 +78,10 @@
       width: min(94vw, 720px);
     }
   }
+  /* The field that chooses the event and those below it end at one line. */
+  &.slim :is(.editor, .editor .field, .editor .paper) {
+    max-width: none;
+  }
   .told {
     font-size: 20px;
     outline: none;
@@ -337,7 +341,8 @@
     background: none;
     font: 17px/1.55 var(--display);
     field-sizing: content;
-    resize: vertical;
+    max-height: 40dvh;
+    resize: none;
     &:focus-visible {
       outline: none;
       border-color: var(--copper);
@@ -396,7 +401,7 @@
   display: flex;
   gap: 14px;
 }
-.folio .memory .newcomer :is([data-choice='tie'], [data-choice='kind']) {
+.folio .memory .newcomer [data-choice='tie'] {
   label {
     margin: 0 8px 10px 0;
     padding: 8px 22px;

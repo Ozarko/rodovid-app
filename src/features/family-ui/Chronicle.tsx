@@ -1,67 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Act } from './Act'
-import { chronicle, founded, kinds } from './chapters'
-import { Choice } from './Choice'
+import { chronicle } from './chapters'
 import { Gallery } from './Gallery'
-import type { Graph, Node } from './graph'
+import { NewEvent } from './NewEvent'
 import { usePage, useSection, type Page } from './page'
-import { EventForm, Passage, Proofs } from './Moment'
+import { Passage, Proofs } from './Moment'
 import { openAt } from './readings'
 import { partnerIn } from './record'
 import { notesFor } from './region'
-import type { Sent } from './send'
-import { Overlay } from './Overlay'
 import { Outcome, Waiting } from './Waiting'
 
-interface Kind {
-  label: string
-  kind: string
-  family_id: string | null
-}
-/** What can still be told about a life. A person is born and dies only once. */
-function choicesFor(graph: Graph, person: Node, events: Page['record']['events']): Kind[] {
-  const told = new Set(events.map(({ kind, family_id }) => kind + (family_id ?? '')))
-  const many = new Set(['RESI', 'EVEN'])
-  const weddings = founded(person)
-    .filter((family) => !told.has('MARR' + family))
-    .map((family_id) => ({
-      ...{ kind: 'MARR', family_id },
-      label: ['Шлюб', partnerIn(graph, person, family_id)].filter(Boolean).join(': '),
-    }))
-  const own = ['BIRT', 'CHR', 'DEAT', 'BURI', 'EVEN'].filter((kind) => many.has(kind) || !told.has(kind))
-  return [...weddings, ...own.map((kind) => ({ kind, family_id: null, label: kinds[kind] ?? kind }))]
-}
-/** First what happened, then when, where and how it is known. */
-function NewEvent({ close }: { close: (sent?: Sent) => void }) {
-  const { graph, person, record } = usePage()
-  const [label, choose] = useState<string>()
-  const choices = choicesFor(graph, person, record.events)
-  const choice = choices.find((one) => one.label === label)
-  return (
-    <Overlay title="Нова подія" slim close={close}>
-      {(leave) => (
-        <>
-          <Choice
-            name="kind"
-            legend="Що сталося?"
-            options={choices.map((one) => ({ key: one.label, label: one.label }))}
-            value={choice?.label}
-            pick={choose}
-          />
-          {choice ? (
-            <EventForm event={choice} name={choice.label} close={close} />
-          ) : (
-            <div className="actions">
-              <Act sign="cancel" onClick={leave}>
-                Скасувати
-              </Act>
-            </div>
-          )}
-        </>
-      )}
-    </Overlay>
-  )
-}
 /** One button above the events. It opens a sheet at once, and the page behind stays as it was. */
 function More() {
   const { person } = usePage()

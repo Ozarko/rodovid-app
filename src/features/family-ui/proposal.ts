@@ -23,6 +23,8 @@ const shapes = {
         z.object({
           ...{ id: text, family_id: text, kind: z.string(), was: fact.optional(), to: fact.optional() },
           remove: z.literal(true).optional(),
+          /** Only a new event brings a picture of itself. */
+          picture: z.object({ path: z.string(), description: z.string() }).optional(),
         }),
       )
       .default([]),
@@ -84,7 +86,10 @@ export function evidenceOf({ changes }: Proposal) {
 
 /** Files that exist only because of this proposal. Nobody needs them once it is refused. */
 export function uploadsOf({ kind, changes }: Proposal) {
-  if (kind === 'edit' || kind === 'relative') return changes.document?.path ? [changes.document.path] : []
+  if (kind === 'edit' || kind === 'relative') {
+    const pictures = kind === 'edit' ? changes.events.flatMap(({ picture }) => picture?.path ?? []) : []
+    return [...pictures, ...(changes.document?.path ? [changes.document.path] : [])]
+  }
   return (kind === 'portrait' || kind === 'photo') && changes.path ? [changes.path] : []
 }
 /** Pictures that help to judge a proposal: new files, and those of the archive by their ids. */
@@ -151,10 +156,10 @@ function editRows({ person, events, addresses }: z.output<Shapes['edit']>): Row[
   ]
   return [
     ...named.flatMap(({ what, pair }) => (pair ? { what, was: pair.was ?? '', to: pair.to ?? '' } : [])),
-    ...events.flatMap(({ id, kind, was, to, remove }) => {
+    ...events.flatMap(({ id, kind, was, to, remove, picture }) => {
       const name = was?.title ?? to?.title ?? kinds[kind] ?? kind
       if (remove) return { what: `${name}, видалити подію`, was: factInWords(was), to: '' }
-      if (!id) return newcomer(name, to)
+      if (!id) return [...newcomer(name, to), ...(picture ? [{ what: 'Світлина', was: '', to: picture.description }] : [])]
       return fields.flatMap(([key, field]) => {
         const row = { what: `${name}, ${field}`, was: say(key, was?.[key]), to: say(key, to?.[key]) }
         return row.was === row.to ? [] : row

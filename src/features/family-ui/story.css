@@ -461,7 +461,8 @@
       background: none;
       font: 17px/1.55 var(--display);
       field-sizing: content;
-      resize: vertical;
+      max-height: 40dvh;
+      resize: none;
       &:focus-visible {
         outline: none;
         border-color: var(--copper);

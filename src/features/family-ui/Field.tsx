@@ -7,7 +7,7 @@ interface FieldProps {
   long?: boolean
   /** What is wrong with the words in the field. It takes the place of the hint. */
   wrong?: string | undefined
-  hint?: string
+  hint?: string | undefined
   required?: boolean
   /** The database refuses anything longer. */
   most?: number

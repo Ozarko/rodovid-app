@@ -1,0 +1,112 @@
+/* One field that both searches and chooses. Its list lies on the same paper, by parts of a life. */
+.folio .memory .newcomer .happened {
+  position: relative;
+  display: block;
+  margin-bottom: 28px;
+  > label {
+    display: block;
+    margin: 0 0 4px;
+    font: 600 19px/1.3 var(--display);
+  }
+  > input {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 6px 36px 8px 0;
+    border: 0;
+    border-bottom: 1px solid #857a6c;
+    border-radius: 0;
+    background: none;
+    font: 21px/1.4 var(--display);
+    text-overflow: ellipsis;
+    &::placeholder {
+      color: var(--quiet);
+      opacity: 1;
+    }
+    &:focus-visible {
+      outline: none;
+      border-color: var(--copper);
+      box-shadow: 0 1px 0 var(--copper);
+    }
+  }
+  > svg {
+    position: absolute;
+    top: 49px;
+    right: 6px;
+    color: var(--copper);
+    pointer-events: none;
+    transition: rotate 200ms;
+  }
+  &:has(.results) > svg {
+    rotate: 180deg;
+  }
+  .results {
+    /* The sheet scrolls, never the list inside it. */
+    max-height: none;
+    overflow: visible;
+    columns: 2;
+    column-gap: 28px;
+    padding-top: 18px;
+  }
+  /* What is left of the list while someone types reads from top to bottom. */
+  &[data-typed] .results {
+    columns: 1;
+  }
+  section {
+    break-inside: avoid;
+    margin: 0;
+    padding: 0 0 14px;
+  }
+  h3 {
+    margin: 0;
+    padding: 4px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--copper);
+  }
+  p {
+    margin-bottom: 8px;
+    color: var(--quiet);
+  }
+  button {
+    display: block;
+    width: calc(100% + 14px);
+    min-height: 44px;
+    margin: 0 0 0 -14px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: inherit;
+    font: 400 18px/1.35 var(--display);
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    &:is(:hover, :focus-visible) {
+      background: var(--sage);
+      color: var(--forest);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--copper);
+      outline-offset: -2px;
+    }
+    &[aria-current] {
+      font-weight: 600;
+      color: var(--copper);
+    }
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory .newcomer .happened .results {
+    columns: 1;
+  }
+  .folio .memory .newcomer .happened > input {
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio .memory .newcomer .happened .results {
+    animation: bud 320ms ease-out;
+  }
+}

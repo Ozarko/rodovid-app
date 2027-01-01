@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { pageOf, titleOf } from './books'
 import { nameOf, standing, type Chapter, type Happening } from './chapters'
-import { eventFrom, flat, unchanged, without } from './draft'
+import { eventFrom, flat, named, pictured, unchanged, without } from './draft'
+import { EventPicture } from './EventPicture'
 import { Field } from './Field'
 import { Gallery } from './Gallery'
 import { Linked } from './Linked'
@@ -65,9 +66,16 @@ export function Proofs({ rows, open }: { rows: Citation[]; open?: Set<string> })
 }
 type Known = Pick<Happening, 'kind' | 'family_id'> & Partial<Happening>
 /** One event open for change, or a new one, which has no id yet. */
-export function EventForm({ event, name, close }: { event: Known; name: string; close: (sent?: Sent) => void }) {
+interface EventFormProps {
+  event: Known
+  name: string
+  hint?: string | undefined
+  close: (sent?: Sent) => void
+}
+export function EventForm({ event, name, hint, close }: EventFormProps) {
   const { person, record } = usePage()
   const known = event.id ? (event as Happening) : undefined
+  const [file, choose] = useState<File>()
   return (
     <SectionForm
       label={name}
@@ -75,9 +83,13 @@ export function EventForm({ event, name, close }: { event: Known; name: string; 
       bare={known && ((evidence) => ({ letter: () => ({ kind: 'edit', person: person.id, changes: { evidence, ...unchanged(known) } }) }))}
       proven={record.passed || event.kind === 'DEAT' || event.kind === 'BURI'}
       read={(read) => {
-        const { changes, ...rest } = eventFrom(event, read)
+        const { changes, ...rest } = pictured(eventFrom(event, read), file && (read('picture').trim() || name))
         const parcel = (evidence: string) => ({
-          letter: () => ({ kind: 'edit' as const, person: person.id, changes: { evidence, ...changes } }),
+          files: file ? [file] : [],
+          letter: ([path = '']: string[]) => ({
+            ...{ kind: 'edit' as const, person: person.id },
+            changes: { evidence, ...changes?.(path) },
+          }),
         })
         return { ...rest, ...(changes && { changes: parcel }) }
       }}
@@ -93,7 +105,7 @@ export function EventForm({ event, name, close }: { event: Known; name: string; 
     >
       {(wrong) => (
         <>
-          {event.kind === 'EVEN' && (
+          {event.kind === 'EVEN' && !named(event) && (
             <Field
               name="title"
               most={100}
@@ -108,10 +120,11 @@ export function EventForm({ event, name, close }: { event: Known; name: string; 
             label="Коли"
             value={inWords(event.date_text)}
             hint="Можна лише рік або «близько 1890»."
-            wrong={wrong.includes('date') ? unread : undefined}
+            wrong={wrong.includes('date') ? unread : wrong.includes('year') ? 'Для світлини потрібен хоча б рік.' : undefined}
           />
           <Field name="place" label="Де" value={flat(event.place ?? null)} />
-          <Field name="notes" label="Подробиці" value={event.notes} long />
+          <Field name="notes" label="Подробиці" value={event.notes} hint={hint} long />
+          {!known && <EventPicture file={file} choose={choose} />}
         </>
       )}
     </SectionForm>
