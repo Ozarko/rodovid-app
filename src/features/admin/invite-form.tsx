@@ -1,65 +1,96 @@
 import { useState } from 'react'
-import type { SubmitEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { Act } from '../family-ui/Act'
+import { Face } from '../family-ui/Face'
+import { Finder } from '../family-ui/Finder'
+import type { Graph } from '../family-ui/graph'
+import { Hem } from '../family-ui/Hem'
+import { useLife } from '../family-ui/lives'
+import { useSection } from '../family-ui/page'
 import { createInvite } from './admin-api'
-import type { FamilyPerson } from './admin-api'
 
 interface Props {
-  people: FamilyPerson[]
+  graph: Graph
+  /** People who already have an account or an invitation that still works. */
+  taken: Set<string>
   onChanged: () => void
 }
 
-export function InviteForm({ people, onChanged }: Props) {
-  const [link, setLink] = useState('')
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const personId = data.get('personId')
-    if (typeof personId !== 'string' || !personId) return
-    setBusy(true)
-    setLink('')
-    setMessage('')
-    try {
-      const result = await createInvite(personId)
-      setLink(result.action_link)
-      onChanged()
-    } catch { setMessage('Не вдалося створити запрошення. Перевірте дані.') }
-    finally { setBusy(false) }
+/** An invitation is for one person of the tree: first they are found, then the letter is ready to be handed over. */
+export function InviteForm({ graph, taken, onChanged }: Props) {
+  const life = useLife()
+  const search = useSection()
+  const [id, choose] = useState<string>()
+  const invite = useMutation({
+    mutationFn: async (person: string) => (await createInvite(person)).action_link,
+    onSuccess: onChanged,
+  })
+  const person = graph.get(id ?? '')
+  const start = () => {
+    invite.reset()
+    choose(undefined)
+    search.edit()
   }
+  if (search.open)
+    return (
+      <Finder
+        graph={graph}
+        people={[...graph.values()].filter((one) => !taken.has(one.id) && !life(one.id).past)}
+        close={search.close}
+        pick={(found) => {
+          choose(found)
+          search.close()
+        }}
+      />
+    )
+  if (!person)
+    return (
+      <Act ref={search.button} sign="add" type="submit" onClick={start}>
+        Запросити людину
+      </Act>
+    )
+  if (invite.data) return <Letter name={person.display_name} link={invite.data} done={() => { choose(undefined); invite.reset() }} />
   return (
-    <section className="space-y-3">
-      <h3 className="font-semibold">Нове запрошення (24 години)</h3>
-      <form className="space-y-3" onSubmit={(event) => { void submit(event) }}>
-        <label className="block">Людина у родоводі
-          <select className="block w-full rounded border border-line px-2 py-1" name="personId" defaultValue="" required>
-            <option value="" disabled>Оберіть людину</option>
-            {people.map((p) => <option key={p.id} value={p.id}>{p.display_name} ({p.id})</option>)}
-          </select>
-        </label>
-        <button className="rounded border px-3 py-2" type="submit" disabled={busy || people.length === 0}>Створити посилання</button>
-      </form>
-      {link && <InviteLink link={link} onDismiss={() => { setLink('') }} />}
-      <p role="status">{message}</p>
-    </section>
+    <div className="guest">
+      <Face id={person.id} photo={life(person.id).photo} />
+      <div>
+        <strong>{person.display_name}</strong>
+        <p className="fine">Людина зможе переглядати дерево й пропонувати зміни.</p>
+        <div className="actions">
+          <Act sign="save" type="submit" disabled={invite.isPending} onClick={() => { invite.mutate(person.id) }}>
+            {invite.isPending ? 'Готую…' : 'Створити запрошення'}
+          </Act>
+          <Act sign="edit" disabled={invite.isPending} onClick={start}>Інша людина</Act>
+        </div>
+        {invite.isError && <p role="alert">Не вдалося створити запрошення. Спробуйте ще раз.</p>}
+      </div>
+    </div>
   )
 }
 
-function InviteLink({ link, onDismiss }: { link: string; onDismiss: () => void }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    try { await navigator.clipboard.writeText(link); setCopied(true) }
-    catch { setCopied(false) }
+const letterOf = (name: string, link: string) =>
+  `Вітаю! Запрошую тебе до нашого родинного архіву «Родовід». Твоє місце в дереві: ${name}.\n\nВідкрий посилання, вкажи свою пошту й придумай пароль:\n${link}\n\nПосилання лише для тебе й діє одну добу.`
+
+function Letter({ name, link, done }: { name: string; link: string; done: () => void }) {
+  const [said, say] = useState('')
+  const copy = (text: string, word: string) => () => {
+    navigator.clipboard.writeText(text).then(
+      () => { say(word) },
+      () => { say('Не вдалося скопіювати. Виділіть текст і скопіюйте його самі.') },
+    )
   }
+  const text = letterOf(name, link)
   return (
-    <div className="space-y-2 rounded border p-3">
-      <p>Одноразове посилання. Запрошена людина сама введе свою електронну пошту. Надсилайте його лише їй.</p>
-      <label className="block">Посилання
-        <input className="block w-full rounded border px-2 py-1" readOnly value={link} />
-      </label>
-      <button type="button" className="rounded border px-2 py-1" onClick={() => { void copy() }}>Копіювати</button>
-      <button type="button" className="ml-2 rounded border px-2 py-1" onClick={onDismiss}>Приховати</button>
-      {copied && <p role="status">Скопійовано.</p>}
+    <div className="letter">
+      <Hem />
+      <p className="fine">Запрошення готове. Передайте його лише цій людині: посилання спрацює один раз.</p>
+      <blockquote>{text}</blockquote>
+      <div className="actions">
+        <Act sign="save" type="submit" onClick={copy(text, 'Запрошення скопійовано.')}>Скопіювати запрошення</Act>
+        <Act sign="save" onClick={copy(link, 'Посилання скопійовано.')}>Лише посилання</Act>
+        <Act sign="cancel" className="quiet" onClick={done}>Готово</Act>
+      </div>
+      <p role="status">{said}</p>
     </div>
   )
 }

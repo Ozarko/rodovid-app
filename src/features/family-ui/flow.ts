@@ -1,12 +1,12 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
-
 import { slid, tie } from './braid.ts'
-import { ahead, match } from './graft.ts'
+import { ahead, join, match } from './graft.ts'
 import { alike, clamp, come, ease, flying, inSight, middle, ownTime, reach, remains, resting } from './instant.ts'
 import { passing as beats, tying } from './pace.ts'
 import { rowsOf, weave } from './sew.ts'
+import type { Aim, Sight, Trip } from './gaze.ts'
 import { trail } from './trail.ts'
-import { following, fragmentShader, parting, sliding, vertexShader } from './wind.ts'
+import { arriving, following, fragmentShader, parting, sliding, vertexShader } from './wind.ts'
 import {
   along,
   fixed,
@@ -20,27 +20,10 @@ import {
   type Spot,
 } from './yarn.ts'
 
-export interface Sight {
-  left: number
-  top: number
-  scale: number
-  w: number
-  h: number
-  scroll: number
-}
-type Aim = Pick<Sight, 'left' | 'top' | 'scale'>
 /** Cords off the family line are never reached by the light. */
 const never = 1e4
 const off = [never, never] as const
 export const dark = -1e4
-interface Trip {
-  now: number
-  span: number
-  flowing: boolean
-  shift?: Spot
-  /** Between the tree and a page. */
-  passing?: boolean
-}
 /** One set of cords for every page. It never cuts: each cord flows from where it is to where it is needed. */
 export class Flow {
   readonly uniforms = {
@@ -122,6 +105,8 @@ export class Flow {
       : ease(clamp((morph.value - beats.from) / (beats.till - beats.from)))
   }
   passing = false
+  /** Threads that only grow where they lie may be laid anew at any moment. */
+  joining = false
   gait = sliding
   /** The cords as they are seen right now, even in the middle of a flight. */
   seen(): Cord[] {
@@ -165,6 +150,24 @@ export class Flow {
     if (![...last.values()].every((cord) => alike(cord, wanted.get(cord.key)))) this.to(cords, { now, span: 0, flowing: false })
     return true
   }
+  /** What the page moved goes with it. On a page that only reads, new threads may also join in at once. */
+  adopt(cords: Cord[], now: number, reads: boolean) {
+    const followed = this.follow(cords, now)
+    if (!followed && reads) this.join(cords, now)
+    return followed || reads
+  }
+  /** The open page has more or fewer parts now. Nothing travels, or the lines would arrive after the words. */
+  join(cords: Cord[], now: number) {
+    const pairs = join(this.seen(), cords)
+    this.joining = pairs.some(({ from, to }) => from !== to)
+    this.start = now
+    this.span = this.joining ? 420 : 0
+    this.passing = false
+    this.uniforms.morph.value = this.joining ? 0 : 1
+    this.uniforms.stagger.value = 0
+    this.time(arriving)
+    this.sewn(pairs)
+  }
   /** Remembers cords that something else draws, so that the next flight can start from them. */
   hold(cords: Cord[]) {
     this.pairs = cords.map((to) => ({ from: to, to }))
@@ -204,6 +207,7 @@ export class Flow {
     })
     this.start = now
     this.span = span
+    this.joining = false
     this.passing = passing
     this.uniforms.morph.value = span ? 0 : 1
     const [times, ways] = passing ? [beats, this.passed] : flock ? [tying, this.tied] : [parting, match]

@@ -10,6 +10,7 @@ import { NewPhoto } from './NewPhoto'
 import { unread, usePage, useSection } from './page'
 import { inWords, type Proposal } from './proposal'
 import { Folded, Original, Record } from './Reading'
+import type { Note } from './region'
 import type { profile } from './records'
 import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
@@ -126,7 +127,7 @@ interface PassageProps {
   proofs: Citation[]
   /** The citations whose records are told here in full. */
   open: Set<string>
-  note: string | undefined
+  note: Note | undefined
   /** The first event stands right under the button that adds one, with no thread between them. */
   first: boolean
 }

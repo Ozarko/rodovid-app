@@ -28,6 +28,11 @@ function unfold(part: HTMLElement, before: number) {
     { duration: 420, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
   )
 }
+/** A long form pushes its own part out of sight, so after it closes the reader is led back to where they wrote. */
+function bringBack(part: HTMLElement) {
+  const { top } = part.getBoundingClientRect()
+  if (top < 0 || top > innerHeight - 120) part.scrollIntoView({ block: 'start' })
+}
 /** One part of a page that opens for editing. When it closes, the keyboard returns to its button. */
 export function useSection() {
   const [open, set] = useState(false)
@@ -41,7 +46,9 @@ export function useSection() {
     was.current = open
   }, [open])
   useLayoutEffect(() => {
-    if (tall.current && part.current) unfold(part.current, tall.current)
+    if (!tall.current || !part.current) return
+    if (!open) bringBack(part.current)
+    unfold(part.current, tall.current)
   }, [open])
   return {
     ...{ open, sent, button },
@@ -59,5 +66,5 @@ export function useSection() {
   }
 }
 export const outcomes: Record<Sent, string> = {
-  sent: 'Запропоновано. Основний запис зміниться, коли адміністратор це схвалить.',
+  sent: 'Запропоновано. Зміна стоїть поруч і чекає схвалення.',
 }

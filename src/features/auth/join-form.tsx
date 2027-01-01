@@ -40,7 +40,11 @@ export function JoinForm({ token, onBack }: { token: string; onBack: () => void 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const email = z.email().safeParse(new FormData(event.currentTarget).get('email'))
-    if (!email.success) { setMessage('Перевірте електронну пошту.'); return }
+    if (!email.success) {
+      setMessage('Перевірте електронну пошту, наприклад name@example.com.')
+      event.currentTarget.querySelector('input')?.focus()
+      return
+    }
     const body = requestSchema.safeParse({ token, email: email.data })
     setBusy(true)
     setMessage('')
@@ -58,10 +62,10 @@ export function JoinForm({ token, onBack }: { token: string; onBack: () => void 
   return (
     <section className="mt-6 max-w-md space-y-4">
       <h2 className="text-lg font-semibold">Запрошення до родинного архіву</h2>
-      {!completed && <form className="space-y-4" onSubmit={(event) => { void submit(event) }}>
+      {!completed && <form className="space-y-4" noValidate onSubmit={(event) => { void submit(event) }}>
         <p>Вкажіть свою електронну пошту. Після підтвердження листа зможете встановити пароль.</p>
         <label className="block">Електронна пошта
-          <input className="w-full rounded-lg border border-line bg-white/10 px-3 py-2" name="email" type="email" autoComplete="email" required />
+          <input className="w-full rounded-lg border border-line bg-white/10 px-3 py-2" name="email" type="email" autoComplete="email" />
         </label>
         <button className="rounded-lg border border-line bg-white/10 px-4 py-2 font-semibold" type="submit" disabled={busy}>{busy ? 'Зачекайте…' : 'Прийняти запрошення'}</button>
       </form>}

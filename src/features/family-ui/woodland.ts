@@ -2,10 +2,9 @@ import { flight } from './Swallow'
 import { paint } from './still'
 import { afterPaint, destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
 import { crownCords, discard, refit, setup } from './branches'
-import { Flow, type Sight } from './flow'
+import { Flow } from './flow'
 import type { Cord } from './yarn'
-import { cordsFor, moveOf, sameHeart } from './cords'
-import { menuEdge, textEdge } from './limbs'
+import { cordsFor, moveOf, reads, underway } from './cords'
 import { between, target, type Eye, type Lens } from './lens'
 import { far, look, nestIn, recede, seat, veil, windowOf } from './depth'
 import { Beam, Embers } from './light'
@@ -37,7 +36,7 @@ class Woodland {
     this.pose = flight(svg)
   }
   motion = matchMedia('(prefers-reduced-motion: reduce)')
-  view: View = { path: '/', authorized: false, evidence: false }
+  view: View = { path: '', authorized: false, evidence: false }
   mode: ReturnType<typeof destination> = destination(this.view)
   visible = false
   lost = false
@@ -83,7 +82,7 @@ class Woodland {
     if (!this.lost) this.gl.renderer?.render(this.gl.scene, this.gl.camera)
   }
   /** Places everything that lives between two pages: the forest, the threads and the nest. */
-  arrange(f: number, { w, h }: Sight, goal: Lens) {
+  arrange(f: number, { w, h }: { w: number; h: number }, goal: Lens) {
     const away = this.takeoff.seconds((this.drawn = performance.now()))
     this.eye = this.way.eye(goal, this.mode === 'tree' ? far(goal, this.home) : goal, f)
     recede(this.gl.mesh, this.eye, this.current)
@@ -129,7 +128,7 @@ class Woodland {
   }
   dirty = false
   /** The crown and the family keep swaying. The tree beside a text stands still. */
-  resting = () => !this.dirty && this.gl.clock.value >= 6 && this.mode !== 'canopy' && this.mode !== 'tree'
+  resting = () => !this.dirty && this.gl.clock.value >= 6 && reads(this.mode)
   tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick)
     const moving = now - this.way.start <= this.way.span || this.flow.moving(now)
@@ -173,7 +172,7 @@ class Woodland {
     this.mode = destination(next)
     const reset = this.view.authorized && !next.authorized
     if (this.mode !== previous) {
-      this.way.open(performance.now(), { lens: this.current, eye: this.eye }, { was: previous, is: this.mode })
+      this.way.open(performance.now(), { lens: this.current, eye: this.eye }, { was: previous, is: this.mode, seen: this.view.path === '/' })
       this.flow.pin()
       if (previous === 'canopy') this.takeoff.leave(this.way.start)
       else this.takeoff.land()
@@ -204,25 +203,25 @@ class Woodland {
   }
   /** Between two choices the map lets go of one family and takes the next. The threads just wait. */
   idle = () => this.mode === 'tree' && !this.view.network && !this.way.pending()
-  /** The page may report the same family again while the threads are already on their way to it. */
-  converging = (now: number) =>
-    this.way.reshaping && this.flow.moving(now) && (this.mode === 'canopy' || sameHeart(this.view.network, this.beam.network))
+  laid = () => cordsFor(this)
   /** Sends the threads to the open page once it is ready to be drawn. */
   thread = () => {
     if (!this.w || this.idle()) return
     const now = performance.now()
-    this.clear = textEdge()
-    this.flow.uniforms.eaves.value = menuEdge()
-    const { cords, ready } = cordsFor(this.mode, this.view, { crown: this.crown, width: this.w })
+    const { cords, ready } = this.laid()
     const { way, flow } = this
     if (way.waits(now, ready)) return
     const flowing = way.pending()
-    this.late = !flowing && this.converging(now)
+    this.late = !flowing && underway(this, now)
     if (this.late) return
     if (flowing) this.setOff(now)
-    // When nothing is in the air, the first tree draws itself.
-    flow.landing = this.mode === 'canopy'
-    if (flow.landing && !flow.mesh.visible) flow.hold(cords)
+    if (flowing || !reads(this.mode)) this.launch(cords, now, flowing)
+    else flow.adopt(cords, now, true)
+  }
+  /** When nothing is in the air, the first tree draws itself. */
+  launch(cords: Cord[], now: number, flowing: boolean) {
+    this.flow.landing = this.mode === 'canopy'
+    if (this.flow.landing && !this.flow.mesh.visible) this.flow.hold(cords)
     else this.send(cords, now, flowing)
   }
   setOff(now: number) {
@@ -242,13 +241,11 @@ class Woodland {
     this.late = false
     if (this.mode === 'canopy' || !this.w) return
     if (this.way.pending()) this.thread()
-    else if (this.flow.moving(performance.now())) this.late = true
-    else if (!this.flow.follow(cordsFor(this.mode, this.view, { crown: this.crown, width: this.w }).cords, performance.now()))
-      this.thread()
+    else if (this.flow.moving(performance.now()) && !this.flow.joining) this.late = true
+    else if (!this.flow.adopt(this.laid().cords, performance.now(), reads(this.mode))) this.thread()
     if (this.visible) this.draw()
   }
   soon = afterPaint(this.settle, () => this.mode !== 'canopy' && this.way.standing() && !this.instant())
-  again = () => { this.soon(this.settle) }
   preference = () => {
     this.gl.progress.value = 1
     this.gl.clock.value = 6
@@ -283,7 +280,7 @@ class Woodland {
     listen(this.motion, { change: preference }, stop.signal)
     listen(document, { visibilitychange: sync }, stop.signal)
     listen(window, keepUp(flow.uniforms.scroll, this.draw, refresh), stop.signal)
-    const page = watchPage(this.again)
+    const page = watchPage(() => { this.soon(this.settle) })
     listen(this.canvas, { reframe: this.opening.again(this.reframe) }, stop.signal)
     if (!this.still() && this.mode === 'canopy') this.toggle()
     else this.opening.tell()

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Sign } from './Act'
 
 /** Shows a file of this device. A picture the browser cannot draw is refused at once, not after the form is filled. */
 export function useSource(file: File | undefined) {
@@ -27,6 +28,7 @@ export function useSource(file: File | undefined) {
 export function Picker({ children, choose }: { children: string; choose: (file: File | undefined) => void }) {
   return (
     <label className="pick">
+      <Sign sign="picture" />
       {children}
       <input
         type="file"

@@ -1,27 +1,54 @@
 import { Link } from '@tanstack/react-router'
-import type { RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { Act } from './Act'
 import { reason, useDecision } from './Decision'
 import { useNames } from './known'
+import { smallCopy } from './life'
 import { Linked } from './Linked'
+import { useLinks } from './links'
 import { useMember } from './member'
 import { outcomes } from './page'
-import { evidenceOf, rowsOf } from './proposal'
+import { evidenceOf, rowsOf, uploadsOf } from './proposal'
 import { usePending, useTakeBack, type Pending, type Sent } from './send'
 
 /** Changes that wait for a decision, right where they will appear. */
 export function Waiting({ of }: { of: (one: Pending) => boolean }) {
   const waiting = usePending().data?.filter(of) ?? []
-  if (!waiting.length) return null
+  const [said, say] = useState('')
+  // The word about a decision is read once, and then the page is only the record again.
+  useEffect(() => {
+    if (!said) return
+    const over = setTimeout(say, 7000, '')
+    return () => {
+      clearTimeout(over)
+    }
+  }, [said])
   return (
-    <ul className="waiting">
-      {waiting.map((one) => (
-        <Item key={one.id} one={one} />
-      ))}
-    </ul>
+    <>
+      {waiting.length > 0 && (
+        <ul className="waiting">
+          {waiting.map((one) => (
+            <Item key={one.id} one={one} say={say} />
+          ))}
+        </ul>
+      )}
+      {said && (
+        <p role="status" className="settled">
+          {said}
+        </p>
+      )}
+    </>
   )
 }
-function Item({ one }: { one: Pending }) {
+/** New pictures of a proposal. They are seen before they join the archive. */
+function Brought({ paths }: { paths: string[] }) {
+  const links = useLinks(paths.map(smallCopy))
+  return paths.map((path) => {
+    const src = links?.get(smallCopy(path))
+    return src && <img key={path} src={src} alt="Запропоноване зображення" />
+  })
+}
+function Item({ one, say }: { one: Pending; say: (what: string) => void }) {
   const own = useMember().role === 'admin'
   const back = useTakeBack()
   const names = useNames([one.proposal])
@@ -47,16 +74,21 @@ function Item({ one }: { one: Pending }) {
           </div>
         ))}
       </dl>
+      <Brought paths={uploadsOf(one.proposal)} />
       {evidence && <p className="fine">Звідки відомо: <Linked text={evidence} /></p>}
       <div className="actions">
-        {own && <Verdict one={one} />}
+        {own && <Verdict one={one} say={say} />}
         {one.mine && (
           <Act
             sign="cancel"
             className="quiet"
             disabled={back.isPending}
             onClick={() => {
-              back.mutate(one)
+              back.mutate(one, {
+                onSuccess: () => {
+                  say('Пропозицію відкликано.')
+                },
+              })
             }}
           >
             Відкликати
@@ -68,8 +100,10 @@ function Item({ one }: { one: Pending }) {
   )
 }
 /** An administrator decides on the spot. To refuse someone with an answer there is the page of proposals. */
-function Verdict({ one }: { one: Pending }) {
-  const decision = useDecision(one, () => undefined)
+function Verdict({ one, say }: { one: Pending; say: (what: string) => void }) {
+  const decision = useDecision(one, () => {
+    say('Схвалено, запис оновлено.')
+  })
   return (
     <>
       <Act
@@ -112,6 +146,10 @@ export function EditButton({ section: { sent, button, edit }, children, what, si
     </div>
   )
 }
-/** What became of the last change. */
+/** What became of the last change, for those who listen. Everyone else sees the proposal itself. */
 export const Outcome = ({ section: { sent } }: { section: { sent: Sent | undefined } }) =>
-  sent && <p role="status">{outcomes[sent]}</p>
+  sent && (
+    <p role="status" className="heard">
+      {outcomes[sent]}
+    </p>
+  )

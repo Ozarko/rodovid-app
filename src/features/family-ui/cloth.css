@@ -256,7 +256,7 @@ body .folio .memory:has(.explore) {
       padding-left: 14px;
     }
   }
-  .controls :is(button, select) {
+  .controls button {
     min-width: 44px;
     min-height: 44px;
     margin: 0;
@@ -293,6 +293,24 @@ body .folio .memory:has(.explore) {
       border-color: var(--copper);
       box-shadow: 0 1px 0 var(--copper);
     }
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .lookup:has(.clear) input {
+    padding-right: 44px;
+  }
+  .clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--copper);
   }
   .results {
     position: absolute;
@@ -411,13 +429,11 @@ body:has(.wood canvas:is([data-renderer='static'], [data-lost='true'])) .folio .
       right: 8px;
       bottom: 10px;
       max-width: calc(100% - 16px);
-      select {
+      .menu {
         flex: 0 1 auto;
-        min-width: 0;
-        padding: 0 6px 0 12px;
-        text-overflow: ellipsis;
       }
-      button {
+      > button,
+      .menu > button {
         flex: none;
         padding: 0 10px;
       }

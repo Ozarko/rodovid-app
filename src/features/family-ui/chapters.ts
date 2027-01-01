@@ -68,6 +68,16 @@ export function inOrder(events: Happening[]) {
     .sort((a, b) => orderOf(a) - orderOf(b))
 }
 
+/** Places of a life in the order the person came to them. They tell where something happened, not where the home was. */
+export function placesOf(events: Happening[]) {
+  const places = new Map<string, Happening[]>()
+  for (const event of inOrder(events)) {
+    const place = placeInWords(event.place)
+    if (place) places.set(place, [...(places.get(place) ?? []), event])
+  }
+  return [...places].map(([place, events]) => ({ place, events }))
+}
+
 const shot = /(?:IMG|PXL)_((?:19|20)\d\d)(\d\d)(\d\d)/
 /** Phones and cameras put the day into the name of a picture. People write it in words. */
 function shotOf(title: string | null) {

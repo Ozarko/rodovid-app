@@ -1,4 +1,5 @@
-/* A new person: a small tree with empty places on one side, and the words about them on the other. */
+/* A sheet where a new person or event is told of.
+   For a person: a small tree with empty places on one side, and the words about them on the other. */
 .folio .memory dialog.newcomer {
   --quiet: #635c56;
   width: min(94vw, 1020px);
@@ -70,6 +71,12 @@
     margin-top: 14px;
     font-size: 15px;
     color: var(--quiet);
+  }
+  &.slim {
+    /* On a phone the sheet takes the whole screen. */
+    @media (min-width: 701px) {
+      width: min(94vw, 720px);
+    }
   }
   .told {
     font-size: 20px;
@@ -212,9 +219,19 @@
     }
   }
 }
-.folio .memory .newcomer .search {
+.folio .memory .search {
   display: block;
   margin-top: 18px;
+  /* The browser draws its own blue cross. Ours is two threads. */
+  input::-webkit-search-cancel-button {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    background:
+      linear-gradient(45deg, transparent 46%, var(--copper) 46% 54%, transparent 54%),
+      linear-gradient(-45deg, transparent 46%, var(--copper) 46% 54%, transparent 54%);
+  }
   > p {
     font-size: 15px;
     color: var(--quiet);
@@ -348,7 +365,7 @@
   }
 }
 /* Ties are single words to press. Families are whole lines, so they keep the round mark. */
-.folio .memory :is(.newcomer, .more) [data-choice] {
+.folio .memory .newcomer [data-choice] {
   label {
     position: relative;
     display: inline-flex;
@@ -379,7 +396,7 @@
   display: flex;
   gap: 14px;
 }
-.folio .memory :is(.newcomer [data-choice='tie'], .more [data-choice='kind']) {
+.folio .memory .newcomer :is([data-choice='tie'], [data-choice='kind']) {
   label {
     margin: 0 8px 10px 0;
     padding: 8px 22px;

@@ -3,7 +3,8 @@ import type { Thread } from './strand'
 
 // Elders stand at the roots and children in the crown. Positions depend on the family only:
 // the chosen person just makes the neighbours on the same bough step aside.
-export const row = 330
+/** Between two rows a bough needs room for a wide bend, also above the large name of the chosen person. */
+export const row = 380
 export const beside = 190
 const apart = 220
 const aside = 150

@@ -329,10 +329,6 @@
     object-fit: cover;
     object-position: 50% 28%;
   }
-  /* A written page is recognised by its top. */
-  > [data-paper] img {
-    object-position: 0 0;
-  }
 }
 .folio .memory .closer {
   width: 100vw;
@@ -493,6 +489,7 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     max-width: none;
     > button {
@@ -542,6 +539,7 @@
       width: 1px;
       height: 1px;
       min-width: 0;
+      min-height: 0;
       padding: 0;
       opacity: 0;
     }
@@ -594,6 +592,18 @@
   ins {
     font-weight: 600;
   }
+}
+/* Choosing a file is a button like the others in its row. */
+.folio .memory .editor .actions .pick {
+  margin: 0;
+  line-height: 1.2;
+}
+.folio .memory .request .gallery + .field,
+.folio .memory .request .papers + .field {
+  margin-top: 26px;
+}
+.folio .memory .request :is(.gallery, .papers) + .actions {
+  margin-top: 22px;
 }
 /* A picture and, beside it, everything told about it. */
 .folio .memory .picture {
@@ -710,13 +720,24 @@
   min-height: 44px;
   cursor: pointer;
   input {
+    appearance: none;
     flex: none;
     width: 22px;
     min-width: 0;
     height: 22px;
     min-height: 0;
     margin: 0;
-    accent-color: var(--copper);
+    padding: 0;
+    border: 1px solid #857a6c;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+    &:checked {
+      border-color: var(--copper);
+      background: var(--copper)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 9.5l3.7 3.7 7.3-8'/%3E%3C/svg%3E")
+        center / 16px no-repeat;
+    }
   }
 }
 /* What waits for a decision stands where it will appear, marked by a thread. */
@@ -882,17 +903,6 @@
   > button {
     margin: 0;
   }
-  fieldset {
-    margin: 0 0 14px;
-    padding: 0;
-    border: 0;
-  }
-  legend {
-    margin-bottom: 12px;
-    padding: 0;
-    font-size: 19px;
-    font-weight: 600;
-  }
 }
 .folio .memory .passage:not([data-divide]) {
   padding: 40px 0 56px;
@@ -921,14 +931,6 @@
     margin: 0;
     font-size: 17px;
   }
-}
-/* The proposal itself appears beside the record, so this is only for those who listen. */
-.folio .memory .edit [role='status'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 /* The fields come up while their part of the page grows. */
 @media (prefers-reduced-motion: no-preference) {

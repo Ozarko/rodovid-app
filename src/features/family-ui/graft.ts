@@ -70,6 +70,11 @@ export function pass(before: Cord[], after: Cord[], pinned: (ring: Cord) => Cord
     ...stay,
   ]
 }
+/** More of a page has come: its threads are at once where the words are, and the new ones are drawn in where they lie. */
+export function join(before: Cord[], after: Cord[]): Pair[] {
+  const old = new Set(before.map(({ key }) => key))
+  return after.map((to) => ({ from: old.has(to.key) ? to : drawnOut(to), to }))
+}
 /** On one cloth the camera carries the eye, so a thread is drawn out where it lies and never crumples. */
 export function match(before: Cord[], after: Cord[]): Pair[] {
   const old = new Map(before.map((cord) => [cord.key, cord]))

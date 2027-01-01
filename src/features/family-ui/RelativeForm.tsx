@@ -96,7 +96,7 @@ function About({ graph, wrong, pass }: AboutProps) {
       >
         <Field
           name="name"
-          label="Прізвище та ім’я"
+          label="Ім’я та прізвище"
           wrong={wrong.includes('name') ? 'Напишіть, як звати людину.' : undefined}
           required
         />

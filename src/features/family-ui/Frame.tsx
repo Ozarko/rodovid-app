@@ -4,6 +4,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Shell, rise } from '#/design-system/kit'
 import { FamilyGate, SignOut } from '../auth/family-gate'
 import { useGraph } from './data'
+import { Doubt } from './Doubt'
 import { focus, heart } from './graph'
 import { useLives } from './lives'
 import { TreeSelection, useMember } from './member'
@@ -12,6 +13,13 @@ import { sheetOf } from './sheet'
 import { Wood, SceneContext } from './Wood'
 import './atlas.css'
 import './cloth.css'
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** The page that was asked for before signing in. */
+    then?: string
+  }
+}
 
 /** The family is ready before anyone enters, and the swallow leaves the nest first. */
 function Enter({ leave }: { leave: () => void }) {
@@ -102,6 +110,7 @@ export function Landing() {
           <p>Приватний сімейний архів. Доступ за запрошенням.</p>
           <div>
             <FamilyGate>
+              <Onward />
               <div className="doors">
                 <Enter
                   leave={() => {
@@ -118,11 +127,28 @@ export function Landing() {
   )
 }
 
+/** Whoever is not signed in is met at the first screen, and the page they asked for is kept in mind. */
+function ToCover() {
+  const navigate = useNavigate()
+  const then = useLocation({ select: (l) => l.pathname })
+  useEffect(() => {
+    if (then !== '/') void navigate({ to: '/', replace: true, state: { then } })
+  }, [navigate, then])
+  return null
+}
+function Onward() {
+  const navigate = useNavigate()
+  const then = useLocation({ select: (l) => l.state.then })
+  useEffect(() => {
+    if (then?.startsWith('/ui/')) void navigate({ to: then, replace: true })
+  }, [navigate, then])
+  return null
+}
 export function Frame() {
   return (
     <Shell>
       <main className="memory" tabIndex={-1}>
-        <FamilyGate>
+        <FamilyGate away={<ToCover />}>
           <MemberSpace />
         </FamilyGate>
       </main>
@@ -172,6 +198,7 @@ function Workspace() {
         </nav>
         <Outlet />
       </RelativeRoom>
+      <Doubt />
     </TreeSelection.Provider>
   )
 }

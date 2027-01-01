@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { inOrder, nameOf, takenOf } from './chapters'
+import { inOrder, nameOf, placeInWords, takenOf, type Happening } from './chapters'
 import { photoFrom, type Tied } from './draft'
 import { seen, type Photo, type Tag } from './extras'
 import { Field } from './Field'
-import { yearOf } from './life'
 import { unread, usePage } from './page'
 import { inWords } from './proposal'
 import { partnerIn } from './record'
@@ -33,10 +32,12 @@ interface FieldsProps {
 /** Everything told about one picture. */
 export function PhotoFields({ src, shown, set, description, taken, wrong }: FieldsProps) {
   const { record } = usePage()
+  const paper = shown.kind === 'document'
   return (
     <div className="picture">
       <Tagging
         src={src}
+        paper={shown.kind === 'document'}
         people={shown.people}
         set={(people) => {
           set({ ...shown, people })
@@ -48,7 +49,7 @@ export function PhotoFields({ src, shown, set, description, taken, wrong }: Fiel
           most={2000}
           label="Опис"
           value={description}
-          hint="Хто, де й з якої нагоди. Одне речення вже добре."
+          hint={paper ? 'Що це за запис і про кого він.' : 'Хто, де й з якої нагоди. Одне речення вже добре.'}
           wrong={wrong.includes('description') ? 'Напишіть хоча б кілька слів.' : undefined}
           long
           required
@@ -57,7 +58,7 @@ export function PhotoFields({ src, shown, set, description, taken, wrong }: Fiel
           name="taken"
           label="Рік або дата"
           value={taken}
-          hint="Можна лише рік або «близько 1975»."
+          hint={paper ? 'Дата запису. Можна лише рік.' : 'Можна лише рік або «близько 1975».'}
           wrong={wrong.includes('taken') ? unread : undefined}
           required
         />
@@ -81,10 +82,12 @@ export function PhotoFields({ src, shown, set, description, taken, wrong }: Fiel
 /** Events of this person. A picture keeps its events of other people, which are not listed here. */
 function Occasions({ shown, set, wrong }: Pick<FieldsProps, 'shown' | 'set'> & { wrong: boolean }) {
   const { graph, person, record } = usePage()
+  const events = inOrder(record.events)
+  const alike = (one: Happening) => events.filter(({ kind, date_text }) => kind === one.kind && date_text === one.date_text).length > 1
   return (
     <fieldset className="occasions">
       <legend>До якої події належить</legend>
-      {inOrder(record.events).map((event) => {
+      {events.map((event) => {
         const name = [nameOf(event), partnerIn(graph, person, event.family_id)].filter(Boolean).join(': ')
         return (
           <label key={event.id} className="tick">
@@ -99,7 +102,7 @@ function Occasions({ shown, set, wrong }: Pick<FieldsProps, 'shown' | 'set'> & {
                 })
               }}
             />
-            {[name, yearOf(event.date_text)].filter(Boolean).join(', ')}
+            {[name, inWords(event.date_text), alike(event) && placeInWords(event.place)].filter(Boolean).join(', ')}
           </label>
         )
       })}
@@ -120,6 +123,7 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
     people: photo.people,
     events: photo.events,
   })
+  const paper = photo.kind === 'document'
   const was = {
     ...tiedOf(photo),
     description: photo.description,
@@ -127,7 +131,7 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
   }
   return (
     <SectionForm
-      label="Світлина"
+      label={paper ? 'Документ' : 'Світлина'}
       proven={false}
       close={close}
       read={(read) => {
@@ -146,8 +150,8 @@ export function PhotoForm({ photo, src, close }: PhotoFormProps) {
         return { wrong, ...(touched && { changes: parcel }) }
       }}
       removal={{
-        word: 'Видалити світлину',
-        ask: 'Видалити цю світлину? Вона зникне в усіх, але адміністратор зможе її повернути.',
+        word: paper ? 'Видалити документ' : 'Видалити світлину',
+        ask: `${paper ? 'Видалити цей документ? Він' : 'Видалити цю світлину? Вона'} зникне в усіх, але адміністратор зможе повернути.`,
         parcel: (evidence) => ({
           letter: () => ({
             kind: 'photo',

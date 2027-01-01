@@ -1,8 +1,11 @@
 import { yearsAt, type Address } from './homes'
+import { nameOf, placesOf } from './chapters'
 import { addressFrom, movedOut } from './draft'
 import { Field } from './Field'
+import { yearOf } from './life'
 import { unread, usePage, useSection } from './page'
 import { inWords } from './proposal'
+import { partnerIn } from './record'
 import { SectionForm } from './SectionForm'
 import type { Pending, Sent } from './send'
 import { EditButton, Waiting } from './Waiting'
@@ -75,6 +78,36 @@ function Home({ home }: { home: Address }) {
     </li>
   )
 }
+/** While no address is known, the places of this life are told, each with what happened there. */
+function Places() {
+  const { graph, person, record } = usePage()
+  const places = placesOf(record.events)
+  if (!places.length) return <p className="with">Адрес ще ніхто не записав.</p>
+  return (
+    <>
+      <p className="with">Адрес ще ніхто не записав. Ось місця, відомі з подій:</p>
+      <ul>
+        {places.map(({ place, events }) => (
+          <li key={place}>
+            <strong>{place}</strong>
+            <p className="with">
+              {/* One birth may have several records, and they say the same. */}
+              {[
+                ...new Set(
+                  events.map((event) =>
+                    [nameOf(event).toLowerCase(), partnerIn(graph, person, event.family_id), yearOf(event.date_text)]
+                      .filter(Boolean)
+                      .join(', '),
+                  ),
+                ),
+              ].join('; ')}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 /** Every home of a life, one after another. */
 export function Addresses() {
   const { person, record } = usePage()
@@ -82,6 +115,7 @@ export function Addresses() {
   return (
     <section className="wide homes" data-divide>
       <h2>Де мешкали</h2>
+      {!record.addresses.length && <Places />}
       {record.addresses.length > 0 && (
         <ul>
           {record.addresses.map((home) => (

@@ -1,4 +1,5 @@
-import { dark, type Flow, type Sight } from './flow'
+import { dark, type Flow } from './flow'
+import type { Sight } from './gaze'
 import { world } from './yarn'
 import type { Network } from './layout'
 

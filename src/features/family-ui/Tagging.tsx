@@ -4,6 +4,7 @@ import type { Tag } from './extras'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
 import { usePage } from './page'
+import { found } from './search'
 
 export const same = (a: Tag, b: Tag) => (a.id ? a.id === b.id : !b.id && a.name === b.name)
 const round = (part: number) => Math.round(Math.min(1, Math.max(0, part)) * 1e4) / 1e4
@@ -11,18 +12,16 @@ interface Spot {
   x: number
   y: number
 }
-/** People whose names hold every typed word. */
-function found(graph: Graph, term: string, people: Tag[]) {
-  const words = term.toLowerCase().split(/\s+/).filter(Boolean)
+/** People who are not on the picture yet. */
+function others(graph: Graph, term: string, people: Tag[]) {
   if (term.trim().length < 2) return []
-  return [...graph.values()]
-    .filter(({ id, display_name }) => {
-      const name = display_name.toLowerCase()
-      return words.every((word) => name.includes(word)) && !people.some((tag) => tag.id === id)
-    })
-    .slice(0, 6)
+  return found(
+    [...graph.values()].filter(({ id }) => !people.some((tag) => tag.id === id)),
+    term,
+  ).slice(0, 6)
 }
 interface PickProps {
+  paper: boolean
   people: Tag[]
   pick: (who: Pick<Tag, 'id' | 'name'>) => void
   spot: Spot | undefined
@@ -66,12 +65,12 @@ function Found({ matches, typed, choose }: FoundProps) {
   )
 }
 /** Finds someone in the tree. Whoever is not there can still be written down by name. */
-function Who({ people, pick, spot, input }: PickProps) {
+function Who({ paper, people, pick, spot, input }: PickProps) {
   const { graph } = usePage()
   const [term, search] = useState('')
   const id = useId()
   const typed = term.replace(/\s+/g, ' ').trim()
-  const matches = found(graph, term, people)
+  const matches = others(graph, term, people)
   const choose = (who: Pick<Tag, 'id' | 'name'>) => {
     pick(who)
     search('')
@@ -79,7 +78,7 @@ function Who({ people, pick, spot, input }: PickProps) {
   return (
     <div className="pickwho">
       <label className="field" htmlFor={id}>
-        <span>{spot ? 'Хто це?' : 'Хто ще на фото'}</span>
+        <span>{spot ? 'Хто це?' : paper ? 'Кого згадано в документі' : 'Хто ще на фото'}</span>
         <input
           ref={input}
           id={id}
@@ -105,11 +104,13 @@ function Who({ people, pick, spot, input }: PickProps) {
 }
 interface TaggingProps {
   src: string | undefined
+  /** On a written page people are named, but have no faces. */
+  paper: boolean
   people: Tag[]
   set: (people: Tag[]) => void
 }
 /** A tap on a face asks who it is. A name from the list can also be put on its face later. */
-export function Tagging({ src, people, set }: TaggingProps) {
+export function Tagging({ src, paper, people, set }: TaggingProps) {
   const { graph } = usePage()
   const [spot, mark] = useState<Spot>()
   const [aim, setAim] = useState<Tag>()
@@ -131,7 +132,7 @@ export function Tagging({ src, people, set }: TaggingProps) {
         type="button"
         className="canvas"
         tabIndex={-1}
-        aria-label="Позначити обличчя"
+        aria-label={paper ? 'Позначити місце в документі' : 'Позначити обличчя'}
         onClick={({ currentTarget, clientX, clientY }) => {
           const box = currentTarget.getBoundingClientRect()
           place({ x: round((clientX - box.left) / box.width), y: round((clientY - box.top) / box.height) })
@@ -142,11 +143,15 @@ export function Tagging({ src, people, set }: TaggingProps) {
         {spot && <Dot at={spot} name="?" />}
       </button>
       <p className="fine" role="status">
-        {aim ? `Торкніться обличчя: ${nameOf(aim)}` : 'Торкніться обличчя на фото, щоб позначити людину.'}
+        {aim
+          ? `Торкніться місця: ${nameOf(aim)}`
+          : paper
+            ? 'Торкніться рядка, щоб показати, де згадано людину.'
+            : 'Торкніться обличчя на фото, щоб позначити людину.'}
       </p>
-      <Named {...{ people, set, nameOf, aim, setAim }} />
+      <Named {...{ paper, people, set, nameOf, aim, setAim }} />
       <Who
-        {...{ people, spot, input }}
+        {...{ paper, people, spot, input }}
         pick={(who) => {
           const fresh = { ...who, x: spot?.x ?? null, y: spot?.y ?? null }
           set([...people.filter((tag) => !same(tag, fresh)), fresh])
@@ -161,15 +166,16 @@ const Dot = ({ at: { x, y }, name }: { at: Spot; name: string }) => (
     <span>{name}</span>
   </span>
 )
-interface NamedProps extends Pick<TaggingProps, 'people' | 'set'> {
+interface NamedProps extends Pick<TaggingProps, 'paper' | 'people' | 'set'> {
   nameOf: (tag: Tag) => string
   aim: Tag | undefined
   setAim: (tag: Tag | undefined) => void
 }
-function Named({ people, set, nameOf, aim, setAim }: NamedProps) {
+function Named({ paper, people, set, nameOf, aim, setAim }: NamedProps) {
   if (!people.length) return null
+  const show = paper ? 'Показати рядок' : 'Показати на фото'
   return (
-    <ul className="named" aria-label="Люди на фото">
+    <ul className="named" aria-label={paper ? 'Люди в документі' : 'Люди на фото'}>
       {people.map((tag) => (
         <li key={tag.id ?? tag.name}>
           <span>{nameOf(tag)}</span>
@@ -177,17 +183,17 @@ function Named({ people, set, nameOf, aim, setAim }: NamedProps) {
             sign="picture"
             className="quiet"
             aria-pressed={aim && same(aim, tag)}
-            aria-label={`Показати на фото: ${nameOf(tag)}`}
+            aria-label={`${show}: ${nameOf(tag)}`}
             onClick={() => {
               setAim(aim && same(aim, tag) ? undefined : tag)
             }}
           >
-            {tag.x === null ? 'Показати на фото' : 'Пересунути'}
+            {tag.x === null ? show : 'Пересунути'}
           </Act>
           <Act
             sign="cancel"
             className="quiet"
-            aria-label={`Прибрати з фото: ${nameOf(tag)}`}
+            aria-label={`Прибрати позначку: ${nameOf(tag)}`}
             onClick={() => {
               setAim(undefined)
               set(people.filter((one) => !same(one, tag)))

@@ -14,6 +14,7 @@ import { Kin } from './Kin'
 import { Linked } from './Linked'
 import { useLife } from './lives'
 import { TreeSelection } from './member'
+import { Notice } from './Notice'
 import { PageContext, usePage, useSection } from './page'
 import { useRecord } from './record'
 import { Return } from './Return'
@@ -32,10 +33,10 @@ export function Profile() {
   useLayoutEffect(() => {
     if (graph.data?.has(id)) select?.(id)
   }, [graph.data, id, select])
-  if (graph.isError) return <p role="alert">Дерево недоступне. Оновіть сторінку або спробуйте пізніше.</p>
+  if (graph.isError) return <Notice title="Дерево не відкрилося">Оновіть сторінку або спробуйте трохи пізніше.</Notice>
   if (!graph.data) return <p role="status">Завантаження…</p>
   const person = graph.data.get(id)
-  if (!person) return <p>Такої людини в дереві немає.</p>
+  if (!person) return <Notice title="Такої людини немає">Можливо, її сторінку прибрали або посилання неповне.</Notice>
   return <Story key={id} graph={graph.data} person={person} years={life(id).years} />
 }
 /** The name and the words about a person. The same form takes the whole person away. */

@@ -1,5 +1,7 @@
 import { useLives } from './lives'
-import { choose, isTradition, traditions, useTradition } from './tradition'
+import { Menu } from './Menu'
+import { threadOf } from './stitch'
+import { choose, traditions, useTradition, type Tradition } from './tradition'
 
 const Sign = ({ d }: { d: string }) => (
   <svg
@@ -14,25 +16,24 @@ const Sign = ({ d }: { d: string }) => (
     <path d={d} />
   </svg>
 )
+const Skein = ({ cloth }: { cloth: Tradition }) => (
+  <span aria-hidden className="skein">
+    {[...new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((id) => threadOf(id, cloth)))].slice(0, 3).map((dye) => (
+      <i key={dye} style={{ background: dye }} />
+    ))}
+  </span>
+)
+const cloths = (Object.keys(traditions) as Tradition[]).map((key) => ({
+  ...{ key, label: `${traditions[key]} вишивка` },
+  sign: <Skein cloth={key} />,
+}))
 export function Controls({ move, home }: { move: (k: number) => void; home: () => void }) {
   const tradition = useTradition()
   const { isError } = useLives()
   return (
     <div className="controls">
       {isError && <small role="status">Роки й фото не завантажилися</small>}
-      <select
-        aria-label="Традиція вишивки"
-        value={tradition}
-        onChange={(event) => {
-          if (isTradition(event.target.value)) choose(event.target.value)
-        }}
-      >
-        {Object.entries(traditions).map(([key, name]) => (
-          <option key={key} value={key}>
-            {name} вишивка
-          </option>
-        ))}
-      </select>
+      <Menu label="Традиція вишивки" options={cloths} value={tradition} pick={choose} />
       <button onClick={home}>Усе дерево</button>
       <button
         aria-label="Зменшити"

@@ -18,7 +18,12 @@ export class Passage {
     this.before = home
   }
   /** Another page was asked for. The first tree gets more time, because all of it has to move. */
-  open(now: number, from: { lens: Lens; eye: Eye }, { was, is }: { was: string; is: string }) {
+  open(now: number, from: { lens: Lens; eye: Eye }, { was, is, seen }: { was: string; is: string; seen: boolean }) {
+    // Whoever opens a story by its address has not seen the first tree, so nothing has to fly out of it.
+    if (!seen && was === 'canopy' && is !== 'tree') {
+      this.arrive(from.eye)
+      return
+    }
     this.begin = from.lens
     this.before = from.eye
     this.start = now
@@ -27,6 +32,14 @@ export class Passage {
     this.passing = !this.reshaping
     const { into, back } = this.passing ? passing : tying
     this.span = (this.passing ? is === 'tree' : is === 'canopy') ? back : into
+  }
+  /** The page is simply there, with its threads. */
+  private arrive(eye: Eye) {
+    this.before = eye
+    this.start = -Infinity
+    this.leaving = undefined
+    this.reshaping = false
+    this.passing = false
   }
   /** The first tree makes room for the words under it, or takes it back. Nothing else changes. */
   glide(now: number, from: { lens: Lens; eye: Eye }) {

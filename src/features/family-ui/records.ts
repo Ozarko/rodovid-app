@@ -1,5 +1,5 @@
 import { getBrowserClient } from '../auth/browser-client'
-import { albumOf, extras, ifThere } from './extras'
+import { albumOf, extras, ifThere, stories } from './extras'
 import { inTime } from './homes'
 import { pages } from './graph'
 
@@ -97,9 +97,10 @@ export async function profile(id: string, families: string[], signal: AbortSigna
     .filter((event) => !known.hidden.event.has(event.id))
     .map((event) => ({ title: null, region: null, ...known.details.get(event.id), ...event }))
   const ids = events.map((event) => event.id)
-  const proofs = await quoted('event_id', ids)
+  const where = events.map((event) => event.place)
+  const [proofs, past] = await Promise.all([quoted('event_id', ids), stories(where, signal)])
   return {
-    ...{ notes: person.data.notes, events, refs: [...about, ...married, ...proofs] },
+    ...{ notes: person.data.notes, events, refs: [...about, ...married, ...proofs], stories: past },
     files: albumOf(id, new Set(ids), known),
     addresses: inTime(lived.filter((one) => !known.hidden.address.has(one.id))),
     portrait: known.portraits.get(id) ?? null,

@@ -135,6 +135,15 @@ const factInWords = (one?: Fact) =>
 const homeInWords = (one?: z.infer<typeof home>) =>
   [one?.address, yearsAt(one?.from_date, one?.to_date)].filter(Boolean).join(', ')
 
+/** A new event is told like in its form: what happened, when, where and the rest. */
+const asked = { date_text: 'Коли', place: 'Де', notes: 'Подробиці', region: 'Історія краю' } as const
+const newcomer = (name: string, to?: Fact): Row[] => [
+  { what: 'Нова подія', was: '', to: name },
+  ...(Object.keys(asked) as (keyof typeof asked)[]).flatMap((key) => {
+    const said = say(key, to?.[key])
+    return said ? { what: asked[key], was: '', to: said } : []
+  }),
+]
 function editRows({ person, events, addresses }: z.output<Shapes['edit']>): Row[] {
   const named = [
     { what: 'Ім’я', pair: person?.display_name },
@@ -145,10 +154,10 @@ function editRows({ person, events, addresses }: z.output<Shapes['edit']>): Row[
     ...events.flatMap(({ id, kind, was, to, remove }) => {
       const name = was?.title ?? to?.title ?? kinds[kind] ?? kind
       if (remove) return { what: `${name}, видалити подію`, was: factInWords(was), to: '' }
+      if (!id) return newcomer(name, to)
       return fields.flatMap(([key, field]) => {
         const row = { what: `${name}, ${field}`, was: say(key, was?.[key]), to: say(key, to?.[key]) }
-        if (row.was === row.to) return []
-        return id ? row : { ...row, what: `${row.what} (нова подія)` }
+        return row.was === row.to ? [] : row
       })
     }),
     ...addresses.map(({ id, was, to, remove }) => ({
@@ -182,12 +191,15 @@ function photoInWords(photo: Snap['was'] | Snap['to'], { person, event }: Names)
     ...{ люди: list(ids.map(person)), 'люди не з дерева': list([...strangers]), це: photoWord(photo.kind) },
   }
 }
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 function photoRows({ was, to, remove }: Snap, names: Names): Row[] {
-  if (remove) return [{ what: 'Світлина, видалити', was: 'є в архіві', to: '' }]
+  const name = capital(photoWord(to?.kind ?? was?.kind ?? 'photo'))
+  if (remove) return [{ what: `${name}, видалити`, was: 'є в архіві', to: '' }]
   const [before, after] = [photoInWords(was, names), photoInWords(to, names)]
   return (Object.keys(after) as (keyof typeof after)[])
-    .map((key) => ({ what: `Світлина, ${key}`, was: before[key], to: after[key] }))
-    .filter((row) => row.was !== row.to)
+    // A new picture has already been named by its kind.
+    .filter((key) => before[key] !== after[key] && (was ?? key !== 'це'))
+    .map((key) => ({ what: `${name}, ${key}`, was: before[key], to: after[key] }))
 }
 const paperRows = ({ document: paper }: Pick<z.output<Shapes['relative']>, 'document'>): Row[] =>
   paper ? [{ what: 'Документ', was: '', to: [paper.description, paper.url].filter(Boolean).join('. ') }] : []

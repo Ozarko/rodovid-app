@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Act } from './Act'
 import { Field } from './Field'
 import { Picker, useSource } from './Picker'
@@ -23,10 +23,14 @@ export function Ground({ file, choose, wrong }: GroundProps) {
   const { src, failed } = useSource(file)
   const [online, setOnline] = useState(false)
   const shown = file && src
+  const paper = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (online) paper.current?.querySelector<HTMLElement>('[name=web]')?.focus()
+  }, [online])
   return (
     <>
       <Teller papered={online || !!file} />
-      <div className="paper">
+      <div ref={paper} className="paper">
         <p>
           Документ <span>рекомендовано</span>
         </p>

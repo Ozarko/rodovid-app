@@ -1,5 +1,5 @@
 import './meanwhile.css'
-import { source } from './region'
+import type { Note } from './region'
 
 /** One row of counted crosses, as along the edge of a cloth. */
 function Row() {
@@ -13,13 +13,13 @@ function Row() {
   )
 }
 /** What went on around the family. No relative wrote it, so it never looks like a part of their record. */
-export function Meanwhile({ own, note }: { own: string | null; note: string | undefined }) {
-  const text = own ?? note
+export function Meanwhile({ own, note }: { own: string | null; note: Note | undefined }) {
+  const text = own ?? note?.text
   if (!text) return null
   return (
     <aside className="meanwhile">
       <Row />
-      <h4>{own ? 'Тим часом у краї' : 'Тим часом у Галичині'}</h4>
+      <h4>{own ? 'Тим часом у краї' : note?.title}</h4>
       <div>
         <p>{text}</p>
         <small>
@@ -28,8 +28,8 @@ export function Meanwhile({ own, note }: { own: string | null; note: string | un
           ) : (
             <>
               Переказав ШІ за джерелом{' '}
-              <a href={source.url} target="_blank" rel="noreferrer">
-                {source.name}
+              <a href={note?.source.url} target="_blank" rel="noreferrer">
+                {note?.source.name}
               </a>
             </>
           )}

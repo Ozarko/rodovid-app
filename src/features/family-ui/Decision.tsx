@@ -35,14 +35,20 @@ export function useDecision({ id, proposal }: { id: string; proposal: Proposal }
       if (error || !data) throw new Error('Review failed', { cause: error })
     },
     onSuccess: async (_, { approve }) => {
-      done(approve ? 'Схвалено.' : 'Відхилено.')
+      done(approve ? 'Схвалено, запис оновлено.' : 'Відхилено.')
       // Pictures nobody approved do not take up room.
       if (!approve) await withdraw(uploadsOf(proposal))
     },
     onSettled: () => cache.invalidateQueries(),
   })
 }
-export function Decision({ request, done }: { request: Request; done: (what: string) => void }) {
+interface DecisionProps {
+  request: Request
+  /** Nobody has to answer themselves. */
+  own: boolean
+  done: (what: string) => void
+}
+export function Decision({ request, own, done }: DecisionProps) {
   const [note, set] = useState('')
   const proposal = proposalOf(request.kind, request.proposed_changes)
   const decision = useDecision({ id: request.id, proposal }, done)
@@ -59,16 +65,18 @@ export function Decision({ request, done }: { request: Request; done: (what: str
           відповіді.
         </p>
       )}
-      <label className="field">
-        <span>Відповідь, якщо потрібна</span>
-        <input
-          value={note}
-          maxLength={2000}
-          onChange={({ target }) => {
-            set(target.value)
-          }}
-        />
-      </label>
+      {!own && (
+        <label className="field">
+          <span>Відповідь, якщо потрібна</span>
+          <input
+            value={note}
+            maxLength={2000}
+            onChange={({ target }) => {
+              set(target.value)
+            }}
+          />
+        </label>
+      )}
       <div className="actions">
         {!words && (
           <Act sign="save" type="submit" disabled={decision.isPending} onClick={decide(true)}>

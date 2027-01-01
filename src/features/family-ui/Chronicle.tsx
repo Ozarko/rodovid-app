@@ -9,6 +9,8 @@ import { EventForm, Passage, Proofs } from './Moment'
 import { openAt } from './readings'
 import { partnerIn } from './record'
 import { notesFor } from './region'
+import type { Sent } from './send'
+import { Overlay } from './Overlay'
 import { Outcome, Waiting } from './Waiting'
 
 interface Kind {
@@ -29,18 +31,16 @@ function choicesFor(graph: Graph, person: Node, events: Page['record']['events']
   const own = ['BIRT', 'CHR', 'DEAT', 'BURI', 'EVEN'].filter((kind) => many.has(kind) || !told.has(kind))
   return [...weddings, ...own.map((kind) => ({ kind, family_id: null, label: kinds[kind] ?? kind }))]
 }
-/** One button above the events. What happened is chosen after it is pressed. */
-function More() {
+/** First what happened, then when, where and how it is known. */
+function NewEvent({ close }: { close: (sent?: Sent) => void }) {
   const { graph, person, record } = usePage()
-  const section = useSection()
   const [label, choose] = useState<string>()
   const choices = choicesFor(graph, person, record.events)
   const choice = choices.find((one) => one.label === label)
   return (
-    <section className="wide more" data-divide>
-      {section.open ? (
+    <Overlay title="Нова подія" slim close={close}>
+      {(leave) => (
         <>
-          <h2>Нова подія</h2>
           <Choice
             name="kind"
             legend="Що сталося?"
@@ -49,30 +49,35 @@ function More() {
             pick={choose}
           />
           {choice ? (
-            <EventForm key={choice.label} event={choice} name={choice.label} close={section.close} />
+            <EventForm event={choice} name={choice.label} close={close} />
           ) : (
-            <Act
-              sign="cancel"
-              onClick={() => {
-                section.close()
-              }}
-            >
-              Скасувати
-            </Act>
+            <div className="actions">
+              <Act sign="cancel" onClick={leave}>
+                Скасувати
+              </Act>
+            </div>
           )}
         </>
-      ) : (
-        <Act
-          ref={section.button}
-          sign="add"
-          onClick={(event) => {
-            choose(undefined)
-            section.edit(event)
-          }}
-        >
-          Додати подію
-        </Act>
       )}
+    </Overlay>
+  )
+}
+/** One button above the events. It opens a sheet at once, and the page behind stays as it was. */
+function More() {
+  const { person } = usePage()
+  const section = useSection()
+  return (
+    <section className="wide more" data-divide>
+      <Act
+        ref={section.button}
+        sign="add"
+        onClick={() => {
+          section.edit()
+        }}
+      >
+        Додати подію
+      </Act>
+      {section.open && <NewEvent close={section.close} />}
       <Waiting
         of={({ proposal, person_id }) =>
           person_id === person.id && proposal.kind === 'edit' && proposal.changes.events.some(({ id }) => !id)
@@ -85,8 +90,9 @@ function More() {
 function useStory({ record }: Page) {
   return useMemo(() => {
     const { events, files, refs } = record
+    const places = new Map(events.map(({ id, place }) => [id, place]))
     const told = chronicle(events, files, (id) => refs.some((row) => row.event_id === id))
-    return { ...told, note: notesFor(told.chapters), open: openAt(told.chapters.map(({ key }) => key), refs) }
+    return { ...told, note: notesFor(told.chapters.map(({ key, year }) => ({ key, year, place: places.get(key) })), record.stories), open: openAt(told.chapters.map(({ key }) => key), refs) }
   }, [record])
 }
 export function Chronicle() {

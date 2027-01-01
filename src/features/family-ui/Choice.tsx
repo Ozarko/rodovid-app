@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { unfilled } from './Field'
+
 interface ChoiceProps {
   name: string
   legend: string
@@ -7,6 +10,7 @@ interface ChoiceProps {
 }
 /** One of several answers. */
 export function Choice({ name, legend, options, value, pick }: ChoiceProps) {
+  const [empty, leave] = useState(false)
   return (
     <fieldset data-choice={name}>
       <legend>{legend}</legend>
@@ -18,13 +22,19 @@ export function Choice({ name, legend, options, value, pick }: ChoiceProps) {
             name={name}
             value={key}
             checked={key === value}
+            onInvalid={(event) => {
+              unfilled(event)
+              leave(true)
+            }}
             onChange={() => {
+              leave(false)
               pick(key)
             }}
           />
           <span>{label}</span>
         </label>
       ))}
+      {empty && <p role="alert">Виберіть одну відповідь.</p>}
     </fieldset>
   )
 }

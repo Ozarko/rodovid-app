@@ -1,0 +1,77 @@
+/* People, each with a face, and a letter in the same cord as the other sheets. */
+.folio .memory {
+  p.actions {
+    margin-top: 18px;
+  }
+  .folk {
+    display: grid;
+    gap: 26px;
+    max-width: 760px;
+    margin: 30px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .folk > li,
+  .guest {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    a,
+    strong {
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    a {
+      color: inherit;
+      text-decoration-color: var(--copper);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 5px;
+    }
+    .fine {
+      margin: 2px 0 0;
+    }
+    button.quiet {
+      margin: 0;
+    }
+  }
+  .guest .actions {
+    margin-top: 16px;
+  }
+  .folk .words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+  }
+  .letter {
+    position: relative;
+    box-sizing: border-box;
+    max-width: 660px;
+    padding: 38px 42px 30px;
+    blockquote {
+      margin: 18px 0 24px;
+      padding: 0;
+      border: 0;
+      color: var(--forest);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+    .actions button.quiet {
+      margin: 0 0 0 8px;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory {
+    .letter {
+      padding: 30px 26px 24px;
+    }
+    .folk > li,
+    .guest {
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+}

@@ -48,6 +48,23 @@ export async function ifThere<T, F = never>(rows: Promise<T[]>, otherwise?: () =
     throw error
   }
 }
+/** What went on in these places. The places are written just as the events write them, commas and all. */
+export function stories(places: (string | null)[], signal: AbortSignal) {
+  const named = [...new Set(places.filter((place) => place !== null))]
+  if (!named.length) return Promise.resolve([])
+  const all = `{${named.map((place) => `"${place.replace(/["\\]/g, '\\$&')}"`).join(',')}}`
+  return ifThere(
+    pages((a, b) =>
+      getBrowserClient()
+        .from('place_stories')
+        .select('places,from_year,to_year,scope,story,source_name,source_url')
+        .overlaps('places', all)
+        .order('id')
+        .range(a, b)
+        .abortSignal(signal),
+    ),
+  )
+}
 /** What an administrator agreed to put away. */
 export async function hiddenRecords(signal: AbortSignal): Promise<Hidden> {
   const rows = await ifThere(

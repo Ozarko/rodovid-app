@@ -6,6 +6,7 @@ import type { Extras } from './extras'
 import { Gallery } from './Gallery'
 import { linesOf, statuses, type Request } from './ledger'
 import { Linked } from './Linked'
+import { useMember } from './member'
 import { evidenceOf, inWords, picturesOf, proposalOf, uploadsOf, type Names, type Proposal } from './proposal'
 
 const headings: Record<Proposal['kind'], string> = {
@@ -16,8 +17,12 @@ const headings: Record<Proposal['kind'], string> = {
   removal: 'Видалення людини',
   words: 'Уточнення словами',
 }
-const headingOf = ({ kind, changes }: Proposal) =>
-  kind === 'photo' && changes.remove ? 'Видалення світлини' : headings[kind]
+function headingOf({ kind, changes }: Proposal) {
+  if (kind !== 'photo') return headings[kind]
+  const paper = (changes.to?.kind ?? changes.was?.kind) === 'document'
+  if (changes.remove) return paper ? 'Видалення документа' : 'Видалення світлини'
+  return paper ? 'Документ' : headings.photo
+}
 const day = new Intl.DateTimeFormat('uk', { dateStyle: 'long' })
 export const onDay = (date: string) => day.format(new Date(date))
 
@@ -46,6 +51,7 @@ export interface OneProps {
 /** One proposal: what it is, about whom, what changes and how that is known. */
 export function One({ request, told: { names, person, author, photos }, done }: OneProps) {
   const title = useId()
+  const own = request.requested_by === useMember().userId
   const proposal = proposalOf(request.kind, request.proposed_changes)
   const pictures = picturesFor(proposal, request.status, photos)
   const waits = request.status === 'pending'
@@ -63,12 +69,12 @@ export function One({ request, told: { names, person, author, photos }, done }: 
         )}
       </h3>
       <p className="meta">
-        {`Пропонує ${author}. `}
+        {own ? 'Ваша пропозиція. ' : `Пропонує ${author}. `}
         {onDay(request.created_at)}, {statuses[request.status] ?? request.status}
       </p>
       <Lines request={request} proposal={proposal} names={names} />
       {pictures.length > 0 && <Gallery name={person.name} photos={pictures} />}
-      {waits && <Decision request={request} done={done} />}
+      {waits && <Decision request={request} own={own} done={done} />}
     </section>
   )
 }

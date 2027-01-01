@@ -30,7 +30,7 @@ export function SignOut() {
 
 function SignedOut({ invalidPasswordLink }: { invalidPasswordLink: boolean }) {
   return <>
-    {invalidPasswordLink && <p role="alert">Посилання недійсне або його термін дії минув. Запросіть нове посилання.</p>}
+    {invalidPasswordLink && <p role="alert">Посилання вже не діє. Увійдіть або попросіть нове, через «Забули пароль?».</p>}
     <LoginForm />
   </>
 }
@@ -47,19 +47,23 @@ function JoinGate({ token, onBack }: { token: string; onBack: () => void }) {
   return <JoinForm token={token} onBack={onBack} />
 }
 
-export function FamilyGate({children}:React.PropsWithChildren) {
+interface GateProps extends React.PropsWithChildren {
+  /** What an inner page shows to somebody who may not read it yet. The first screen asks them in. */
+  away?: React.ReactNode
+}
+export function FamilyGate({children, away}:GateProps) {
   const { joinReady, joinToken, discardJoinToken } = useJoinLink()
   if (!joinReady) return <p role="status">Завантаження…</p>
-  if (joinToken !== null) return <JoinGate token={joinToken} onBack={discardJoinToken} />
-  return <AuthenticatedFamilyGate>{children}</AuthenticatedFamilyGate>
+  if (joinToken !== null) return away ?? <JoinGate token={joinToken} onBack={discardJoinToken} />
+  return <AuthenticatedFamilyGate away={away}>{children}</AuthenticatedFamilyGate>
 }
 
-function AuthenticatedFamilyGate({children}:React.PropsWithChildren) {
+function AuthenticatedFamilyGate({children, away}:GateProps) {
   const queryClient = useQueryClient()
   const { ready, session, failed, invalidPasswordLink, passwordSetup, setPasswordSetup, membership } = useFamilyAuth()
   if (!ready) return <p role="status">Завантаження…</p>
   if (failed) return <p role="alert">Авторизація недоступна. Спробуйте пізніше.</p>
-  if (!session) return <SignedOut invalidPasswordLink={invalidPasswordLink} />
+  if (!session) return away ?? <SignedOut invalidPasswordLink={invalidPasswordLink} />
   if (passwordSetup) return <PasswordSetup onComplete={() => { setPasswordSetup(false) }} onCancel={async () => {
     const { error } = await getBrowserClient().auth.signOut()
     if (error) throw error
@@ -67,6 +71,6 @@ function AuthenticatedFamilyGate({children}:React.PropsWithChildren) {
   }} />
   if (membership.isPending) return <p role="status">Перевіряємо доступ…</p>
   if (membership.isError) return <><p role="alert">Не вдалося перевірити доступ.</p><SignOut /></>
-  if (membership.data === null) return <><p role="status">У вас немає активного запрошення до сімейного архіву. Зверніться до адміністратора.</p><SignOut /></>
+  if (membership.data === null) return away ?? <><p role="status">У вас немає активного запрошення до сімейного архіву. Зверніться до адміністратора.</p><SignOut /></>
   return <Membership.Provider key={session.user.id} value={{userId: session.user.id,...membership.data}}>{children}</Membership.Provider>
 }

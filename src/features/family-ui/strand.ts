@@ -34,9 +34,10 @@ export function chance(key: string) {
 export const dye = (warm: boolean, random: () => number) => (warm ? copper : ink)[Math.floor(random() * 4)] ?? '#343036'
 
 type Curve = readonly [Spot, Spot, Spot, Spot]
-export function bezier([a, b, c, d]: Curve, steps: number): Spot[] {
+/** With an ease above one the points stand closer together at the start. */
+export function bezier([a, b, c, d]: Curve, steps: number, ease = 1): Spot[] {
   return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps
+    const t = (i / steps) ** ease
     const u = 1 - t
     const mix = (k: 0 | 1) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]
     return [mix(0), mix(1)] as const

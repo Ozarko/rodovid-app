@@ -89,7 +89,6 @@ void test('a photograph names its people, events and file, new or old', () => {
     ['Світлина, події', '', 'Подія e'],
     ['Світлина, люди', '', 'Людина a'],
     ['Світлина, люди не з дерева', '', 'Сусід'],
-    ['Світлина, це', '', 'світлина'],
     ['Файл', '', path],
   ])
   const file = ['Файл', '', 'photos/old/full.webp']

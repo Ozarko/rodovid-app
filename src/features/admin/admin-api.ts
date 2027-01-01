@@ -1,4 +1,3 @@
-import { pages } from '../family-ui/graph'
 import { z } from 'zod'
 import { getBrowserClient } from '../auth/browser-client'
 
@@ -9,7 +8,6 @@ const invite = z.object({
   expires_at: z.string(), claimed_at: z.string().nullable(), revoked_at: z.string().nullable(),
 })
 const member = z.object({ user_id: z.uuid(), role, person_id: z.string().nullable() })
-const person = z.object({ id: z.string(), display_name: z.string() })
 const secureLink = z.url().refine((value) => {
   const link = new URL(value)
   return link.origin === 'https://ozarko.github.io' && link.pathname === '/rodovid-app/' && link.hash.startsWith('#join=')
@@ -20,7 +18,6 @@ const memberList = z.object({ members: z.array(member) })
 
 export type FamilyInvite = z.infer<typeof invite>
 export type FamilyMember = z.infer<typeof member>
-export type FamilyPerson = z.infer<typeof person>
 
 async function callAdmin(body: Record<string, string | null>) {
   const response = await getBrowserClient().functions.invoke<unknown>('family-admin', { body })
@@ -35,11 +32,6 @@ export async function listInvites() {
 
 export async function listMembers() {
   return memberList.parse(await callAdmin({ action: 'list_members' })).members
-}
-
-export async function listPeople() {
-  const data=await pages((a,b)=>getBrowserClient().from('people').select('id, display_name').order('display_name').order('id').range(a,b))
-  return z.array(person).parse(data)
 }
 
 export async function createInvite(personId: string) {

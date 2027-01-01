@@ -1,5 +1,6 @@
 import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, type RefObject } from 'react'
+import { doubt } from './question'
 
 const written = 'form[data-written]'
 /** Marks a form that holds words nobody has sent yet. */
@@ -7,9 +8,9 @@ export function write({ currentTarget }: { currentTarget: HTMLFormElement }) {
   currentTarget.dataset.written = ''
 }
 /** Asks before a form is closed in passing. The cancel button says it plainly and asks nothing. */
-export function forsake(part: Element | null) {
+export async function forsake(part: Element | null) {
   const unsent = part?.matches(written) ? part : part?.querySelector(written)
-  return !unsent || window.confirm('Ви ще не зберегли написане. Закрити без нього?')
+  return !unsent || doubt('Ви ще не зберегли написане. Закрити без нього?', 'Закрити без нього')
 }
 /** Escape leaves a form on the page. A search inside takes the first one, and in a dialog it belongs to the dialog. */
 export function useEscape(form: RefObject<HTMLFormElement | null>, leave: () => void) {
@@ -34,7 +35,8 @@ export function useEscape(form: RefObject<HTMLFormElement | null>, leave: () => 
 export function useUnsaved(form: RefObject<HTMLFormElement | null>) {
   const unsent = () => form.current?.matches(written) ?? false
   useBlocker({
-    shouldBlockFn: () => unsent() && !window.confirm('Ви ще не зберегли написане. Піти зі сторінки без нього?'),
+    shouldBlockFn: async () =>
+      unsent() && !(await doubt('Ви ще не зберегли написане. Піти зі сторінки без нього?', 'Піти без нього')),
     enableBeforeUnload: unsent,
   })
 }

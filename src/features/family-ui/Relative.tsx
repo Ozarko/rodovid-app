@@ -1,18 +1,14 @@
-import { useIsMutating } from '@tanstack/react-query'
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Act } from './Act'
 import { useGraph } from './data'
 import { focus, heart, type Graph, type Node } from './graph'
 import { TreeSelection } from './member'
-import { outcomes } from './page'
 import { tiesOf } from './houses'
 import { RelativeAnchor } from './RelativeAnchor'
 import { RelativeForm } from './RelativeForm'
 import type { Sent } from './send'
 import { Sprig } from './Sprig'
-import { Hem } from './Hem'
-import { forsake } from './unsaved'
-import './relative.css'
+import { Overlay } from './Overlay'
 
 interface RelativeProps {
   person: string | undefined
@@ -20,44 +16,10 @@ interface RelativeProps {
 }
 /** Adds a person next to someone who is already in the tree. */
 export function Relative({ person, close }: RelativeProps) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const title = useRef<HTMLHeadingElement>(null)
-  const busy = useIsMutating() > 0
-  const retreat = () => {
-    if (!busy && forsake(dialog.current)) dialog.current?.close()
-  }
-  // The dialog opens before the form inside looks for its first field.
-  useLayoutEffect(() => {
-    dialog.current?.showModal()
-    title.current?.focus()
-  }, [])
   return (
-    <dialog
-      ref={dialog}
-      className="newcomer"
-      aria-labelledby="newcomer-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        retreat()
-      }}
-      onClose={close}
-    >
-      <Hem />
-      <Act
-        sign="cancel"
-        className="bare leave"
-        aria-label="Закрити"
-        title="Закрити"
-        disabled={busy}
-        onClick={retreat}
-      />
-      <div className="sheet">
-        <h2 ref={title} id="newcomer-title" tabIndex={-1}>
-          Додати родича
-        </h2>
-        <Start person={person} leave={() => dialog.current?.close()} />
-      </div>
-    </dialog>
+    <Overlay title="Додати родича" close={close}>
+      {(leave) => <Start person={person} leave={leave} />}
+    </Overlay>
   )
 }
 interface StartProps {
@@ -135,6 +97,9 @@ function Steps({ graph, start, leave }: { graph: Graph; start: Node; leave: () =
     </div>
   )
 }
+const told: Record<Sent, string> = {
+  sent: 'Людину запропоновано. Вона з’явиться в дереві, щойно пропозицію схвалять.',
+}
 function Outcome({ sent, again, leave }: { sent: Sent; again: () => void; leave: () => void }) {
   const words = useRef<HTMLParagraphElement>(null)
   // The form is gone together with its button, so the keyboard moves to the words that replace it.
@@ -144,7 +109,7 @@ function Outcome({ sent, again, leave }: { sent: Sent; again: () => void; leave:
   return (
     <>
       <p ref={words} className="told" tabIndex={-1}>
-        {outcomes[sent]}
+        {told[sent]}
       </p>
       <div className="actions">
         <Act sign="add" onClick={again}>

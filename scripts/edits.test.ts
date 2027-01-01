@@ -91,12 +91,27 @@ void test('a life is told in order, with photographs in their time', () => {
   assert.equal(chapters[5]?.photos[0]?.path, 'documents/d/full.webp')
   assert.equal(papers[0]?.taken, 'Атестат')
 })
-void test('history stays silent where there is no source, and never repeats', () => {
-  const at = (key: string, year: string, place?: string) => ({ key, year, place })
-  const notes = notesFor([at('a', '1850'), at('b', 'бл. 1855'), at('c', '1995'), at('d', '1912', 'США')])
-  assert.deepEqual([...notes.keys()], ['a'])
+void test('history is told only in its own year and land, and never repeats', () => {
+  const at = (key: string, year: string, place = 'Україна, с.Вигадане') => ({ key, year, place })
+  const told = (...moments: ReturnType<typeof at>[]) => [...notesFor(moments, []).keys()]
+  assert.deepEqual(told(at('a', '1848'), at('b', '1848')), ['a'])
+  assert.deepEqual(told(at('near', '1849'), at('about', 'бл. 1848'), at('either', '1848/1849')), [])
+  assert.deepEqual(told(at('abroad', '1907', 'США'), at('nowhere', '1907', ''), at('east', '1907', 'Україна, Запоріжжя')), [])
 })
 
+void test('the nearest story of the exact place and year is told, one for a year', () => {
+  const place = 'Україна, с.Вигадане'
+  const story = (scope: string, text: string, from = 1848, to = from) => ({
+    ...{ places: [place], from_year: from, to_year: to, scope, story: text },
+    ...{ source_name: 'Вигадане джерело', source_url: 'https://example.invalid' },
+  })
+  const at = (key: string, year: string, where = place) => ({ key, year, place: where })
+  const all = [story('region', 'край'), story('village', 'село'), story('village', 'міст', 1865, 1866), story('village', 'доба', 1870, 1880)]
+  const told = (...moments: ReturnType<typeof at>[]) => [...notesFor(moments, all)].map(([key, { text }]) => key + ' ' + text)
+  assert.deepEqual(told(at('a', '1848'), at('b', '1848')), ['a село'])
+  assert.deepEqual(told(at('a', '1865'), at('b', '1866')), ['a міст'])
+  assert.deepEqual(told(at('a', '1875'), at('b', 'бл. 1865'), at('c', '1865', 'Україна, с.Інше')), [])
+})
 const words =
   (said: Record<string, string>) =>
   (key: string): string =>

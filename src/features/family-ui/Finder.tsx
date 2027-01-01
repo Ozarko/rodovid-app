@@ -2,17 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Act } from './Act'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
+import { found } from './search'
 
 const most = 12
-/** Words in any order: some people write the surname first, and some last. */
-function found(people: Node[], term: string) {
-  const words = term.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  return people.filter(({ display_name }) => {
-    const name = display_name.toLowerCase()
-    return words.every((word) => name.includes(word))
-  })
-}
 function countInWords(term: string, all: number) {
   if (!term.trim()) return 'Почніть писати прізвище або ім’я.'
   if (!all) return 'Нікого не знайдено.'
@@ -59,8 +51,11 @@ export function Finder({ graph, people, near = [], pick, close }: FinderProps) {
     <search
       className="search"
       onKeyDown={(event) => {
-        // Enter in the search must not send the form around it.
-        if (event.key === 'Enter' && event.target === input.current) event.preventDefault()
+        if (event.key === 'Enter' && event.target === input.current) {
+          // Enter must not send the form around the search. It takes the name only when there is no other.
+          event.preventDefault()
+          if (all.length === 1 && all[0]) pick(all[0].id)
+        }
         // The first Escape leaves the search, the next one leaves the dialog.
         if (event.key !== 'Escape') return
         event.preventDefault()
@@ -81,7 +76,7 @@ export function Finder({ graph, people, near = [], pick, close }: FinderProps) {
       <p aria-live="polite">{countInWords(term, all.length)}</p>
       <Results graph={graph} people={term.trim() ? all.slice(0, most) : near} pick={pick} />
       <Act sign="cancel" className="quiet" onClick={close}>
-        Не змінювати
+        Скасувати
       </Act>
     </search>
   )

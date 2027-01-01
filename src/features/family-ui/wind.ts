@@ -4,6 +4,8 @@ import { air } from './sway.ts'
 export const spread = 0.35
 /** On one cloth the old threads are out of the way by the time the new ones are seen. Leaves fall first and grow last. */
 export const parting = { out: 0.55, in: 0.3, fall: 0.3, bud: 0.55 }
+/** New threads of a page that is already open. None has to leave first, so they come with the words. */
+export const arriving = { out: 0, in: 0, fall: 0, bud: 0.4 }
 /** On its way a thread leads with one end and keeps the other one in the old tree for a while. */
 export const sliding = { from: 0, head: 0.82, tail: 0.24, till: 1, stagger: 1 }
 /** Behind a portrait the threads stay close together and are gone from the middle of the page before its words come. */

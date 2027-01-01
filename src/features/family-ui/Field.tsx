@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState, type InvalidEvent } from 'react'
 
 interface FieldProps {
   name: string
@@ -12,21 +12,46 @@ interface FieldProps {
   /** The database refuses anything longer. */
   most?: number
 }
+type Input = HTMLInputElement | HTMLTextAreaElement
+/** The page itself says what is missing, and puts the cursor into the first such field. */
+export function unfilled(event: InvalidEvent<Input>) {
+  event.preventDefault()
+  const first = event.currentTarget.form?.querySelector<Input>('input:invalid, textarea:invalid')
+  if (first === event.currentTarget) first.focus()
+}
+/** Whether the field was left empty when the form was sent. Writing into it takes the remark away. */
+function useEmpty() {
+  const [empty, leave] = useState(false)
+  const watch = {
+    onInvalid: (event: InvalidEvent<Input>) => {
+      unfilled(event)
+      leave(true)
+    },
+    onInput: () => {
+      leave(false)
+    },
+  }
+  return [empty ? 'Заповніть це поле, без нього не зберегти.' : undefined, watch] as const
+}
+const textOf = (value: string | null | undefined) => value ?? ''
 export function Field({ label, value, long = false, wrong, hint, ...field }: FieldProps) {
   const id = useId()
-  const help = wrong ?? hint
+  const [missing, watch] = useEmpty()
+  const amiss = wrong ?? missing
+  const help = amiss ?? hint
   const { most, ...named } = { most: long ? 8000 : 300, ...field }
   const shared = {
-    ...{ ...named, maxLength: most, defaultValue: value ?? '' },
-    ...(wrong && { 'aria-invalid': true }),
+    ...{ ...named, maxLength: most, defaultValue: textOf(value) },
+    ...(amiss && { 'aria-invalid': true }),
     ...(help && { 'aria-describedby': id }),
+    ...watch,
   }
   return (
     <label className="field">
       <span>{label}</span>
       {long ? <textarea rows={3} {...shared} /> : <input {...shared} />}
       {help && (
-        <small id={id} data-wrong={wrong && true}>
+        <small id={id} data-wrong={amiss && true}>
           {help}
         </small>
       )}

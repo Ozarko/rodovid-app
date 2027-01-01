@@ -3,6 +3,7 @@ import { Act } from './Act'
 import type { Draft, Read } from './draft'
 import { Field } from './Field'
 import { Ground } from './Ground'
+import { useMember } from './member'
 import { useSend, type Paper, type Parcel, type Sent } from './send'
 import { forsake, useEscape, useUnsaved, write } from './unsaved'
 import { webFrom } from './web'
@@ -60,7 +61,10 @@ function useRetreat(form: RefObject<HTMLFormElement | null>, { removing, remove,
   useEscape(form, () => {
     if (busy) return
     if (removing) remove(false)
-    else if (forsake(form.current)) close()
+    else
+      void forsake(form.current).then((yes) => {
+        if (yes) close()
+      })
   })
 }
 /** One section of a page, open for editing: fields, and then save, cancel or remove. */
@@ -94,7 +98,6 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
       ref={form}
       className="editor"
       aria-label={label}
-      noValidate={false}
       onInput={write}
       onSubmit={(event) => {
         event.preventDefault()
@@ -104,7 +107,7 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
       {removing && removal ? (
         <>
           <p className="ask">{removal.ask}</p>
-          <Field key="why" name="evidence" most={2000} label="Чому" hint="Одне речення, щоб адміністратор зрозумів." long required />
+          <Field key="why" name="evidence" most={2000} label="Чому" hint="Досить одного речення." long required />
         </>
       ) : (
         <>
@@ -118,10 +121,18 @@ export function SectionForm({ label, children, read, bare, close, proven, remova
         {send.isPending && <p role="status">Надсилаю…</p>}
         {send.isError && <p role="alert">Не вдалося зберегти. Усе лишилося у формі, спробуйте ще раз.</p>}
       </div>
-      <p className="fine">Основний запис лишиться, доки адміністратор не схвалить. Поруч буде видно, що запропоновано.</p>
+      <Afterwards />
     </form>
   )
 }
+/** What happens once the form is sent. */
+const Afterwards = () => (
+  <p className="fine">
+    {useMember().role === 'admin'
+      ? 'Зміна стане поруч із записом. Там її можна одразу схвалити.'
+      : 'Зміна стане поруч із записом і чекатиме, доки її схвалить адміністратор.'}
+  </p>
+)
 interface ButtonsProps {
   removing: boolean
   remove: (removing: boolean) => void
