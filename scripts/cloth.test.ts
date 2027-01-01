@@ -9,6 +9,7 @@ import { graphOf, heart, kinHint, type Graph } from '../src/features/family-ui/g
 import { livesOf, photoOf, yearOf, yearsOf } from '../src/features/family-ui/life.ts'
 import { beside, layout, radius, row } from '../src/features/family-ui/layout.ts'
 import { stitch } from '../src/features/family-ui/stitch.ts'
+import { doubts, groupsOf, weigh } from '../src/features/family-ui/certainty.ts'
 import { avenue } from '../src/features/family-ui/lash.ts'
 import { boughs } from '../src/features/family-ui/boughs.ts'
 import { along, spineOf } from '../src/features/family-ui/travel.ts'
@@ -375,4 +376,58 @@ void test('a long bough of a wide family runs between the rows and never through
 void test('a line of the family is everybody on one side of a couple', () => {
   assert.deepEqual([...sideOf(joined(), 'wife')].sort(), ['wife', 'wife-father', 'wife-sister'])
   assert.equal(sideOf(joined(), 'stranger').size, 0)
+})
+/** The joined family, a couple with a child nobody connects to it, and somebody alone. */
+const scattered = () =>
+  graphOf(
+    [...[...joined().values()].map(({ id, display_name }) => ({ id, display_name })), ...['x', 'y', 'z', 'alone'].map((id) => ({ id, display_name: id }))],
+    [
+      ...[...joined().values()].flatMap(({ id, families, founded }) =>
+        [...families].map((family_id) => ({ family_id, person_id: id, role: founded.get(family_id) ?? 'child' })),
+      ),
+      { family_id: 'other', person_id: 'x', role: 'husband' },
+      { family_id: 'other', person_id: 'y', role: 'wife' },
+      { family_id: 'other', person_id: 'z', role: 'child' },
+    ],
+  )
+void test('those who are not connected stand beside the tree without a thread to it, whoever is chosen', () => {
+  const graph = scattered()
+  assert.deepEqual(groupsOf(graph).map(({ size }) => size), [joined().size, 3, 1])
+  const seen = ['me', 'z'].map((id) => {
+    const current = graph.get(id)
+    assert.ok(current)
+    assert.ok(layout(graph, current).points.every(({ apart }) => !apart))
+    const { points, links } = layout(graph, current, true)
+    assert.equal(points.length, graph.size)
+    assert.equal(points[0]?.p.id, id)
+    for (const { source, target } of links) assert.equal(source.apart, target.apart)
+    for (const one of points)
+      for (const other of points) if (one !== other) assert.ok(Math.hypot(one.x - other.x, one.y - other.y) > radius * 2)
+    return new Map(points.map(({ p, generation }) => [p.id, generation]))
+  })
+  const shifts = new Set([...graph.keys()].map((id) => (seen[0]?.get(id) ?? 0) - (seen[1]?.get(id) ?? 0)))
+  assert.equal(shifts.size, 1)
+})
+void test('only what the archive calls probable, and those outside the tree, are marked', () => {
+  const graph = scattered()
+  weigh(graph, ['aunt', 'z', 'nobody'])
+  const marked = [...graph.values()].flatMap(({ id, tie }) => (tie ? [[id, tie]] : []))
+  assert.deepEqual(marked.sort(), [['alone', 'loose'], ['aunt', 'likely'], ['x', 'loose'], ['y', 'loose'], ['z', 'loose']])
+})
+void test('a probable tie is told from a probable date, house or candidate', () => {
+  const unsure = (notes: string) => new RegExp(doubts).test(notes)
+  for (const notes of [
+    'СТАТУС: ЙМОВІРНО, не доведено. Лінія.',
+    "СТАТУС: ПІДТВЕРДЖЕНО документом. Зв'язок імовірний: бракує запису.",
+    'Що ця родина веде до Особи, дуже ймовірно, але прямого запису немає.',
+    'Що це рідня нашої Особи, ймовірно: збігається хата.',
+    'Дуже ймовірно, але прямого запису немає: це Особа, син іншої.',
+  ])
+    assert.ok(unsure(notes), notes)
+  for (const notes of [
+    'СТАТУС: ПІДТВЕРДЖЕНО документом. Ймовірно, хата 4.',
+    'Що запис про смерть саме про нього, ймовірно.',
+    'Найсильніший кандидат. Що Особа батько іншої, не доведено.',
+  ])
+    assert.ok(!unsure(notes), notes)
 })

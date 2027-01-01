@@ -27,13 +27,18 @@ export function Era({ points, field }: { points: Point[]; field: React.RefObject
   const still = useReducedMotion()
   const reach = useReach()
   /** Every generation and the height of one of its people. Nobody stands far from their row. */
-  const rows = useMemo(() => [...new Map(points.map(({ generation, y }) => [generation, y]))], [points])
+  const rows = useMemo(() => [...new Map(points.filter(({ apart }) => !apart).map(({ generation, y }) => [generation, y]))], [points])
+  const [from, to] = useMemo(() => {
+    const xs = points.flatMap(({ apart, x }) => (apart ? [x] : []))
+    return [Math.min(...xs) - 450, Math.max(...xs) + 450]
+  }, [points])
   useLayoutEffect(() => {
     const el = field.current
     if (!el) return
     const follow = (event: Event) => {
-      const { k, y } = (event as CustomEvent<{ k: number; y: number }>).detail
-      if (k < legible) {
+      const { k, x, y } = (event as CustomEvent<{ k: number; x: number; y: number }>).detail
+      // Nobody knows which generation those beside the tree belong to.
+      if (k < legible || (-x / k > from && -x / k < to)) {
         turn(everyone)
         return
       }
@@ -44,9 +49,9 @@ export function Era({ points, field }: { points: Point[]; field: React.RefObject
     return () => {
       el.removeEventListener('lens', follow)
     }
-  }, [field, rows])
+  }, [field, rows, from, to])
   const born = spanOf(
-    points.filter(({ generation }) => now === everyone || generation === now).map(({ p }) => life(p.id).years),
+    points.filter(({ generation, apart }) => now === everyone || (generation === now && !apart)).map(({ p }) => life(p.id).years),
   )
   const shift = still ? 0 : 28
   return (

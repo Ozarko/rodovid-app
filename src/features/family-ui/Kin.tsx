@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { motion, useReducedMotion } from 'motion/react'
 import { Face } from './Face'
+import { likely } from './certainty'
 import type { Graph, Node } from './graph'
 import { useLife } from './lives'
 import { hero, together } from './pace'
@@ -56,6 +57,9 @@ function Faces({ graph, ids, page, walk: { met, stays, stroll } }: FacesProps) {
     <ul>
       {[...ids].map((id) => {
         const { years, past, photo } = life(id)
+        const other = graph.get(id)
+        // Among people who are all outside the tree the word would only repeat itself.
+        const told = [years, other?.tie === 'likely' && likely].filter(Boolean).join(', ')
         return (
           <li key={id} data-stays={stays?.has(id) ? true : undefined} data-new={met.has(id) ? undefined : true}>
             <Link
@@ -73,8 +77,8 @@ function Faces({ graph, ids, page, walk: { met, stays, stroll } }: FacesProps) {
                 <Face id={id} photo={photo} past={past} />
               </motion.span>
               <span>
-                {graph.get(id)?.display_name}
-                {years && <small>{years}</small>}
+                {other?.display_name}
+                {told && <small>{told}</small>}
               </span>
             </Link>
           </li>

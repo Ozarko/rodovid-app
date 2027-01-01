@@ -7,7 +7,7 @@ import { reachNow, type Reach } from './reach'
 const around: Record<Reach, (graph: Graph, current: Node) => Graph> = { line: circleOf, clan: clanOf, all: (graph) => graph }
 function drawn(graph: Graph, current: Node, reach: Reach) {
   const circle = around[reach](graph, current)
-  const cloth = layout(circle, current)
+  const cloth = layout(circle, current, reach === 'all')
   return {
     circle,
     network: { ...cloth, threads: boughs(cloth) },

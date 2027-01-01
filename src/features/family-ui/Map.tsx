@@ -13,10 +13,12 @@ import { surfaced, useArrival } from './arrival'
 import type { Thread } from './strand'
 import { useCamera, type Stand } from './camera'
 import { hiddenKin } from './circle'
+import { Beside } from './Beside'
 import { Controls } from './Controls'
 import { Courier } from './Courier'
 import { Era } from './Era'
 import { Face } from './Face'
+import { likely } from './certainty'
 import { useGlide } from './glide'
 import type { Graph, Node } from './graph'
 import { radius, row, type Point } from './layout'
@@ -121,6 +123,7 @@ export function MapView({ graph, current, pick, grows, stand }: MapProps) {
                   step={step}
                 />
               ))}
+              <Beside points={points} />
               <div className="gone" aria-hidden inert />
             </div>
             <Sheet size={size} sky>
@@ -194,7 +197,7 @@ function Person({ point, chosen, wait, ...rest }: PersonProps) {
         animationDelay: `${String(delay)}ms`,
       }}
     >
-      <Card {...rest} id={point.p.id} name={point.p.display_name} near={point.near} r={r} chosen={chosen} />
+      <Card {...rest} id={point.p.id} name={point.p.display_name} near={point.near} unsure={!!point.p.tie} r={r} chosen={chosen} />
     </div>
   )
 }
@@ -202,10 +205,12 @@ interface CardProps extends Omit<PersonProps, 'point' | 'wait'> {
   id: string
   name: string
   near: Point['near']
+  /** The place in the family is not proven. */
+  unsure: boolean
   r: number
 }
 /** Most people only move when someone else is chosen, so they are not drawn again. */
-const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, photo, pick, step }: CardProps) {
+const Card = memo(function Card({ id, name, near, unsure, r, chosen, more, years, past, photo, pick, step }: CardProps) {
   const shared = {
     className: 'person',
     'data-person': id,
@@ -222,6 +227,7 @@ const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, 
     return (
       <Link {...shared} to="/ui/person/$id" params={{ id }} aria-current="true" draggable={false}>
         <b>{name}</b>
+        {unsure && <em>{likely}</em>}
         <small>
           {years && <span>{years}</span>} <u>Відкрити історію</u>
         </small>
@@ -234,13 +240,14 @@ const Card = memo(function Card({ id, name, near, r, chosen, more, years, past, 
     <button
       {...shared}
       title={name}
-      aria-label={[name, years, more && `ще ${String(more)} поза екраном`].filter(Boolean).join(', ')}
+      aria-label={[name, unsure && likely, years, more && `ще ${String(more)} поза екраном`].filter(Boolean).join(', ')}
       tabIndex={-1}
       onClick={() => {
         pick(id)
       }}
     >
       <b>{name}</b>
+      {unsure && <em>{likely}</em>}
       {years && <small>{years}</small>}
       <Face id={id} photo={photo} past={past} />
     </button>

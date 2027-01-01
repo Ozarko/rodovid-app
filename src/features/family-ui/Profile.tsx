@@ -80,13 +80,16 @@ type Section = ReturnType<typeof useSection>
 function About({ section }: { section: Section }) {
   const { person, record } = usePage()
   const { proof, text: notes } = standing(record.notes)
+  const unsure = person.tie && !/^ймовірно/i.test(proof)
   const { text, tales, talks } = toldIn(notes)
   if (section.open) return <AboutForm close={section.close} />
   return (
     <>
-      {(proof || text) && (
+      {(proof || text || unsure) && (
         <div className="foreword">
-          {proof && <p className="proof">{proof}</p>}
+          {(proof || unsure) && (
+            <p className="proof">{[proof, unsure && 'Зв’язок із родиною ймовірний'].filter(Boolean).join('. ')}</p>
+          )}
           {text && (
             <p>
               <Linked text={text} />

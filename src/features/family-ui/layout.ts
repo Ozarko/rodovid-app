@@ -1,4 +1,5 @@
 import type { Graph, Node } from './graph'
+import { groupsOf } from './certainty.ts'
 import type { Thread } from './strand'
 
 // Elders stand at the roots and children in the crown. Positions depend on the family only:
@@ -23,6 +24,8 @@ export interface Point {
   x: number
   y: number
   near: boolean
+  /** Stands beside the tree of the chosen person, without a thread to it. */
+  apart?: boolean
 }
 export interface Link {
   source: Point
@@ -189,10 +192,56 @@ function clothOf(graph: Graph, id: string): Cloth {
   return cloth
 }
 
-export function layout(graph: Graph, current: Node): Network {
+/** Room between the tree and those who stand beside it, and between them. */
+const aisles = [900, 420]
+interface Plot extends Cloth {
+  dx: number
+  step: number
+}
+const plots = new WeakMap<Graph, Plot[]>()
+/** Every group has its place beside the largest one, whoever is chosen. Rows are shared, so the trees stand level. */
+function orchard(graph: Graph): Plot[] {
+  const known = plots.get(graph)
+  if (known) return known
+  const middle = ({ depth }: Cloth) => (Math.min(...depth.values()) + Math.max(...depth.values())) / 2
+  const all: Plot[] = []
+  let edge = 0
+  for (const group of groupsOf(graph)) {
+    const cloth = clothOf(graph, [...group][0] ?? '')
+    const [first] = all
+    const xs = [...cloth.at.values()]
+    const dx = first ? edge + (aisles[Math.min(all.length, 2) - 1] ?? 0) - Math.min(...xs) : 0
+    all.push({ ...cloth, dx, step: first ? Math.round(middle(first) - middle(cloth)) : 0 })
+    edge = Math.max(...xs) + dx
+  }
+  plots.set(graph, all)
+  return all
+}
+/** People of the other groups, measured from the chosen one. */
+function neighbours(graph: Graph, current: Node, high: number): Point[] {
+  const all = orchard(graph)
+  const home = all.find(({ depth }) => depth.has(current.id))
+  if (!home) return []
+  const middle = (home.at.get(current.id) ?? 0) + home.dx
+  const level = (home.depth.get(current.id) ?? 0) + home.step
+  return all
+    .filter((plot) => plot !== home)
+    .flatMap(({ depth, at, lift, dx, step }) =>
+      [...depth].flatMap(([id, d]): Point[] => {
+        const p = graph.get(id)
+        if (!p) return []
+        const generation = d + step - level
+        const y = (lift.get(id) ?? 0) - generation * high - (home.lift.get(current.id) ?? 0)
+        return [{ p, generation, x: (at.get(id) ?? 0) + dx - middle, y, near: false, apart: true }]
+      }),
+    )
+}
+
+/** `everyone` adds those who are not connected to the chosen person. */
+export function layout(graph: Graph, current: Node, everyone = false): Network {
   const { depth, at, lift } = clothOf(graph, current.id)
   const kin = closeKin(graph, current)
-  const high = depth.size > many ? tall : row
+  const high = (everyone ? graph : depth).size > many ? tall : row
   const level = depth.get(current.id) ?? 0
   const middle = at.get(current.id) ?? 0
   const ids = [current.id, ...[...depth.keys()].filter((id) => id !== current.id)]
@@ -211,6 +260,7 @@ export function layout(graph: Graph, current: Node): Network {
       },
     ]
   })
+  if (everyone) points.push(...neighbours(graph, current, high))
   const byId = new Map(points.map((point) => [point.p.id, point]))
   const links = points.flatMap((source) =>
     [...source.p.parents, ...[...source.p.partners].filter((id) => id < source.p.id)].flatMap((id) => {

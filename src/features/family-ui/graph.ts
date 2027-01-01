@@ -16,6 +16,8 @@ export interface Node extends Person {
   families: Set<string>
   /** Families this person is a parent or a partner in, and the place in them. */
   founded: Map<string, 'husband' | 'wife'>
+  /** How sure the place in the family is, when it is not proven: probable, or not connected to the others. */
+  tie?: 'likely' | 'loose'
 }
 export type Graph = Map<string, Node>
 

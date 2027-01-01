@@ -21,7 +21,7 @@ function taken(points: Point[]) {
       const dx = Math.abs(x - room.x)
       const dy = y - room.y
       return (
-        Math.hypot(dx, dy) < room.r + 8 || (dx < room.wide && dy < 0 && dy > -room.r - (room.wide > 100 ? 118 : 58))
+        Math.hypot(dx, dy) < room.r + 8 || (dx < room.wide && dy < 0 && dy > -room.r - (room.wide > 100 ? 118 : 58) - (room.p.tie ? 18 : 0))
       )
     })
 }

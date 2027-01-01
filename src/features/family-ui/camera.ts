@@ -72,9 +72,12 @@ function wide(points: Point[], size: { w: number; h: number }, all: Frame): Fram
   return k > all.k ? { ...all, k, x, y: all.y + (header(size.w) + 32 - floor) / 2 / all.k - (header(size.w) + 32 - floor) / 2 / k } : all
 }
 type Go = (target: Transform, duration: number) => void
-/** The one name that is read from afar keeps its size all the way, not only when the camera has stopped. */
+/** The words that are read from afar keep their size all the way, not only when the camera has stopped. */
 function magnify(people: HTMLElement, k: number) {
-  if (k < legible) people.querySelector<HTMLElement>('[aria-current]')?.style.setProperty('--zoom', String(k))
+  if (k < legible)
+    people.querySelectorAll<HTMLElement>('[aria-current], .beside').forEach((words) => {
+      words.style.setProperty('--zoom', String(k))
+    })
 }
 
 /** The field is a point in the middle of the screen, so everything is measured from there. */
