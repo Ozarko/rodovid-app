@@ -1,0 +1,79 @@
+/* A life told as one story, the voices of the family under it, and the research out of the way. */
+.folio .memory .lore {
+  max-width: 62ch;
+  font-size: 19px;
+  p {
+    margin: 0 0 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .life {
+    padding: 6px 0 0;
+    font-size: 21px;
+    p + p {
+      margin-top: 14px;
+    }
+  }
+  h2 {
+    margin: 30px 0 4px;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .memory-of {
+    padding: 12px 0 10px;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--quiet);
+    a {
+      color: var(--forest);
+      font-weight: 600;
+      text-decoration-color: var(--copper);
+      text-underline-offset: 4px;
+    }
+  }
+  blockquote {
+    margin: 0 0 12px;
+    padding: 2px 0 2px 20px;
+    font-size: 20px;
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--forest);
+    border: 0;
+    border-left: 2px solid var(--copper);
+    overflow-wrap: anywhere;
+  }
+  details {
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+    p {
+      font-size: 17px;
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    font-size: 17px;
+    color: var(--copper);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+}
+@media (max-width: 700px) {
+  .folio .memory .lore {
+    .life {
+      font-size: 19px;
+    }
+    blockquote {
+      padding-left: 16px;
+      font-size: 19px;
+    }
+  }
+}

@@ -9,11 +9,13 @@ import { Contacts } from './Contacts'
 import { useGraph } from './data'
 import { aboutFrom } from './draft'
 import { Companion } from './Courier'
+import { FamilyLore } from './FamilyLore'
 import { FamilyTold } from './FamilyTold'
 import { Field } from './Field'
 import type { Graph, Node } from './graph'
 import { Kin } from './Kin'
 import { Linked } from './Linked'
+import { loreIn } from './lore'
 import { useLife } from './lives'
 import { TreeSelection } from './member'
 import { Notice } from './Notice'
@@ -77,27 +79,38 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
   )
 }
 type Section = ReturnType<typeof useSection>
+/** A note in three parts is read part by part. Any other is shown as it is written. */
+function Notes({ notes }: { notes: string }) {
+  const { graph } = usePage()
+  const lore = loreIn(notes)
+  if (lore) return <FamilyLore lore={lore} graph={graph} />
+  const { text, tales, talks } = toldIn(notes)
+  return (
+    <>
+      {text && (
+        <div className="foreword">
+          <p>
+            <Linked text={text} />
+          </p>
+        </div>
+      )}
+      <FamilyTold tales={tales} talks={talks} />
+    </>
+  )
+}
 function About({ section }: { section: Section }) {
   const { person, record } = usePage()
   const { proof, text: notes } = standing(record.notes)
   const unsure = person.tie && !/^ймовірно/i.test(proof)
-  const { text, tales, talks } = toldIn(notes)
   if (section.open) return <AboutForm close={section.close} />
   return (
     <>
-      {(proof || text || unsure) && (
+      {(proof || unsure) && (
         <div className="foreword">
-          {(proof || unsure) && (
-            <p className="proof">{[proof, unsure && 'Зв’язок із родиною ймовірний'].filter(Boolean).join('. ')}</p>
-          )}
-          {text && (
-            <p>
-              <Linked text={text} />
-            </p>
-          )}
+          <p className="proof">{[proof, unsure && 'Зв’язок із родиною ймовірний'].filter(Boolean).join('. ')}</p>
         </div>
       )}
-      <FamilyTold tales={tales} talks={talks} />
+      <Notes notes={notes} />
       <Waiting
         of={({ proposal, person_id }) =>
           person_id === person.id &&

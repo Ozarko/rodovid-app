@@ -126,6 +126,9 @@
     margin-bottom: 10px;
     font-weight: 600;
   }
+  & + .foreword {
+    padding-top: 0;
+  }
 }
 /* What the family tells stays apart from what the documents say. Word for word it opens on request. */
 .folio .memory .told {
