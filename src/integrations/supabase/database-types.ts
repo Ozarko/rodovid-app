@@ -148,6 +148,10 @@ interface ProposalFunctions {
     }[]
   }
   withdraw_family_change_request: { Args: { p_request_id: string }; Returns: undefined }
+  person_homes: {
+    Args: { p_person_id: string }
+    Returns: { id: string; address: string; from_date: string | null; to_date: string | null; short: boolean }[]
+  }
   family_person_passed: { Args: { p_person_id: string }; Returns: boolean }
   keep_person_contact: { Args: { p_person_id: string; p_changes: NonNullable<Json> }; Returns: undefined }
   remove_own_contact: { Args: { p_contact_id: string }; Returns: undefined }

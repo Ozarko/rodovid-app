@@ -105,15 +105,17 @@ export async function profile({ id, families, near }: Whose, extras: Promise<Ext
     quoted('family_id', families),
     extras,
     ifThere(
-      pages((a, b) =>
-        db
-          .from('person_addresses')
-          .select('id,address,from_date,to_date')
-          .eq('person_id', id)
-          .order('id')
-          .range(a, b)
-          .abortSignal(signal),
-      ),
+      pages((a, b) => db.rpc('person_homes', { p_person_id: id }).range(a, b).abortSignal(signal)),
+      () =>
+        pages((a, b) =>
+          db
+            .from('person_addresses')
+            .select('id,address,from_date,to_date')
+            .eq('person_id', id)
+            .order('id')
+            .range(a, b)
+            .abortSignal(signal),
+        ),
     ),
     ifThere(hasPassed(id, signal)),
     nearby(near, signal),

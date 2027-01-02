@@ -6,6 +6,8 @@ export interface Address {
   address: string
   from_date: string | null
   to_date: string | null
+  /** Only the village or the town is told: a living relative lives there now. */
+  short?: boolean
 }
 const start = ({ from_date, to_date }: Address) => dayOf(from_date) ?? dayOf(to_date) ?? Infinity
 /** Homes in the order they followed one another. Those without years come last. */

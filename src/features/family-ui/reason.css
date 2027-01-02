@@ -1,0 +1,47 @@
+/* The note keeps to the line it explains, so that it never leaves a narrow screen. */
+.folio .memory .headline:has(> .reason) {
+  position: relative;
+}
+.folio .memory .reason {
+  display: inline-block;
+  > button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  i {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+    color: #a3200d;
+  }
+  > span > span {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    left: 0;
+    width: min(340px, 100%);
+    padding: 12px 14px;
+    border: 1px solid rgb(31 39 35 / 25%);
+    border-radius: 6px;
+    background: #fffdf8;
+    box-shadow: 0 6px 20px rgb(31 39 35 / 18%);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #1f2723;
+  }
+}

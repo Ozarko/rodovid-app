@@ -6,6 +6,7 @@ import { Lands } from './Lands'
 import { yearOf } from './life'
 import { unread, usePage, useSection } from './page'
 import { inWords } from './proposal'
+import { Reason } from './Reason'
 import { partnerIn } from './record'
 import { SectionForm } from './SectionForm'
 import type { Pending, Sent } from './send'
@@ -68,9 +69,16 @@ function Home({ home }: { home: Address }) {
         <>
           <div className="headline">
             <strong>{home.address}</strong>
-            <EditButton section={section} what={home.address}>
-              Редагувати
-            </EditButton>
+            {home.short ? (
+              <Reason ask="Чому адресу показано не повністю">
+                Повну адресу живих людей ми не показуємо, щоб її випадково не переслали далі. Якщо вона потрібна, краще
+                напишіть чи зателефонуйте людині напряму.
+              </Reason>
+            ) : (
+              <EditButton section={section} what={home.address}>
+                Редагувати
+              </EditButton>
+            )}
           </div>
           {yearsAt(home.from_date, home.to_date) && <p className="with">{yearsAt(home.from_date, home.to_date)}</p>}
         </>
