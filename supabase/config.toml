@@ -11,9 +11,9 @@ verify_jwt = false
 otp_expiry = 86400
 
 [auth.email.template.invite]
-subject = "Вас чекають у родинному дереві"
+subject = "Вас чекають у родинному дереві (лист {{ slice .TokenHash 5 9 }})"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]
-subject = "Новий пароль до «Родоводу»"
+subject = "Новий пароль до «Родоводу» (лист {{ slice .TokenHash 5 9 }})"
 content_path = "./supabase/templates/recovery.html"

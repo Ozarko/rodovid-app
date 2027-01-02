@@ -7,7 +7,7 @@
     <title>Новий пароль</title>
   </head>
   <body style="margin:0;padding:0;background:#f4eee2">
-    <div style="display:none;max-height:0;overflow:hidden">Посилання, щоб встановити новий пароль у «Родоводі».</div>
+    <div style="display:none;max-height:0;overflow:hidden">Посилання, щоб встановити новий пароль у «Родоводі». Лист {{ slice .TokenHash 5 9 }}.</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee2">
       <tr>
         <td align="center" style="padding:36px 14px">
@@ -15,7 +15,7 @@
             <tr><td aria-hidden="true" style="padding:0 18px 34px;font:400 20px/1 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:5px;white-space:nowrap;overflow:hidden"><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#9e4229">&#215;</span><span style="color:#232428">&#215;</span><span style="color:#9e4229">&#215;</span></td></tr>
             <tr>
               <td style="padding:0 18px;font:400 18px/1.6 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif">
-                <p style="margin:0 0 6px;font-size:15px;color:#635c56">Родовід</p>
+                <p style="margin:0 0 6px;font-size:15px;color:#635c56">Родовід, лист {{ slice .TokenHash 5 9 }}</p>
                 <h1 style="margin:0 0 22px;font:600 31px/1.2 'Fixel Display','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-0.02em">Новий пароль</h1>
                 <p style="margin:0 0 16px">Ви попросили новий пароль до «Родоводу». Натисніть кнопку й придумайте його.</p>
                 <p style="margin:30px 0">
