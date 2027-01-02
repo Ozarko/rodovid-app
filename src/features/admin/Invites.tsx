@@ -1,10 +1,12 @@
-import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, type UseMutationResult } from '@tanstack/react-query'
 import { Act } from '../family-ui/Act'
 import { count } from '../family-ui/books'
 import type { Graph } from '../family-ui/graph'
 import { Failed } from '../outage/Failed'
 import { revokeInvite, sendInvite } from './admin-api'
 import type { FamilyInvite } from './admin-api'
+import { AskAdmin } from './AskAdmin'
 import { Row } from './Row'
 import { isOpen } from './waiting'
 
@@ -52,13 +54,14 @@ interface InviteProps extends Omit<ListProps, 'invitations' | 'inside'> {
   invitation: FamilyInvite
   again: boolean
 }
-/** A new letter to the same address. One that still works is taken back first. */
+const isAdmin = ({ role }: FamilyInvite) => role === 'admin'
+/** A new letter to the same address, with the same rights. One that still works is taken back first. */
 function useAgain({ invitation, onChanged, say, choose }: InviteProps) {
   const { id, person_id, reserved_email: email } = invitation
   return useMutation({
     mutationFn: async () => {
       if (isOpen(invitation)) await revokeInvite(id)
-      return email ? sendInvite(person_id, email) : undefined
+      return email ? sendInvite(person_id, email, isAdmin(invitation) ? 'admin' : 'viewer') : undefined
     },
     onSuccess: (remark) => {
       if (!email) choose(person_id)
@@ -69,21 +72,33 @@ function useAgain({ invitation, onChanged, say, choose }: InviteProps) {
   })
 }
 function Invite(props: InviteProps) {
-  const { graph, invitation, again, onChanged } = props
+  const { graph, invitation, onChanged } = props
   const revoke = useMutation({ mutationFn: () => revokeInvite(invitation.id), onSuccess: onChanged })
   const anew = useAgain(props)
-  const busy = revoke.isPending || anew.isPending
   return (
-    <Row graph={graph} id={invitation.person_id} name="Людина не в дереві">
-      <p className="fine">{[invitation.reserved_email, statusOf(invitation)].filter(Boolean).join('. ')}</p>
-      <div className="words">
-        {again && <Act sign="add" className="quiet" disabled={busy} onClick={() => { anew.mutate() }}>
-          {anew.isPending ? 'Надсилаю…' : 'Запросити знову'}
-        </Act>}
-        {isOpen(invitation) && <Act sign="cancel" className="quiet" disabled={busy} onClick={() => { revoke.mutate() }}>Відкликати</Act>}
-      </div>
+    <Row graph={graph} id={invitation.person_id} name={stranger}>
+      <p className="fine">{[invitation.reserved_email, isAdmin(invitation) && 'Адміністратором', statusOf(invitation)].filter(Boolean).join('. ')}</p>
+      <Ways {...props} {...{ revoke, anew }} />
       {revoke.isError && <Failed>Не вдалося відкликати запрошення. Спробуйте ще раз.</Failed>}
       {anew.isError && <Failed>Не вдалося запросити знову. Спробуйте ще раз.</Failed>}
     </Row>
+  )
+}
+const stranger = 'Людина не в дереві'
+type Call = Pick<UseMutationResult<unknown, Error, void>, 'isPending' | 'mutate'>
+/** What can be done with an invitation. The rights of an administrator are asked about again each time. */
+function Ways({ graph, invitation, again, revoke, anew }: InviteProps & { revoke: Call; anew: Call }) {
+  const { reserved_email: email, person_id: person } = invitation
+  const [asked, ask] = useState(false)
+  const busy = revoke.isPending || anew.isPending
+  const back = () => { ask(false) }
+  if (asked && email) return <AskAdmin name={graph.get(person)?.display_name ?? stranger} {...{ email, busy, back }} yes={() => { anew.mutate(undefined, { onSettled: back }) }} />
+  return (
+    <div className="words">
+      {again && <Act sign="add" className="quiet" disabled={busy} onClick={() => { if (email && isAdmin(invitation)) ask(true); else anew.mutate() }}>
+        {anew.isPending ? 'Надсилаю…' : 'Запросити знову'}
+      </Act>}
+      {isOpen(invitation) && <Act sign="cancel" className="quiet" disabled={busy} onClick={() => { revoke.mutate() }}>Відкликати</Act>}
+    </div>
   )
 }

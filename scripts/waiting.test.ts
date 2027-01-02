@@ -8,7 +8,7 @@ const now = new Date(2027, 0, 1, 12)
 const at = (day: number, hour = 12) => new Date(2027, 0, day, hour).toISOString()
 const base: Known = { now, nameOf: (id) => `Вигадана ${id}` }
 const invite = (told: Partial<FamilyInvite>): FamilyInvite => ({
-  ...{ id: 'i', reserved_email: 'vyhadka@example.invalid', person_id: 'p', reserved_at: null, finalized_at: null },
+  ...{ id: 'i', reserved_email: 'vyhadka@example.invalid', person_id: 'p', role: 'viewer', reserved_at: null, finalized_at: null },
   ...{ failed_at: null, expires_at: at(2, 9), claimed_at: null, revoked_at: null },
   ...told,
 })

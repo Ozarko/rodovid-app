@@ -60,9 +60,14 @@ async function clearSpent(client, column, value) {
     if (revoked.error) fail(503,'revocation_failed')
   }
 }
-async function prepareLink(client, actor, input) {
+/** Who may come in this way. Nobody is a reader and an administrator by mistake, so any other word is refused. */
+function roleFrom(input, allowed) {
+  const role = input.role ?? 'viewer'
+  if (!allowed.includes(role)) fail(400,'invalid_role')
+  return role
+}
+async function prepareLink(client, actor, input, role) {
   const personId = input.person_id
-  if (input.role !== undefined && input.role !== 'viewer') fail(400,'invalid_role')
   await requirePerson(client, personId)
   await clearSpent(client,'person_id',personId)
   await assertAvailablePerson(client, personId)
@@ -70,13 +75,14 @@ async function prepareLink(client, actor, input) {
   const token = btoa(String.fromCharCode(...random)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
   const hash = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('')
-  const saved = await client.from('family_invitation_links').insert({token_hash:hash,person_id:personId,role:'viewer',created_by:actor})
+  const saved = await client.from('family_invitation_links').insert({token_hash:hash,person_id:personId,role,created_by:actor})
     .select(LINK_COLUMNS).single()
   if (saved.error || !saved.data) fail(409,'invitation_not_saved')
   return {saved:saved.data,token,hash}
 }
+/** Whoever holds a link may use it, so it never makes an administrator. */
 async function createLink(client, actor, input) {
-  const {saved,token} = await prepareLink(client,actor,input)
+  const {saved,token} = await prepareLink(client,actor,input,roleFrom(input,['viewer']))
   return {invitation:{...saved,claimed_at:null},action_link:REDIRECT+'#join='+token}
 }
 /** The names in the letter. Without them it is still a letter, only less warm. */
@@ -89,10 +95,11 @@ async function namesFor(client, actor, personId) {
 const refusals = {email_address_not_authorized:[503,'mail_not_ready'],over_email_send_rate_limit:[429,'mail_limit']}
 /** The letter goes straight to the relative. If it cannot, nothing is left behind that would block the next attempt. */
 async function sendInvite(client, actor, input) {
+  const role = roleFrom(input,['viewer','admin'])
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400,'invalid_email')
   await clearSpent(client,'reserved_email',email)
-  const {saved,hash} = await prepareLink(client,actor,input)
+  const {saved,hash} = await prepareLink(client,actor,input,role)
   const giveUp = async (status,code) => {
     await client.rpc('revoke_family_link',{p_link_id:saved.id})
     fail(status,code)

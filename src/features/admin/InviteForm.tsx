@@ -9,7 +9,7 @@ import { hasPassed } from '../family-ui/life'
 import { useLife } from '../family-ui/lives'
 import { useSection } from '../family-ui/page'
 import { Failed } from '../outage/Failed'
-import { createInvite } from './admin-api'
+import { createInvite, type GuestRole } from './admin-api'
 import { MailForm } from './mail-form'
 
 interface Props {
@@ -27,14 +27,9 @@ interface Props {
 export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Props) {
   const life = useLife()
   const search = useSection()
-  const invite = useMutation({
-    mutationFn: async (person: string) => (await createInvite(person)).action_link,
-    onSuccess: onChanged,
-  })
   const person = graph.get(guest ?? '')
   const [flown, fly] = useState<Flown>()
   const start = () => {
-    invite.reset()
     say('')
     choose(undefined)
     search.edit()
@@ -58,26 +53,48 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
         Запросити людину
       </Act>
     )
-  if (invite.data && invite.variables === person.id) return <Letter name={person.display_name} link={invite.data} done={() => { choose(undefined); invite.reset() }} />
+  return (
+    <Invitee
+      key={person.id}
+      person={person}
+      onChanged={onChanged}
+      start={start}
+      done={() => { choose(undefined) }}
+      sent={(email, role) => {
+        say('')
+        fly({ name: person.display_name, email, role })
+        choose(undefined)
+        onChanged()
+      }}
+    />
+  )
+}
+interface InviteeProps {
+  person: Node
+  onChanged: () => void
+  start: () => void
+  done: () => void
+  sent: (email: string, role: GuestRole) => void
+}
+/** The role is chosen anew for everybody, and everybody is a reader until said otherwise. */
+function Invitee({ person, onChanged, start, done, sent }: InviteeProps) {
+  const [role, cast] = useState<GuestRole>('viewer')
+  const invite = useMutation({
+    mutationFn: async () => (await createInvite(person.id)).action_link,
+    onSuccess: onChanged,
+  })
+  if (invite.data) return <Letter name={person.display_name} link={invite.data} done={done} />
   return (
     <Guest person={person}>
-      <MailForm
-        person={person.id}
-        sent={(email) => {
-          say('')
-          fly({ name: person.display_name, email })
-          choose(undefined)
-          onChanged()
-        }}
-      >
+      <MailForm person={person.id} name={person.display_name} {...{ role, cast }} sent={(email) => { sent(email, role) }}>
         <Act sign="edit" disabled={invite.isPending} onClick={start}>Інша людина</Act>
       </MailForm>
-      <p className="fine">
+      {role === 'admin' ? <p className="fine">Адміністратора можна запросити лише листом: посилання може відкрити будь-хто, хто його отримає.</p> : <p className="fine">
         Не знаєте пошти?{' '}
-        <button type="button" className="inline" disabled={invite.isPending} onClick={() => { invite.mutate(person.id) }}>
+        <button type="button" className="inline" disabled={invite.isPending} onClick={() => { invite.mutate() }}>
           {invite.isPending ? 'Готую посилання…' : 'Передайте посилання самі'}
         </button>
-      </p>
+      </p>}
       {invite.isError && <Failed>Не вдалося створити запрошення. Спробуйте ще раз.</Failed>}
     </Guest>
   )
@@ -85,15 +102,16 @@ export function InviteForm({ graph, taken, onChanged, guest, choose, say }: Prop
 interface Flown {
   name: string
   email: string
+  role: GuestRole
 }
 /** The letter is on its way: what the relative will see, and what to do if it does not come. */
-function Gone({ name, email, again, done }: Flown & { again: () => void; done: () => void }) {
+function Gone({ name, email, role, again, done }: Flown & { again: () => void; done: () => void }) {
   return (
     <div className="letter">
       <Hem />
       <h3 tabIndex={-1} ref={(title) => { title?.focus() }}>Запрошення надіслано</h3>
       <p>Лист для людини «{name}» пішов на <strong>{email}</strong>.</p>
-      <p>У листі є кнопка «Прийняти запрошення». Після неї людина придумає пароль і відразу потрапить у дерево. Лист діє одну добу.</p>
+      <p>У листі є кнопка «Прийняти запрошення». Після неї людина придумає пароль і відразу потрапить у дерево{role === 'admin' && ' з правами адміністратора'}. Лист діє одну добу.</p>
       <p className="fine">Лист не прийшов? Нехай людина гляне у «Спам». Якщо немає й там, натисніть «Запросити знову» у списку нижче. Помилилися в адресі? Там само відкличте запрошення й надішліть нове.</p>
       <div className="actions">
         <Act sign="save" type="submit" onClick={done}>Готово</Act>
@@ -110,7 +128,6 @@ function Guest({ person, children }: { person: Node; children: ReactNode }) {
       <Face id={person.id} photo={life(person.id).photo} />
       <div>
         <strong>{person.display_name}</strong>
-        <p className="fine">Людина зможе переглядати дерево й пропонувати зміни.</p>
         {children}
       </div>
     </div>

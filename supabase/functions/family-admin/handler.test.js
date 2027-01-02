@@ -53,7 +53,7 @@ test('insert failure never divulges link or DB error',async()=>{
 })
 /** Every table answers with what the story needs, and every call is written down. */
 function post({code,reserved=[{reservation_id:'r'}],spent=[]}={}){
-  const calls=[],guest='00000000-0000-4000-8000-000000000002',link='00000000-0000-4000-8000-000000000003'
+  const calls=[],roles=[],guest='00000000-0000-4000-8000-000000000002',link='00000000-0000-4000-8000-000000000003'
   let admin=true
   const client={
     auth:{
@@ -70,7 +70,7 @@ function post({code,reserved=[{reservation_id:'r'}],spent=[]}={}){
     },
     from(table){
       const q={column:'',
-        select(columns){q.columns=columns;return q},eq(column){q.column=column;return q},insert(){return q},
+        select(columns){q.columns=columns;return q},eq(column){q.column=column;return q},insert(row){if(row.role)roles.push(row.role);return q},
         is(){return table==='family_invitation_links'?Promise.resolve({data:spent}):q},
         single:async()=>({data:{id:link,person_id:'synthetic'}}),
         maybeSingle:async()=>{
@@ -81,7 +81,7 @@ function post({code,reserved=[{reservation_id:'r'}],spent=[]}={}){
       return q
     },
   }
-  return {run:makeHandler(client),calls,link,names:()=>calls.map(([name])=>name)}
+  return {run:makeHandler(client),calls,roles,link,names:()=>calls.map(([name])=>name)}
 }
 const letter={action:'send_invite',person_id:'synthetic',email:' Guest@Example.com '}
 test('a letter goes to the relative, and the link itself is never shown to the admin',async()=>{
@@ -115,4 +115,22 @@ test('only what ran out or failed makes room for a new letter',async()=>{
   await p.run(req(letter))
   const back=p.calls.filter(([name])=>name==='revoke_family_link').map(([,args])=>args.p_link_id)
   assert.deepEqual([...new Set(back)],['old','failed'])
+})
+test('a letter may invite an administrator, a reader by default, and nobody else',async()=>{
+  const admin=post()
+  assert.equal((await admin.run(req({...letter,role:'admin'}))).status,200)
+  assert.deepEqual(admin.roles,['admin'])
+  const reader=post()
+  await reader.run(req(letter))
+  assert.deepEqual(reader.roles,['viewer'])
+  for(const role of ['editor','owner','',['admin']]){
+    const odd=post()
+    assert.equal((await odd.run(req({...letter,role}))).status,400)
+    assert.deepEqual([odd.roles,odd.names()],[[],[]])
+  }
+})
+test('a reader cannot invite an administrator',async()=>{
+  const f=fake('viewer')
+  assert.equal((await makeHandler(f.client)(req({...letter,role:'admin'}))).status,403)
+  assert.equal(f.calls.length,0)
 })

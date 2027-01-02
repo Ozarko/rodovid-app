@@ -3,7 +3,7 @@ import { getBrowserClient } from '../auth/browser-client'
 
 export const role = z.enum(['admin', 'editor', 'viewer'])
 const invite = z.object({
-  id: z.uuid(), reserved_email: z.email().nullable(), person_id: z.string(),
+  id: z.uuid(), reserved_email: z.email().nullable(), person_id: z.string(), role,
   reserved_at: z.string().nullable(), finalized_at: z.string().nullable(), failed_at: z.string().nullable(),
   expires_at: z.string(), claimed_at: z.string().nullable(), revoked_at: z.string().nullable(),
 })
@@ -17,6 +17,8 @@ const inviteList = z.object({ invitations: z.array(invite) })
 const memberList = z.object({ members: z.array(member) })
 
 export type FamilyInvite = z.infer<typeof invite>
+/** As whom a relative comes in. The server decides who may offer it. */
+export type GuestRole = 'viewer' | 'admin'
 export type FamilyMember = z.infer<typeof member>
 
 async function callAdmin(body: Record<string, string | null>) {
@@ -43,6 +45,7 @@ export async function createInvite(personId: string) {
 
 /** Why a letter did not go, in words that say what to do next. */
 const refusals: Record<string, string> = {
+  invalid_role: 'Запрошувати адміністраторів можна буде після оновлення сервера. Лист не пішов.',
   invalid_email: 'Перевірте електронну пошту, наприклад name@example.com.',
   email_unavailable: 'Ця пошта вже має акаунт або інше чинне запрошення.',
   invitation_not_saved: 'Ця людина вже має запрошення. Відкличте його й спробуйте ще раз.',
@@ -54,9 +57,9 @@ const refusals: Record<string, string> = {
 }
 const refusal = z.object({ error: z.string() })
 /** The letter goes to the relative at once. Resolves to a remark when it did not. */
-export async function sendInvite(personId: string, email: string) {
+export async function sendInvite(personId: string, email: string, as: GuestRole) {
   const response = await getBrowserClient().functions.invoke<unknown>('family-admin', {
-    body: { action: 'send_invite', person_id: z.string().min(1).parse(personId), email, role: 'viewer' },
+    body: { action: 'send_invite', person_id: z.string().min(1).parse(personId), email, role: as },
   })
   const error: unknown = response.error
   if (!error) return undefined
