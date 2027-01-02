@@ -385,6 +385,8 @@ body:has(.folio .memory),
   pointer-events: none;
 }
 .wood { background-size: 100% 100% }
+/* On a phone the page carries its threads. What does not move with it is left here. */
+.left-behind { position: fixed; top: 0; left: 0; width: 100%; pointer-events: none }
 /* The nest fades over the whole window. Mixed into the picture with the threads below it, that stops some Intel graphics
    drivers, and the page stands still until they start again. A layer of its own avoids it. */
 .wood svg { will-change: opacity }

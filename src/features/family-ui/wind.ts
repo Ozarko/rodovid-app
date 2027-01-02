@@ -18,7 +18,7 @@ export const vertexShader = `
   // A thread on its way: how far along this point is, where the thread ends at first, where it begins at last,
   // and whether it slides at all. 1: its new width is one of the world, 2: of the page.
   attribute vec4 slide;
-  uniform float morph,stagger,scroll,pulse,apart,heart;
+  uniform float morph,stagger,scroll,pulse,apart,heart,part;
   // When old threads are gone and new ones begin, first for boughs and then for leaves.
   uniform vec4 beats;
   // When the head of a sliding thread sets off and arrives, and then the same for its tail.
@@ -89,6 +89,7 @@ export const vertexShader = `
     // How low the point lies, and whether it belongs to the tree and not to the page.
     fall=vec2(p.y,max(source.z,goal.z));
     gl_Position=vec4(p/size*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
+    if(part>.5&&(goal.z>1.5)!=(part>1.5)) gl_Position=vec4(2.,2.,2.,1.);
   }`
 export const fragmentShader = `
   uniform float eaves;

@@ -1,7 +1,7 @@
 import { flight } from './Swallow'
 import { paint } from './still'
-import { afterPaint, destination, keepUp, level, listen, watchPage, type View, type controller } from './scene'
-import { crownCords, discard, mark, refit, setup } from './branches'
+import { afterPaint, destination, level, type View, type controller } from './scene'
+import { crownCords, mark, refit, setup } from './branches'
 import { Flow } from './flow'
 import type { Cord } from './yarn'
 import { cordsFor, moveOf, reads, underway } from './cords'
@@ -9,7 +9,9 @@ import { between, target, type Eye, type Lens } from './lens'
 import { far, look, nestIn, recede, seat, veil, windowOf } from './depth'
 import { Beam, Embers } from './light'
 import { Passage } from './passage'
+import { Raft } from './raft'
 import { Takeoff } from './takeoff'
+import { tend } from './tend'
 import { framed, Opening, strandsFor } from './opening'
 export function grow(
   canvas: HTMLCanvasElement,
@@ -17,14 +19,15 @@ export function grow(
   control: ReturnType<typeof controller>,
   finished: (v: boolean | null) => void,
 ) {
-  return new Woodland(canvas, svg, finished).listen(control)
+  return tend(new Woodland(canvas, svg, finished), control)
 }
-class Woodland {
+export class Woodland {
   readonly gl
   readonly pose
   readonly flow = new Flow()
   readonly host
   readonly opening
+  readonly raft
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly svg: SVGSVGElement,
@@ -34,6 +37,7 @@ class Woodland {
     this.opening = new Opening(canvas)
     this.gl = setup(canvas, this.flow.mesh)
     this.pose = flight(svg)
+    this.raft = new Raft(this.host, this.gl, this.flow)
   }
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   view: View = { path: '', authorized: false, evidence: false }
@@ -62,7 +66,9 @@ class Woodland {
   readonly beam = new Beam(this.flow, this.instant)
   readonly embers = new Embers(this.flow)
   draw = (now = performance.now()) => {
-    if (!this.w || !this.h) return
+    if (this.w && this.h && !this.raft.draw(this.instant() ? Infinity : now)) this.show(now)
+  }
+  show(now: number) {
     const { way, flow } = this
     const goal = target(this.view, { w: this.w, h: this.h, clear: this.clear }, this.home)
     const { t, f } = way.progress(now, this.instant())
@@ -95,7 +101,13 @@ class Woodland {
       this.pose(this.gl.clock.value, away, shown)
     if (canopy && away === undefined) for (const gone of ['away', 'nested']) Reflect.deleteProperty(this.svg.dataset, gone)
   }
+  /** The page that carries the threads is not a window of another size. */
+  sized = () => {
+    const { clientWidth: w, clientHeight: h } = this.canvas
+    if (w !== this.w || (this.raft.top === undefined && h !== this.h)) this.resize()
+  }
   resize = () => {
+    this.raft.release()
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
     if (!this.w || !this.h) return
@@ -129,11 +141,18 @@ class Woodland {
   dirty = false
   /** The crown and the family keep swaying. The tree beside a text stands still. */
   resting = () => !this.dirty && this.gl.clock.value >= 6 && reads(this.mode)
+  /** Nothing moves any more, so the page may carry the threads. */
+  rest = () => {
+    if (reads(this.mode) && !this.lost && !this.way.pending() && this.flow.mesh.visible) this.raft.float(this.w, this.h)
+  }
   tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick)
     const moving = now - this.way.start <= this.way.span || this.flow.moving(now)
     if (this.late && !moving) this.settle()
-    if (!moving && this.resting()) return
+    if (!moving && this.resting()) {
+      this.rest()
+      return
+    }
     this.dirty = false
     this.gl.clock.value += (this.opening.pace(this.gl.clock.value) * this.takeoff.pace() * Math.min(100, Math.max(0, now - this.last))) / 1000
     this.takeoff.watch(this.gl.clock.value, now)
@@ -161,13 +180,21 @@ class Woodland {
     this.opening.tell()
     this.sync()
   }
+  /** A page that is moved by Lenis carries its threads too. */
+  glide = () => {
+    if (!this.raft.drift()) this.draw()
+  }
   /** Threads follow the signs in the same frame while the map moves. */
   refresh = () => {
+    if (this.raft.drift()) return
     if (!this.visible || document.hidden) return
-    if (this.paused || this.still() || this.mode === 'tree') this.draw()
-    else this.dirty = true
+    if (this.paused || this.still() || this.mode === 'tree') {
+      this.draw()
+      if (this.instant()) this.rest()
+    } else this.dirty = true
   }
   change = (next: View) => {
+    this.raft.release()
     const previous = this.mode
     this.mode = destination(next)
     const reset = this.view.authorized && !next.authorized
@@ -238,6 +265,7 @@ class Woodland {
   }
   /** The page changed under the threads: data arrived, a font loaded, the window was resized. */
   settle = () => {
+    this.raft.release()
     this.reframe()
     this.late = false
     if (this.mode === 'canopy' || !this.w) return
@@ -265,35 +293,5 @@ class Woodland {
   context = (event: Event) => {
     event.preventDefault()
     this.hold(event.type === 'webglcontextlost')
-  }
-  listen(control: ReturnType<typeof controller>) {
-    const disconnect = control.connect(this.change)
-    const observer = new IntersectionObserver(([entry]) => {
-      this.visible = !!entry?.isIntersecting
-      this.sync()
-    })
-    const size = new ResizeObserver(this.resize)
-    size.observe(this.canvas)
-    observer.observe(this.canvas)
-    const stop = new AbortController()
-    const { pause, toggle, refresh, preference, sync, depart, flow } = this
-    listen(this.canvas, { webglcontextlost: this.context, webglcontextrestored: this.context }, stop.signal)
-    listen(this.canvas, { 'pause-weave': pause, weave: toggle, depart }, stop.signal)
-    listen(this.motion, { change: preference }, stop.signal)
-    listen(document, { visibilitychange: sync }, stop.signal)
-    listen(window, keepUp(flow.uniforms.scroll, this.draw, refresh), stop.signal)
-    const page = watchPage(() => { this.soon(this.settle) })
-    listen(this.canvas, { reframe: this.opening.again(this.reframe) }, stop.signal)
-    if (!this.still() && this.mode === 'canopy') this.toggle()
-    else this.opening.tell()
-    return () => {
-      disconnect()
-      stop.abort()
-      cancelAnimationFrame(this.frame)
-      for (const watch of [size, page, observer]) watch.disconnect()
-      this.view.anchor?.removeEventListener('lens', this.refresh)
-      this.flow.dispose()
-      discard(this.gl)
-    }
   }
 }
