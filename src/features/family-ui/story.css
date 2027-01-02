@@ -133,12 +133,9 @@
 /* What the family tells stays apart from what the documents say. Word for word it opens on request. */
 .folio .memory .told {
   max-width: 62ch;
-  margin-top: 26px;
   font-size: 19px;
   h2 {
     margin: 0;
-    font-size: 19px;
-    font-weight: 600;
   }
   .basis {
     margin: 2px 0 12px;

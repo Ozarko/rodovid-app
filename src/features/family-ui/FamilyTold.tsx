@@ -9,7 +9,7 @@ export function FamilyTold({ tales, talks }: { tales: string[]; talks: Talk[] })
   if (!tales.length && !talks.length) return null
   const all = talks.reduce((sum, talk) => sum + talk.sayings.length, 0)
   return (
-    <section className="told">
+    <section className="wide told" data-divide>
       <h2>Розповідає родина</h2>
       <p className="basis">Документа про це немає.</p>
       {tales.map((tale, i) => (

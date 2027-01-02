@@ -9,7 +9,7 @@ import { Contacts } from './Contacts'
 import { useGraph } from './data'
 import { aboutFrom, editable } from './draft'
 import { Companion } from './Courier'
-import { FamilyLore } from './FamilyLore'
+import { LifeTold, Memories, Research } from './FamilyLore'
 import { FamilyTold } from './FamilyTold'
 import { Field } from './Field'
 import type { Graph, Node } from './graph'
@@ -80,28 +80,36 @@ function AboutForm({ close }: { close: (sent?: Sent) => void }) {
   )
 }
 type Section = ReturnType<typeof useSection>
-/** A note in three parts is read part by part. Any other is shown as it is written. */
-function Notes({ notes }: { notes: string }) {
+/** A note in three parts gives each to its own place on the page. Any other is shown as it is written. */
+function useNotes() {
+  const { notes } = usePage().record
+  return useMemo(() => {
+    const { proof, text } = standing(notes)
+    const lore = loreIn(text)
+    return { proof, lore, told: lore ? undefined : toldIn(text) }
+  }, [notes])
+}
+function Voices() {
   const { graph } = usePage()
-  const lore = loreIn(notes)
-  if (lore) return <FamilyLore lore={lore} graph={graph} />
-  const { text, tales, talks } = toldIn(notes)
+  const { lore, told } = useNotes()
+  if (lore) return <Memories memories={lore.memories} graph={graph} />
+  return told && <FamilyTold tales={told.tales} talks={told.talks} />
+}
+/** What is said of a life comes first, and how it was found out comes last. */
+function Rest() {
+  const { lore } = useNotes()
   return (
     <>
-      {text && (
-        <div className="foreword">
-          <p>
-            <Linked text={text} />
-          </p>
-        </div>
-      )}
-      <FamilyTold tales={tales} talks={talks} />
+      <Addresses />
+      <Voices />
+      <Chronicle />
+      {lore && <Research research={lore.research} />}
     </>
   )
 }
 function About({ section }: { section: Section }) {
-  const { person, record } = usePage()
-  const { proof, text: notes } = standing(record.notes)
+  const { person } = usePage()
+  const { proof, lore, told } = useNotes()
   const unsure = person.tie && !/^ймовірно/i.test(proof)
   if (section.open) return <AboutForm close={section.close} />
   return (
@@ -111,7 +119,14 @@ function About({ section }: { section: Section }) {
           <p className="proof">{[proof, unsure && 'Зв’язок із родиною ймовірний'].filter(Boolean).join('. ')}</p>
         </div>
       )}
-      <Notes notes={notes} />
+      {lore && <LifeTold life={lore.life} />}
+      {told?.text && (
+        <div className="foreword">
+          <p>
+            <Linked text={told.text} />
+          </p>
+        </div>
+      )}
       <Waiting
         of={({ proposal, person_id }) =>
           person_id === person.id &&
@@ -183,8 +198,7 @@ function Story({ graph, person, years }: { graph: Graph; person: Node; years: st
         <Answers person={person.id} />
         <Kin graph={graph} person={person} />
         {!page && <Unread failed={isError} />}
-        {page && <Addresses />}
-        {page && <Chronicle />}
+        {page && <Rest />}
       </PageContext>
     </article>
   )
