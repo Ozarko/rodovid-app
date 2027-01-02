@@ -4,7 +4,7 @@ import type { Tag } from './extras'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
 import { usePage } from './page'
-import { found } from './search'
+import { called, found } from './search'
 
 export const same = (a: Tag, b: Tag) => (a.id ? a.id === b.id : !b.id && a.name === b.name)
 const round = (part: number) => Math.round(Math.min(1, Math.max(0, part)) * 1e4) / 1e4
@@ -16,6 +16,7 @@ interface Spot {
 function others(graph: Graph, term: string, people: Tag[]) {
   if (term.trim().length < 2) return []
   return found(
+    graph,
     [...graph.values()].filter(({ id }) => !people.some((tag) => tag.id === id)),
     term,
   ).slice(0, 6)
@@ -45,7 +46,7 @@ function Found({ matches, typed, choose }: FoundProps) {
               choose({ id: one.id, name: null })
             }}
           >
-            {one.display_name}
+            {called(graph, one)}
             <small>{life(one.id).years ?? kinHint(graph, one)}</small>
           </button>
         </li>

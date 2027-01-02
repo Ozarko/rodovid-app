@@ -28,6 +28,7 @@ import { SectionForm } from './SectionForm'
 import type { Sent } from './send'
 import { Smooth } from './Smooth'
 import { toldIn } from './told'
+import { useDepth } from './stood'
 import './story.css'
 import { Portrait } from './Tree'
 import { EditButton, Waiting } from './Waiting'
@@ -172,6 +173,7 @@ function Identity({ person, years, ready }: { person: Node; years: string | unde
 function Story({ graph, person, years }: { graph: Graph; person: Node; years: string | undefined }) {
   const { data: record, isError } = useRecord(graph, person)
   const page = useMemo(() => record && { graph, person, record }, [graph, person, record])
+  useDepth(!!page)
   return (
     <article className="story" data-frame data-ready={!!page || isError || undefined}>
       <Smooth />

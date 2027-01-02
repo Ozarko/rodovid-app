@@ -24,6 +24,7 @@ import { useGlide } from './glide'
 import type { Graph, Node } from './graph'
 import { radius, row, type Point } from './layout'
 import { useLife } from './lives'
+import { useNames } from './written'
 import { useReach, widen, type Reach } from './reach'
 import { prepare, sheetOf } from './sheet'
 import { useSight } from './onscreen'
@@ -79,6 +80,13 @@ function useSteps(field: React.RefObject<HTMLDivElement | null>, points: Point[]
     [field],
   )
 }
+/** The chosen person becomes a link to their story, and the focus stays with them. */
+function useFocus(field: React.RefObject<HTMLDivElement | null>, id: string) {
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body)
+      field.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true })
+  }, [field, id])
+}
 /** Shows more or less of the family once it is laid out. Answers whether that was still wanted. */
 async function spread(graph: Graph, current: Node, next: Reach) {
   const wanted = await prepare(graph, current, next)
@@ -94,15 +102,11 @@ export function MapView({ graph, current, pick, grows, stand }: MapProps) {
   const { here: come, wait } = useArrival(points, grows)
   const here = useSight(field, points, come)
   useGlide(field, points, here, current.id)
+  useNames(field, here, current, size)
   useLayoutEffect(() => {
     if (field.current) return scene.bind(network, field.current)
   }, [scene, network, field])
-  useLayoutEffect(() => {
-    // The chosen person becomes a link to their story, and the focus stays with them.
-    if (document.activeElement === document.body)
-      field.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true })
-  }, [field, current.id])
-
+  useFocus(field, current.id)
   const step = useSteps(field, points, show)
   return (
     <>

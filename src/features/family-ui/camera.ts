@@ -2,7 +2,10 @@ import { easeCubicInOut, select, zoom, zoomIdentity, zoomTransform } from 'd3'
 import { useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import type { Node } from './graph'
+import { kinFrame, type Frame } from './kinframe'
 import { many, type Point } from './layout'
+import { dots } from './names'
+import { useApproach } from './approach'
 import { flightTime } from './pace'
 import type { Reach } from './reach'
 import { useTravel } from './travel'
@@ -10,6 +13,9 @@ import { useTravel } from './travel'
 type Transform = typeof zoomIdentity
 /** Below this zoom names would be unreadable, so only the branches and faces remain. */
 export const legible = 0.5
+/** A phone is small and is held by older hands too, so there the names are written larger much earlier. */
+const clear = 0.76
+export const slim = (w: number) => w < 700
 const reading = 0.86
 /** From here the largest family fits on a phone. */
 const farthest = 0.01
@@ -31,14 +37,11 @@ function useSize(field: React.RefObject<HTMLDivElement | null>) {
   return size
 }
 /** The navigation and the search lie over the top of the tree. */
-const header = (w: number) => (w < 700 ? 124 : 104)
+const header = (w: number) => (slim(w) ? 124 : 104)
 /** The buttons lie over the bottom of it. */
 const floor = 76
-interface Frame {
-  k: number
-  x: number
-  y: number
-}
+/** The part of a phone that the header, the years and the buttons leave free for the family. */
+export const room = { top: 156, bottom: 120 }
 /** The whole family with its names and the beginning of its roots. */
 function whole(points: Point[], { w, h }: { w: number; h: number }): Frame {
   const xs = points.map(({ x }) => x)
@@ -51,30 +54,36 @@ function whole(points: Point[], { w, h }: { w: number; h: number }): Frame {
   const k = Math.min(1.1, w / (right - left), free / (bottom - top))
   return { k, x: (left + right) / 2, y: (top + bottom) / 2 - (lid - floor) / 2 / k }
 }
-const place = ({ k, x, y }: Frame) => zoomIdentity.scale(k).translate(-x, -y)
-/** The chosen person stands a little below the middle: the branch grows upwards. On a phone the buttons need that room. */
-function portrait({ w, h }: { w: number; h: number }, crowd: boolean, zoom = 0): Frame {
-  // On a low screen the name above the face still stays clear of the header.
-  const [least, lift] = w < 700 ? [0.8, Math.min(h * 0.03, h / 2 - 302)] : [1, -h * 0.07]
-  const k = Math.max(crowd ? 0.8 : least, zoom)
-  return { k, x: 0, y: lift / k }
+export const place = ({ k, x, y }: Frame) => zoomIdentity.scale(k).translate(-x, -y)
+/** The chosen person stands a little below the middle: the branch grows upwards. A phone shows the closest family too. */
+function portrait(current: Node, points: Point[], size: { w: number; h: number }, zoom = 0): Frame {
+  if (slim(size.w)) return kinFrame(points, current, size, room)
+  const k = Math.max(points.length > many ? 0.8 : 1, zoom)
+  return { k, x: 0, y: (-size.h * 0.07) / k }
 }
 /** A wide family is first seen around the chosen person: whole, it would be a thin line. */
 function wide(points: Point[], size: { w: number; h: number }, all: Frame): Frame {
   if (points.length <= many) return all
   const ys = points.map(({ y }) => y)
   const tall = (size.h - header(size.w) - 32 - floor) / (Math.max(...ys) - Math.min(...ys) + 450)
-  const k = Math.max(all.k, Math.min(tall, size.w < 700 ? 0.1 : 0.14))
+  const k = Math.max(all.k, Math.min(tall, slim(size.w) ? 0.1 : 0.14))
   const half = size.w / 2 / k
   const xs = points.map(({ x }) => x)
   // The edge of the family never leaves half of the screen empty.
   const x = Math.min(Math.max(0, Math.min(...xs) - 110 + half), Math.max(...xs) + 110 - half)
   return k > all.k ? { ...all, k, x, y: all.y + (header(size.w) + 32 - floor) / 2 / all.k - (header(size.w) + 32 - floor) / 2 / k } : all
 }
-type Go = (target: Transform, duration: number) => void
+export type Go = (target: Transform, duration: number) => void
+const isFar = (k: number) => k < (slim(innerWidth) ? clear : legible)
+/** The styles and the threads follow the camera. */
+function tell(el: HTMLElement, camera: Transform) {
+  el.toggleAttribute('data-far', isFar(camera.k))
+  el.toggleAttribute('data-dots', camera.k < dots)
+  el.dispatchEvent(new CustomEvent('lens', { detail: camera }))
+}
 /** The words that are read from afar keep their size all the way, not only when the camera has stopped. */
 function magnify(people: HTMLElement, k: number) {
-  if (k < legible)
+  if (isFar(k))
     people.querySelectorAll<HTMLElement>('[aria-current], .beside').forEach((words) => {
       words.style.setProperty('--zoom', String(k))
     })
@@ -113,6 +122,7 @@ function useLens(field: React.RefObject<HTMLDivElement | null>, leave: (camera: 
     const settle = () => {
       people?.removeAttribute('data-moving')
       people?.style.setProperty('--zoom', String(zoom))
+      el.dispatchEvent(new CustomEvent('rest', { detail: zoomTransform(el) }))
     }
     map.call(
       lens.on('zoom', ({ transform, sourceEvent }: { transform: Transform; sourceEvent: unknown }) => {
@@ -127,8 +137,7 @@ function useLens(field: React.RefObject<HTMLDivElement | null>, leave: (camera: 
         }
         window.clearTimeout(rest)
         rest = window.setTimeout(settle, 160)
-        el.toggleAttribute('data-far', transform.k < legible)
-        el.dispatchEvent(new CustomEvent('lens', { detail: transform }))
+        tell(el, transform)
       }),
     )
     return () => {
@@ -161,12 +170,13 @@ export function useCamera(current: Node, points: Point[], { start, leave, reach 
   const previous = useRef<{ id: string; points: Point[]; reach: Reach }>(undefined)
   const all = useMemo(() => whole(points, size), [points, size])
   useTravel(field, points, size.h, go)
+  useApproach(field, { points, size }, go)
   const arrive = useEffectEvent((el: HTMLDivElement, first: boolean) => {
     // A reader who has already moved the camera keeps it, even when the window changes.
     if (!first && opened.current !== zoomTransform(el)) return
     const left = first ? start : undefined
     // A small family fits whole. A large one opens on its chosen person.
-    go(left ?? place(all.k >= reading ? all : portrait(size, points.length > many)), 0)
+    go(left ?? place(all.k >= reading ? all : portrait(current, points, size)), 0)
     if (!left) opened.current = zoomTransform(el)
   })
   useLayoutEffect(() => {
@@ -187,7 +197,7 @@ export function useCamera(current: Node, points: Point[], { start, leave, reach 
     const camera = zoomTransform(el)
     const [x, y] = camera.apply([from.x, from.y])
     go(zoomIdentity.translate(x, y).scale(camera.k), 0)
-    go(place(portrait(size, points.length > many, Math.min(1.25, camera.k))), flightTime(from.x, from.y))
+    go(place(portrait(current, points, size, Math.min(1.25, camera.k))), flightTime(from.x, from.y))
   }, [field, current, points, size, go, reach, all])
 
   function move(factor: number) {

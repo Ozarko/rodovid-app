@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useReducedMotion } from 'motion/react'
 import { useRef, useState, type MouseEvent } from 'react'
 import type { Graph, Node } from './graph'
 import { useMember } from './member'
 import { recordOf } from './record'
 import { siblings } from './shared'
+import { keepDepth } from './stood'
 
 const circle = (graph: Graph, one: Node) =>
   new Set([one.id, ...one.parents, ...one.partners, ...one.children, ...siblings(graph, one)])
@@ -39,6 +40,7 @@ export function useStroll(graph: Graph, here: Node) {
   const { userId } = useMember()
   const cache = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
   const ahead = graph.get(next ?? '')
   const stays = ahead && circle(graph, ahead)
   return {
@@ -55,11 +57,16 @@ export function useStroll(graph: Graph, here: Node) {
       const read = cache.query(recordOf(userId, graph, person)).catch(() => undefined)
       left = circle(graph, here)
       go(id)
+      const top = window.scrollY
       const story = event.currentTarget.closest<HTMLElement>('.story')
       void leave(story)
         .then(() => Promise.race([read, new Promise((done) => setTimeout(done, patience))]))
         // Whoever has chosen another page meanwhile stays there.
-        .then(() => (story?.isConnected ? navigate({ to: '/ui/person/$id', params: { id } }) : undefined))
+        .then(() => {
+          if (!story?.isConnected) return
+          keepDepth(router.latestLocation.state, top)
+          return navigate({ to: '/ui/person/$id', params: { id } })
+        })
     },
   }
 }

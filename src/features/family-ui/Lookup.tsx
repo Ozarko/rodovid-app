@@ -3,7 +3,7 @@ import { Act } from './Act'
 import { count } from './books'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
-import { found } from './search'
+import { called, found } from './search'
 import { walk } from './walk'
 
 const most = 40
@@ -31,7 +31,7 @@ function Matches({ graph, people, term, pick }: Omit<LookupProps, 'current'> & {
             pick(one.id)
           }}
         >
-          {one.display_name}
+          {called(graph, one)}
           <small>{[life(one.id).years, kinHint(graph, one)].filter(Boolean).join('. ')}</small>
         </button>
       ))}
@@ -47,7 +47,7 @@ export function Lookup({ graph, current, pick }: LookupProps) {
   const [open, show] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const sought = useDeferredValue(term.trim())
-  const people = useMemo(() => found([...graph.values()], sought), [graph, sought])
+  const people = useMemo(() => found(graph, [...graph.values()], sought), [graph, sought])
   const choose = (id: string) => {
     search('')
     show(false)
@@ -65,7 +65,7 @@ export function Lookup({ graph, current, pick }: LookupProps) {
     }
     if (event.key !== 'Enter' || event.target !== input.current) return
     // What is on the screen may be a letter behind what is typed.
-    const [first] = found([...graph.values()], term)
+    const [first] = found(graph, [...graph.values()], term)
     if (first) choose(first.id)
   }
   return (

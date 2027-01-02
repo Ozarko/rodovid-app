@@ -196,6 +196,58 @@ body .folio .memory:has(.explore) {
     font-size: max(var(--letters), calc(15px / var(--zoom, 1)));
     opacity: 1;
   }
+  /* A phone writes as many names as have room. The halo shrinks with the tree, so here a name lies on paper. */
+  .field[data-written][data-far] .person:is([data-named], [aria-current]) b {
+    display: block;
+    width: min-content;
+    max-width: none;
+    overflow: visible;
+    overflow-wrap: normal;
+    padding: 0 calc(2px / var(--zoom, 1));
+    border-radius: calc(4px / var(--zoom, 1));
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    font-family: inherit;
+    font-size: calc(13px / var(--zoom, 1));
+    font-weight: 600;
+    line-height: calc(16px / var(--zoom, 1));
+    letter-spacing: 0;
+    white-space: normal;
+    translate: calc(var(--aside, 0) * 1px / var(--zoom, 1));
+    opacity: 1;
+  }
+  .field[data-written][data-far] .person[aria-current] b {
+    width: max-content;
+    font-size: calc(17px / var(--zoom, 1));
+    line-height: calc(20px / var(--zoom, 1));
+    white-space: nowrap;
+  }
+  /* While the distance changes, only the chosen name is written. */
+  .field[data-written][data-stale][data-far] .person[data-named]:not([aria-current]) b {
+    opacity: 0;
+  }
+  .field[data-written][data-far] .person b {
+    transition: opacity 180ms ease-out;
+  }
+  /* After a touch the finger still counts as hovering, and a name without room would stay over the others. */
+  .field[data-written][data-far] .person:not([data-named], [aria-current]) b {
+    opacity: 0;
+  }
+  .field[data-written][data-dots] .person[data-named] b {
+    width: max-content;
+    white-space: nowrap;
+  }
+  .field[data-written][data-far]:not([data-dots]) .person[aria-current] small {
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+    margin: 0 0 calc(4px / var(--zoom, 1));
+    font-size: calc(14px / var(--zoom, 1));
+    line-height: calc(19px / var(--zoom, 1));
+    opacity: 1;
+  }
+  .field[data-written] .spot:has([data-named], [aria-current]) {
+    z-index: 1;
+  }
   .beside {
     position: absolute;
     display: none;

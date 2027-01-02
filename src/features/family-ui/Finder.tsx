@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Act } from './Act'
 import { kinHint, type Graph, type Node } from './graph'
 import { useLife } from './lives'
-import { found } from './search'
+import { called, found } from './search'
 
 const most = 12
 function countInWords(term: string, all: number) {
@@ -22,7 +22,7 @@ function Results({ graph, people, pick }: { graph: Graph; people: Node[]; pick: 
               pick(one.id)
             }}
           >
-            {one.display_name}
+            {called(graph, one)}
             <small>{[life(one.id).years, kinHint(graph, one)].filter(Boolean).join('. ')}</small>
           </button>
         </li>
@@ -43,7 +43,7 @@ interface FinderProps {
 export function Finder({ graph, people, near = [], pick, close }: FinderProps) {
   const [term, search] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const all = found(people, term)
+  const all = found(graph, people, term)
   useEffect(() => {
     input.current?.focus()
   }, [])
